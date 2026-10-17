@@ -1,0 +1,49 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import mongoose from "mongoose";
+
+const DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.data");
+
+let memoryServer;
+let memoryIsEphemeral = false;
+
+export async function connectDB({ ephemeral = false } = {}) {
+  let uri = process.env.MONGODB_URI;
+
+  if (ephemeral) {
+    // Tests: a throwaway in-memory database on a random port
+    const { MongoMemoryServer } = await import("mongodb-memory-server");
+    memoryServer = await MongoMemoryServer.create();
+    memoryIsEphemeral = true;
+    uri = memoryServer.getUri("pathfinder-test");
+  } else if (!uri) {
+    // Dev fallback: run an embedded MongoDB that persists to server/.data
+    const { MongoMemoryServer } = await import("mongodb-memory-server");
+    const dbPath = DATA_DIR;
+    fs.mkdirSync(dbPath, { recursive: true });
+    memoryServer = await MongoMemoryServer.create({
+      // syncdelay 5: checkpoint every 5s (default 60s) so a hard kill loses at most a few seconds
+      instance: { dbPath, storageEngine: "wiredTiger", port: 27027, args: ["--syncdelay", "5"] },
+    });
+    uri = memoryServer.getUri("pathfinder");
+    console.log("Using embedded MongoDB (set MONGODB_URI to use your own)");
+  }
+
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: 15000 });
+  // Build declared indexes (unique email, pipeline uniqueness) before serving traffic
+  await mongoose.connection.syncIndexes?.().catch((e) => console.warn("Index sync:", e.message));
+  if (!ephemeral) console.log("MongoDB connected");
+}
+
+export async function disconnectDB() {
+  if (memoryServer && !memoryIsEphemeral) {
+    // The embedded mongod is killed on stop (no clean shutdown on Windows), so
+    // flush everything to disk first or the last minute of writes is lost.
+    await mongoose.connection.db.admin().command({ fsync: 1 }).catch(() => {});
+  }
+  await mongoose.disconnect();
+  // Keep server/.data between runs; throw away test databases
+  if (memoryServer) await memoryServer.stop({ doCleanup: memoryIsEphemeral });
+  memoryServer = undefined;
+}

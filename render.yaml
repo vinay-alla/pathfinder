@@ -1,0 +1,23 @@
+# Render Blueprint: New > Blueprint in the Render dashboard, then pick this repo.
+# You'll be asked for the values marked `sync: false`.
+services:
+  - type: web
+    name: pathfinder
+    runtime: node
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false # mongodb+srv://... from MongoDB Atlas
+      - key: GEMINI_API_KEY
+        sync: false # optional; leave empty for sample AI
+      - key: RECRUITER_SIGNUP_CODE
+        sync: false # optional; leave empty to close recruiter sign-up

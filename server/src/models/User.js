@@ -1,0 +1,99 @@
+import mongoose from "mongoose";
+
+const stageSchema = new mongoose.Schema(
+  {
+    title: String,
+    description: String,
+    level: String,
+    hours: Number,
+    topics: [
+      {
+        title: String,
+        done: { type: Boolean, default: false },
+        resources: [{ type: { type: String }, title: String, url: String }],
+        // Learn Module: each roadmap topic is a lesson; content is generated once and cached here
+        lesson: mongoose.Schema.Types.Mixed,
+        quizScore: Number,
+        completedAt: Date,
+        lastOpenedAt: Date,
+      },
+    ],
+  },
+  { _id: false }
+);
+
+const activitySchema = new mongoose.Schema(
+  {
+    kind: { type: String, enum: ["coding", "mcq", "interview", "skillgap", "roadmap", "resume", "speech", "gd", "vocab", "project", "lesson"] },
+    title: String,
+    score: Number,
+    detail: mongoose.Schema.Types.Mixed,
+  },
+  { timestamps: true }
+);
+
+const userSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    passwordHash: { type: String, required: true },
+    role: {
+      type: String,
+      enum: ["student", "recruiter", "college", "mentor", "admin"],
+      default: "student",
+    },
+
+    // Onboarding
+    interests: [String],
+    level: { type: String, enum: ["beginner", "intermediate", "advanced"], default: "beginner" },
+    targetRole: { type: String, default: "" },
+    dreamCompany: { type: String, default: "" },
+    studyHours: { type: Number, default: 2 },
+    onboarded: { type: Boolean, default: false },
+    // Students choose whether recruiters can find them (asked at sign-up, changeable in Settings)
+    openToRecruiters: { type: Boolean, default: false },
+    tokenVersion: { type: Number, default: 0 },
+
+    // AI outputs
+    skillGap: mongoose.Schema.Types.Mixed,
+    roadmap: { stages: [stageSchema], generatedAt: Date },
+    resume: mongoose.Schema.Types.Mixed, // see services/ats.js for the shape
+    resumeAts: mongoose.Schema.Types.Mixed, // last ATS report
+    vocabDaily: mongoose.Schema.Types.Mixed, // { date, words } cached daily word set
+    // Skill Vault: one entry per (skill, project) backed by project evidence
+    skillVault: [
+      {
+        skill: String,
+        project: { type: mongoose.Schema.Types.ObjectId, ref: "Project" },
+        projectTitle: String,
+        status: { type: String, enum: ["evidence", "verified"], default: "evidence" },
+        repoUrl: String,
+        demoUrl: String,
+        milestonesDone: Number,
+        milestonesTotal: Number,
+        updatedAt: Date,
+        _id: false,
+      },
+    ],
+
+    activities: [activitySchema],
+    activeDays: [String], // YYYY-MM-DD, used for streaks
+  },
+  { timestamps: true }
+);
+
+userSchema.methods.toPublic = function () {
+  const o = this.toObject();
+  delete o.passwordHash;
+  delete o.tokenVersion;
+  // Lesson bodies are large; the Learn API serves them one at a time
+  for (const s of o.roadmap?.stages || []) for (const t of s.topics || []) delete t.lesson;
+  return o;
+};
+
+userSchema.methods.markActive = function () {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!this.activeDays.includes(today)) this.activeDays.push(today);
+};
+
+export default mongoose.model("User", userSchema);

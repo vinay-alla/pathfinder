@@ -1,0 +1,44 @@
+import { connectDB, disconnectDB } from "./db.js";
+import { aiEnabled } from "./services/gemini.js";
+import { createApp } from "./app.js";
+
+const production = process.env.NODE_ENV === "production";
+
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+  if (production) {
+    console.error("JWT_SECRET must be set to a random string of at least 32 characters in production.");
+    process.exit(1);
+  }
+  console.warn("JWT_SECRET not set, using an insecure development secret");
+  process.env.JWT_SECRET ||= "dev-only-secret-do-not-use-in-production";
+}
+if (production && !process.env.MONGODB_URI) {
+  console.error("MONGODB_URI must be set in production (e.g. a free MongoDB Atlas cluster).");
+  process.exit(1);
+}
+
+const app = createApp();
+const port = process.env.PORT || 5000;
+
+try {
+  await connectDB();
+} catch (err) {
+  console.error("Could not connect to MongoDB:", err.message);
+  process.exit(1);
+}
+
+const server = app.listen(port, () => {
+  console.log(`Pathfinder running on http://localhost:${port}`);
+  console.log(aiEnabled() ? "Gemini AI enabled" : "No GEMINI_API_KEY, using sample AI responses");
+});
+
+let closing = false;
+for (const sig of ["SIGINT", "SIGTERM"]) {
+  process.on(sig, async () => {
+    if (closing) return;
+    closing = true;
+    server.close();
+    await disconnectDB();
+    process.exit(0);
+  });
+}

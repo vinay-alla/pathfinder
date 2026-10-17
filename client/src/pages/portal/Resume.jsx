@@ -1,0 +1,164 @@
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Check, Download, FileText, Loader2, ScanSearch, Wand2 } from "lucide-react";
+import { api, post } from "../../lib/api.js";
+import { useAuth } from "../../lib/auth.jsx";
+import { ErrorNote, PageHeader } from "../../components/ui.jsx";
+import Spinner from "../../components/Spinner.jsx";
+import Builder from "./resume/Builder.jsx";
+import ResumePreview from "./resume/ResumePreview.jsx";
+import AtsInsights from "./resume/AtsInsights.jsx";
+import Rewriter from "./resume/Rewriter.jsx";
+
+const TABS = [
+  ["builder", "Resume Builder", FileText],
+  ["ats", "ATS Insights", ScanSearch],
+  ["rewriter", "AI Rewriter", Wand2],
+];
+
+export default function Resume() {
+  const { user } = useAuth();
+  const [tab, setTab] = useState("builder");
+  const [resume, setResume] = useState(null);
+  const [ats, setAts] = useState(null);
+  const [roles, setRoles] = useState([]);
+  const [role, setRole] = useState(user.targetRole || "Software Engineer");
+  const [jd, setJd] = useState("");
+  const [save, setSave] = useState("saved"); // saved | saving | error
+  const [scanning, setScanning] = useState(false);
+  const [error, setError] = useState("");
+  const timer = useRef();
+  const lastSaved = useRef(null);
+
+  useEffect(() => {
+    api("/resume")
+      .then((d) => {
+        lastSaved.current = JSON.stringify(d.resume);
+        setResume(d.resume);
+        setAts(d.ats);
+        setRoles(d.roles);
+        if (d.ats?.role) setRole(d.ats.role);
+      })
+      .catch((e) => setError(e.message));
+  }, []);
+
+  // Debounced auto-save on every edit
+  useEffect(() => {
+    const json = JSON.stringify(resume);
+    if (!resume) return;
+    if (json === lastSaved.current) return setSave("saved");
+    setSave("saving");
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      api("/resume", { method: "PUT", body: { resume } })
+        .then(() => {
+          lastSaved.current = json;
+          setSave("saved");
+        })
+        .catch(() => setSave("error"));
+    }, 800);
+    return () => clearTimeout(timer.current);
+  }, [resume]);
+
+  const scan = async () => {
+    setScanning(true);
+    setError("");
+    try {
+      setAts(await post("/resume/score", { resume, role, jobDescription: jd }));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const addSkill = (k) => setResume((r) => (r.skills.some((s) => s.toLowerCase() === k.toLowerCase()) ? r : { ...r, skills: [...r.skills, k] }));
+
+  const replaceBullet = (b, text) =>
+    setResume((r) => ({
+      ...r,
+      [b.section]: r[b.section].map((x, i) => (i === b.item ? { ...x, bullets: x.bullets.map((t, j) => (j === b.index ? text : t)) } : x)),
+    }));
+
+  if (!resume) return error ? <ErrorNote error={error} /> : <div className="grid h-64 place-items-center"><Spinner /></div>;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        tag="ATS Resume"
+        title="ATS Resume Studio"
+        subtitle="Build an ATS-friendly resume, check it against real job keywords, and rewrite weak bullets with AI."
+        right={
+          <div className="flex items-center gap-3">
+            <SaveState state={save} />
+            <button className="btn-primary" onClick={() => window.print()}>
+              <Download className="size-4" /> Download PDF
+            </button>
+          </div>
+        }
+      />
+
+      <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
+        {TABS.map(([id, label, Icon]) => (
+          <button key={id} className={`pill-tab ${tab === id ? "pill-tab-active" : ""}`} onClick={() => setTab(id)}>
+            <Icon className="size-4" /> {label}
+            {id === "ats" && ats && <span className={`chip ml-1 ${tab === id ? "bg-white/20" : "bg-blue-50 text-brand-600"}`}>{ats.score}</span>}
+          </button>
+        ))}
+      </div>
+
+      {tab === "builder" && (
+        <div className="grid gap-6 xl:grid-cols-2">
+          <Builder resume={resume} onChange={setResume} />
+          <div className="xl:sticky xl:top-24 xl:self-start">
+            <div className="label">Live preview</div>
+            <div className="max-h-[calc(100vh-9rem)] overflow-auto rounded-2xl border border-slate-200 shadow-sm">
+              <ResumePreview resume={resume} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === "ats" && (
+        <AtsInsights
+          ats={ats}
+          roles={roles}
+          role={role}
+          setRole={setRole}
+          jd={jd}
+          setJd={setJd}
+          onScan={scan}
+          scanning={scanning}
+          error={error}
+          onAddSkill={addSkill}
+          skills={resume.skills}
+        />
+      )}
+
+      {tab === "rewriter" && <Rewriter resume={resume} role={role} onReplace={replaceBullet} />}
+
+      {/* Only this copy is printed (see index.css) */}
+      {createPortal(
+        <div className="print-only">
+          <ResumePreview resume={resume} />
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+}
+
+function SaveState({ state }) {
+  if (state === "saving")
+    return (
+      <span className="flex items-center gap-1 text-xs text-slate-400">
+        <Loader2 className="size-3.5 animate-spin" /> Saving...
+      </span>
+    );
+  if (state === "error") return <span className="text-xs text-red-500">Not saved</span>;
+  return (
+    <span className="flex items-center gap-1 text-xs text-emerald-600">
+      <Check className="size-3.5" /> Saved
+    </span>
+  );
+}

@@ -1,0 +1,139 @@
+// Deterministic ATS scoring. Same resume in = same score out, with or without AI.
+//
+// Resume shape:
+// {
+//   personal: { name, email, phone, location, linkedin, github, summary },
+//   skills: [String],
+//   experience: [{ title, company, start, end, bullets: [String] }],
+//   projects: [{ name, tech, link, bullets: [String] }],
+//   education: [{ degree, school, start, end, score }],
+//   certifications: [String]
+// }
+
+export const ROLE_KEYWORDS = {
+  "Software Engineer": ["Data Structures", "Algorithms", "Java", "Python", "C++", "OOP", "SQL", "Git", "REST API", "System Design", "Unit Testing", "Linux", "Agile", "Debugging"],
+  "Frontend Developer": ["JavaScript", "TypeScript", "React", "HTML", "CSS", "Tailwind", "Redux", "Next.js", "Responsive Design", "REST API", "Git", "Jest", "Webpack", "Accessibility"],
+  "Backend Developer": ["Node.js", "Express", "Java", "Spring Boot", "Python", "REST API", "SQL", "PostgreSQL", "MongoDB", "Redis", "Docker", "Microservices", "Authentication", "Git"],
+  "Full Stack Developer": ["JavaScript", "TypeScript", "React", "Node.js", "Express", "MongoDB", "SQL", "REST API", "Git", "Docker", "HTML", "CSS", "Authentication", "AWS"],
+  "Data Analyst": ["SQL", "Excel", "Python", "Pandas", "Power BI", "Tableau", "Statistics", "Data Visualization", "Data Cleaning", "Dashboards", "A/B Testing", "NumPy"],
+  "Data Scientist": ["Python", "Machine Learning", "Pandas", "NumPy", "Scikit-learn", "Statistics", "SQL", "Deep Learning", "TensorFlow", "PyTorch", "Data Visualization", "Feature Engineering"],
+  "AI / Machine Learning Engineer": ["Python", "Machine Learning", "Deep Learning", "PyTorch", "TensorFlow", "NLP", "LLM", "RAG", "Computer Vision", "MLOps", "Docker", "FastAPI", "Scikit-learn"],
+  "DevOps / Cloud Engineer": ["AWS", "Docker", "Kubernetes", "CI/CD", "Terraform", "Linux", "Jenkins", "GitHub Actions", "Monitoring", "Bash", "Networking", "Azure"],
+  "QA / Automation Engineer": ["Selenium", "Test Automation", "Java", "Python", "TestNG", "JUnit", "API Testing", "Postman", "Cypress", "CI/CD", "Test Cases", "Agile"],
+  "Cybersecurity Engineer": ["Network Security", "Linux", "Python", "Penetration Testing", "OWASP", "SIEM", "Firewalls", "Cryptography", "Incident Response", "Wireshark", "Vulnerability Assessment", "Burp Suite"],
+};
+
+const STRONG_VERBS = [
+  "achieved", "architected", "automated", "built", "created", "decreased", "delivered", "deployed", "designed", "developed",
+  "drove", "engineered", "established", "implemented", "improved", "increased", "integrated", "launched", "led", "migrated",
+  "optimized", "orchestrated", "reduced", "refactored", "resolved", "scaled", "shipped", "spearheaded", "streamlined", "trained",
+  "accelerated", "analyzed", "collaborated", "configured", "mentored", "modernized", "boosted", "cut", "enhanced", "generated",
+];
+const WEAK_STARTS = /^(responsible for|worked on|helped|assisted|involved in|participated in|did|made|handled|tasked with)\b/i;
+const METRIC = /(\d+(\.\d+)?\s*(%|x|k|m|\+|ms|s|hrs?|hours|users|students|requests|records)?)|\b(percent|double[d]?|triple[d]?|half)\b/i;
+
+export function emptyResume(user = {}) {
+  return {
+    personal: { name: user.name || "", email: user.email || "", phone: "", location: "", linkedin: "", github: "", summary: "" },
+    skills: [],
+    experience: [],
+    projects: [],
+    education: [],
+    certifications: [],
+  };
+}
+
+export function allBullets(resume) {
+  const out = [];
+  (resume.experience || []).forEach((e, i) => (e.bullets || []).forEach((b, j) => out.push({ section: "experience", item: i, index: j, text: b, context: `${e.title} @ ${e.company}` })));
+  (resume.projects || []).forEach((p, i) => (p.bullets || []).forEach((b, j) => out.push({ section: "projects", item: i, index: j, text: b, context: p.name })));
+  return out.filter((b) => b.text?.trim());
+}
+
+export function analyzeBullet(text) {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const first = (words[0] || "").toLowerCase().replace(/[^a-z]/g, "");
+  const issues = [];
+  const hasMetric = METRIC.test(text);
+  const strongVerb = STRONG_VERBS.includes(first) || (first.endsWith("ed") && !WEAK_STARTS.test(text));
+  if (WEAK_STARTS.test(text)) issues.push("Starts with a weak phrase");
+  else if (!strongVerb) issues.push("Doesn't start with an action verb");
+  if (!hasMetric) issues.push("No measurable result (numbers, %, scale)");
+  if (words.length < 8) issues.push("Too short to show impact");
+  if (words.length > 32) issues.push("Too long, keep it to 1-2 lines");
+  return { hasMetric, strongVerb, words: words.length, issues, strong: issues.length === 0 };
+}
+
+export function resumeText(r) {
+  const p = r.personal || {};
+  return [
+    p.summary,
+    (r.skills || []).join(" "),
+    ...(r.experience || []).flatMap((e) => [e.title, e.company, ...(e.bullets || [])]),
+    ...(r.projects || []).flatMap((x) => [x.name, x.tech, ...(x.bullets || [])]),
+    ...(r.education || []).flatMap((e) => [e.degree, e.school]),
+    ...(r.certifications || []),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export function containsKeyword(text, kw) {
+  // Word-ish boundaries that still work for C++, Node.js, CI/CD
+  return new RegExp(`(^|[^a-z0-9])${escape(kw.toLowerCase())}($|[^a-z0-9])`, "i").test(text.toLowerCase());
+}
+
+export function scoreResume(resume, keywords) {
+  const text = resumeText(resume);
+  const p = resume.personal || {};
+  const bullets = allBullets(resume);
+  const analyzed = bullets.map((b) => ({ ...b, ...analyzeBullet(b.text) }));
+
+  // 1. Keyword match
+  const matched = keywords.filter((k) => containsKeyword(text, k));
+  const missing = keywords.filter((k) => !matched.includes(k));
+  const keywordScore = keywords.length ? Math.round((matched.length / keywords.length) * 100) : 0;
+
+  // 2. Impact (metrics) and 3. action verbs
+  const pct = (n) => (bullets.length ? Math.round((n / bullets.length) * 100) : 0);
+  const impactScore = pct(analyzed.filter((b) => b.hasMetric).length);
+  const verbScore = pct(analyzed.filter((b) => b.strongVerb).length);
+
+  // 4. Completeness
+  const checks = [
+    ["Email", !!p.email],
+    ["Phone number", !!p.phone],
+    ["LinkedIn or GitHub link", !!(p.linkedin || p.github)],
+    ["Professional summary", (p.summary || "").split(/\s+/).filter(Boolean).length >= 15],
+    ["At least 6 skills", (resume.skills || []).length >= 6],
+    ["Experience or projects", (resume.experience?.length || 0) + (resume.projects?.length || 0) > 0],
+    ["At least 2 projects or roles", (resume.experience?.length || 0) + (resume.projects?.length || 0) >= 2],
+    ["Education", (resume.education || []).length > 0],
+  ];
+  const completenessScore = Math.round((checks.filter(([, ok]) => ok).length / checks.length) * 100);
+
+  // 5. Formatting / length
+  const totalWords = text.split(/\s+/).filter(Boolean).length;
+  const goodLength = analyzed.filter((b) => b.words >= 8 && b.words <= 32).length;
+  const lengthOk = totalWords >= 200 && totalWords <= 900;
+  const formattingScore = Math.round((bullets.length ? (goodLength / bullets.length) * 70 : 0) + (lengthOk ? 30 : totalWords > 900 ? 10 : (totalWords / 200) * 30));
+
+  const breakdown = [
+    { id: "keywords", label: "Keyword Match", score: keywordScore, weight: 35 },
+    { id: "impact", label: "Impact Signals", score: impactScore, weight: 20 },
+    { id: "verbs", label: "Action Verbs", score: verbScore, weight: 15 },
+    { id: "completeness", label: "Section Completeness", score: completenessScore, weight: 20 },
+    { id: "formatting", label: "Formatting & Length", score: formattingScore, weight: 10 },
+  ];
+  const score = Math.round(breakdown.reduce((s, b) => s + (b.score * b.weight) / 100, 0));
+
+  return {
+    score,
+    breakdown,
+    keywords: { matched, missing, total: keywords.length },
+    checks: checks.map(([label, ok]) => ({ label, ok })),
+    bullets: analyzed,
+    stats: { totalWords, bulletCount: bullets.length, weakBullets: analyzed.filter((b) => !b.strong).length },
+  };
+}

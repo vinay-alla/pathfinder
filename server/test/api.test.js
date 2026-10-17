@@ -1,0 +1,291 @@
+// End-to-end API tests against a throwaway in-memory MongoDB.
+//   npm test   (from server/)
+import { after, before, describe, test } from "node:test";
+import assert from "node:assert/strict";
+
+delete process.env.GEMINI_API_KEY; // always exercise the built-in sample AI
+delete process.env.MONGODB_URI;
+process.env.JWT_SECRET = "test-secret-that-is-long-enough-for-production-checks";
+process.env.RECRUITER_SIGNUP_CODE = "test-code";
+
+const { connectDB, disconnectDB } = await import("../src/db.js");
+const { createApp } = await import("../src/app.js");
+
+let server, base;
+const call = async (method, path, { token, body, raw } = {}) => {
+  const res = await fetch(base + path, {
+    method,
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: raw ?? (body ? JSON.stringify(body) : undefined),
+  });
+  return { status: res.status, body: await res.json().catch(() => null) };
+};
+const get = (p, o) => call("GET", p, o);
+const post = (p, body, token) => call("POST", p, { body, token });
+const put = (p, body, token) => call("PUT", p, { body, token });
+const patch = (p, body, token) => call("PATCH", p, { body, token });
+const del = (p, body, token) => call("DELETE", p, { body, token });
+
+before(async () => {
+  await connectDB({ ephemeral: true });
+  server = createApp({ rateLimits: false }).listen(0);
+  base = `http://127.0.0.1:${server.address().port}/api`;
+});
+after(async () => {
+  server?.close();
+  await disconnectDB();
+});
+
+const student = { name: "Asha Rao", email: "asha@test.dev", password: "Passw0rd!", openToRecruiters: true, profile: { targetRole: "Full Stack Developer", level: "intermediate", onboarded: true } };
+let S; // student token
+let R; // recruiter token
+let studentId;
+
+describe("health & basics", () => {
+  test("health reports db connected", async () => {
+    const r = await get("/health");
+    assert.equal(r.status, 200);
+    assert.equal(r.body.db, "connected");
+  });
+  test("unknown API route is a JSON 404", async () => {
+    const r = await get("/nope");
+    assert.equal(r.status, 404);
+    assert.equal(r.body.error, "Not found");
+  });
+  test("malformed JSON is a 400, not a crash", async () => {
+    const r = await call("POST", "/auth/login", { raw: "{bad json" });
+    assert.equal(r.status, 400);
+  });
+});
+
+describe("auth & roles", () => {
+  test("rejects weak passwords and bad emails", async () => {
+    assert.equal((await post("/auth/register", { ...student, password: "short" })).status, 400);
+    assert.equal((await post("/auth/register", { ...student, password: "lettersonly" })).status, 400);
+    assert.equal((await post("/auth/register", { ...student, email: "not-an-email" })).status, 400);
+  });
+  test("non-string credentials don't crash login", async () => {
+    const r = await post("/auth/login", { email: { $ne: null }, password: { $ne: null } });
+    assert.equal(r.status, 400);
+  });
+  test("student can register and sign in", async () => {
+    const r = await post("/auth/register", student);
+    assert.equal(r.status, 201);
+    assert.equal(r.body.user.role, "student");
+    assert.equal(r.body.user.passwordHash, undefined);
+    assert.equal(r.body.user.tokenVersion, undefined);
+    const l = await post("/auth/login", { email: "ASHA@test.dev", password: student.password });
+    assert.equal(l.status, 200);
+    S = l.body.token;
+    studentId = l.body.user._id;
+  });
+  test("duplicate email is rejected", async () => {
+    assert.equal((await post("/auth/register", student)).status, 409);
+  });
+  test("wrong password and wrong role are rejected", async () => {
+    assert.equal((await post("/auth/login", { email: student.email, password: "Wrong1234" })).status, 401);
+    assert.equal((await post("/auth/login", { email: student.email, password: student.password, role: "recruiter" })).status, 403);
+  });
+  test("admin can't self-register", async () => {
+    const r = await post("/auth/register", { name: "Eve", email: "eve@test.dev", password: "Passw0rd!", role: "admin" });
+    assert.equal(r.status, 400);
+  });
+  test("recruiter sign-up needs the access code", async () => {
+    const base = { name: "Rita", email: "rita@test.dev", password: "Passw0rd!", role: "recruiter" };
+    assert.equal((await post("/auth/register", base)).status, 403);
+    assert.equal((await post("/auth/register", { ...base, signupCode: "wrong" })).status, 403);
+    const ok = await post("/auth/register", { ...base, signupCode: "test-code" });
+    assert.equal(ok.status, 201);
+    R = ok.body.token;
+  });
+  test("protected routes need a valid token", async () => {
+    assert.equal((await get("/dashboard")).status, 401);
+    assert.equal((await get("/dashboard", { token: "garbage" })).status, 401);
+    assert.equal((await get("/auth/me", { token: S })).status, 200);
+  });
+  test("students can't use recruiter routes", async () => {
+    assert.equal((await get("/recruiter/candidates", { token: S })).status, 403);
+  });
+});
+
+describe("student modules", () => {
+  test("skill gap", async () => {
+    const r = await post("/ai/skill-gap", { role: "Full Stack Developer", company: "Google" }, S);
+    assert.equal(r.status, 200);
+    assert.ok(r.body.readiness >= 0 && Array.isArray(r.body.missingSkills));
+  });
+  test("roadmap generation, topic toggle, and lessons stripped from responses", async () => {
+    const r = await post("/ai/roadmap", { hours: 3 }, S);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.roadmap.stages.length, 5);
+    const t = await patch("/ai/roadmap/topic", { stage: 0, topic: 0, done: true }, S);
+    assert.equal(t.body.roadmap.stages[0].topics[0].done, true);
+  });
+  test("learn module mirrors roadmap and serves lessons", async () => {
+    const l = await get("/learn", { token: S });
+    assert.equal(l.body.modules.length, 5);
+    assert.equal(l.body.stats.lessonsDone, 1);
+    const lesson = await get("/learn/0/1", { token: S });
+    assert.equal(lesson.status, 200);
+    assert.ok(lesson.body.lesson.sections.length > 0);
+    assert.equal((await post("/learn/0/1/complete", {}, S)).body.done, true);
+    const me = await get("/auth/me", { token: S });
+    assert.equal(me.body.user.roadmap.stages[0].topics[1].done, true);
+    assert.ok(!("lesson" in me.body.user.roadmap.stages[0].topics[1]));
+    assert.equal((await get("/learn/9/9", { token: S })).status, 404);
+  });
+  test("regenerating the roadmap keeps progress", async () => {
+    const r = await post("/ai/roadmap", {}, S);
+    assert.equal(r.body.roadmap.stages[0].topics[0].done, true);
+  });
+  test("practice lab: coding, evaluation, MCQ", async () => {
+    const c = await post("/ai/practice/coding", { topic: "Arrays", count: 2 }, S);
+    assert.equal(c.body.problems.length, 2);
+    const e = await post("/ai/practice/evaluate", { problem: c.body.problems[0], code: "function twoSum(nums, target) { const m = new Map(); /* ... */ }" }, S);
+    assert.ok(typeof e.body.score === "number");
+    const m = await post("/ai/practice/mcq", { count: 3 }, S);
+    assert.ok(m.body.questions.length >= 1);
+    assert.equal((await post("/ai/practice/mcq/submit", { topic: "JS", correct: 2, total: 3 }, S)).body.score, 67);
+  });
+  test("mock interview", async () => {
+    const q = await post("/ai/interview/questions", { mode: "HR", count: 2 }, S);
+    assert.ok(q.body.questions.length >= 1);
+    const ev = await post("/ai/interview/evaluate", { question: q.body.questions[0].question, answer: "I led a team project where we shipped a campus app used by 300 students." }, S);
+    assert.ok(ev.body.score >= 0);
+    assert.equal((await post("/ai/interview/evaluate", { question: "x", answer: "   " }, S)).status, 400);
+  });
+  test("ATS resume: save, score, rewrite", async () => {
+    const resume = {
+      personal: { name: "Asha Rao", email: "asha@test.dev", phone: "+91 90000 00000", github: "github.com/asha", summary: "Final-year student building full stack apps with React and Node.js, looking for a software role." },
+      skills: ["JavaScript", "React", "Node.js", "MongoDB", "Git", "HTML"],
+      experience: [],
+      projects: [{ name: "Campus App", tech: "React", bullets: ["Worked on login page", "Built a REST API serving 2,000 daily requests with Express"] }],
+      education: [{ degree: "B.Tech CSE", school: "VIT" }],
+      certifications: [],
+    };
+    assert.equal((await put("/resume", { resume }, S)).status, 200);
+    const s = await post("/resume/score", { role: "Full Stack Developer" }, S);
+    assert.ok(s.body.score > 0 && s.body.score <= 100);
+    assert.ok(s.body.keywords.missing.includes("TypeScript"));
+    const w = await post("/resume/rewrite", { bullet: "Worked on login page" }, S);
+    assert.equal(w.body.rewrites.length, 3);
+  });
+  test("communication lab: speech, GD, vocabulary, progress", async () => {
+    assert.equal((await post("/communication/speech/analyze", { transcript: "hi there" }, S)).status, 400);
+    const sp = await post("/communication/speech/analyze", { topic: "Remote work", durationSec: 60, transcript: "Remote work gives engineers focus time and flexibility. However teams can feel disconnected, so a hybrid model with two office days balances collaboration and deep work." }, S);
+    assert.ok(sp.body.overall >= 10 && sp.body.overall <= 95);
+    const gd = await post("/communication/gd/start", {}, S);
+    assert.ok(gd.body.messages.length >= 2);
+    const msgs = [...gd.body.messages, { role: "user", name: "Asha", text: "I think the benefits are real, but only with good training." }];
+    const turn = await post("/communication/gd/turn", { topic: gd.body.topic, messages: msgs }, S);
+    assert.ok(turn.body.messages.length >= 1);
+    const ev = await post("/communication/gd/evaluate", { topic: gd.body.topic, messages: [...msgs, ...turn.body.messages] }, S);
+    assert.ok(ev.body.overall >= 0);
+    const v = await get("/communication/vocab/daily", { token: S });
+    assert.equal(v.body.words.length, 5);
+    assert.equal((await post("/communication/vocab/quiz", { correct: 4, total: 5 }, S)).body.score, 80);
+    const p = await get("/communication/progress", { token: S });
+    assert.equal(p.body.speech.length, 1);
+  });
+  test("project library and Skill Vault", async () => {
+    const recs = await post("/projects/recommend", { stack: "MERN Stack", language: "JavaScript", domain: "Finance & Fintech" }, S);
+    assert.ok(recs.body.recommendations.length >= 2);
+    const created = await post("/projects", { project: recs.body.recommendations[0] }, S);
+    assert.equal(created.status, 201);
+    const id = created.body.project._id;
+    const n = created.body.project.milestones.length;
+    assert.equal((await post(`/projects/${id}/complete`, {}, S)).status, 400);
+    for (let i = 0; i < n; i++) await patch(`/projects/${id}/milestones/${i}`, { done: true }, S);
+    assert.equal((await post(`/projects/${id}/complete`, {}, S)).status, 400); // no repo link yet
+    assert.equal((await patch(`/projects/${id}`, { repoUrl: "not a url" }, S)).status, 400);
+    await patch(`/projects/${id}`, { repoUrl: "https://github.com/asha/finance" }, S);
+    assert.equal((await post(`/projects/${id}/complete`, {}, S)).body.project.status, "completed");
+    const vault = await get("/projects/vault", { token: S });
+    assert.ok(vault.body.verifiedCount > 0);
+    assert.equal((await post(`/projects/${id}/add-to-resume`, {}, S)).status, 200);
+    assert.equal((await post(`/projects/${id}/add-to-resume`, {}, S)).status, 409);
+    // Another user can't touch it
+    assert.equal((await get(`/projects/${id}`, { token: R })).status, 404);
+  });
+  test("dashboard aggregates everything", async () => {
+    const d = await get("/dashboard", { token: S });
+    assert.equal(d.status, 200);
+    for (const k of ["resumeScore", "communicationScore", "portfolioScore", "roadmapProgress"]) assert.ok(k in d.body.metrics, k);
+    assert.ok(d.body.employability > 0);
+  });
+});
+
+describe("recruiter portal & privacy", () => {
+  let hiddenToken;
+  test("only students who opted in are visible", async () => {
+    const hidden = await post("/auth/register", { name: "Hidden Hari", email: "hari@test.dev", password: "Passw0rd!", openToRecruiters: false });
+    hiddenToken = hidden.body.token;
+    const r = await get("/recruiter/candidates", { token: R });
+    const names = r.body.candidates.map((c) => c.name);
+    assert.ok(names.includes("Asha Rao"));
+    assert.ok(!names.includes("Hidden Hari"));
+    assert.equal((await get(`/recruiter/candidates/${hidden.body.user._id}`, { token: R })).status, 404);
+  });
+  test("candidate profile includes verified skills but no secrets", async () => {
+    const r = await get(`/recruiter/candidates/${studentId}`, { token: R });
+    assert.equal(r.status, 200);
+    assert.ok(r.body.candidate.vault.length > 0);
+    assert.equal(r.body.candidate.passwordHash, undefined);
+  });
+  test("jobs, matching, pipeline and analytics", async () => {
+    const job = await post("/recruiter/jobs", { title: "SDE-1", role: "Full Stack Developer", skills: "React, Node.js, MongoDB" }, R);
+    assert.equal(job.status, 201);
+    const ranked = await get(`/recruiter/candidates?jobId=${job.body.job._id}&sort=match`, { token: R });
+    assert.ok(ranked.body.candidates[0].roleMatch > 0);
+    assert.equal((await patch(`/recruiter/pipeline/${studentId}`, { status: "interview" }, R)).status, 400);
+    const p = await patch(`/recruiter/pipeline/${studentId}`, { status: "interview", interviewAt: "2030-01-10T10:00:00Z", interviewMode: "Online" }, R);
+    assert.equal(p.body.pipeline.status, "interview");
+    const board = await get("/recruiter/pipeline", { token: R });
+    assert.equal(board.body.board.interview.length, 1);
+    const a = await get("/recruiter/analytics", { token: R });
+    assert.equal(a.body.totals.talent, 1);
+  });
+  test("a student hiding their profile disappears from recruiters", async () => {
+    await put("/account/settings", { openToRecruiters: false }, S);
+    assert.equal((await get("/recruiter/candidates", { token: R })).body.candidates.length, 0);
+    await put("/account/settings", { openToRecruiters: true }, S);
+  });
+  test("hidden student can delete their account", async () => {
+    assert.equal((await del("/account", { password: "wrong" }, hiddenToken)).status, 400);
+    assert.equal((await del("/account", { password: "Passw0rd!" }, hiddenToken)).status, 200);
+    assert.equal((await get("/auth/me", { token: hiddenToken })).status, 401);
+  });
+});
+
+describe("account settings", () => {
+  test("password change signs out old sessions", async () => {
+    const old = S;
+    assert.equal((await post("/account/password", { currentPassword: "nope", newPassword: "N3wPassword" }, S)).status, 400);
+    const r = await post("/account/password", { currentPassword: student.password, newPassword: "N3wPassword" }, S);
+    assert.equal(r.status, 200);
+    assert.equal((await get("/auth/me", { token: old })).status, 401);
+    assert.equal((await get("/auth/me", { token: r.body.token })).status, 200);
+    assert.equal((await post("/auth/login", { email: student.email, password: "N3wPassword" })).status, 200);
+    S = r.body.token;
+  });
+  test("data export contains the account and projects", async () => {
+    const r = await get("/account/export", { token: S });
+    assert.equal(r.body.account.email, student.email);
+    assert.equal(r.body.projects.length, 1);
+    assert.equal(r.body.account.passwordHash, undefined);
+  });
+});
+
+describe("rate limiting", () => {
+  test("repeated sign-in attempts are throttled", async () => {
+    const limited = createApp({ rateLimits: true }).listen(0);
+    const url = `http://127.0.0.1:${limited.address().port}/api/auth/login`;
+    let last;
+    for (let i = 0; i < 31; i++) {
+      last = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "x@test.dev", password: "Wrong1234" }) });
+    }
+    limited.close();
+    assert.equal(last.status, 429);
+    assert.match((await last.json()).error, /Too many attempts/);
+  });
+});

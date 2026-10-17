@@ -1,0 +1,181 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Download, Eye, KeyRound, Trash2, UserRound } from "lucide-react";
+import { api, getToken, setToken } from "../lib/api.js";
+import { useAuth } from "../lib/auth.jsx";
+import { ErrorNote, LoadingButton, PageHeader } from "../components/ui.jsx";
+
+function Section({ icon: Icon, title, children, danger }) {
+  return (
+    <div className={`card space-y-4 ${danger ? "border-red-200" : ""}`}>
+      <h2 className={`flex items-center gap-2 font-bold ${danger ? "text-red-600" : "text-navy-900"}`}>
+        <Icon className="size-5" /> {title}
+      </h2>
+      {children}
+    </div>
+  );
+}
+
+function Saved({ show, text = "Saved" }) {
+  return show ? <span className="text-sm text-emerald-600">✓ {text}</span> : null;
+}
+
+export default function Settings() {
+  const { user, setUser, logout } = useAuth();
+  const navigate = useNavigate();
+  const student = user.role === "student";
+
+  // Profile
+  const [name, setName] = useState(user.name);
+  const [profileState, setProfileState] = useState({ busy: false, saved: false, error: "" });
+  const saveProfile = async (patch) => {
+    setProfileState({ busy: true, saved: false, error: "" });
+    try {
+      const r = await api("/account/settings", { method: "PUT", body: patch });
+      setUser(r.user);
+      setProfileState({ busy: false, saved: true, error: "" });
+      setTimeout(() => setProfileState((s) => ({ ...s, saved: false })), 2000);
+    } catch (e) {
+      setProfileState({ busy: false, saved: false, error: e.message });
+    }
+  };
+
+  // Password
+  const [pw, setPw] = useState({ currentPassword: "", newPassword: "", confirm: "" });
+  const [pwState, setPwState] = useState({ busy: false, saved: false, error: "" });
+  const changePassword = async (e) => {
+    e.preventDefault();
+    if (pw.newPassword !== pw.confirm) return setPwState({ busy: false, saved: false, error: "New passwords don't match" });
+    setPwState({ busy: true, saved: false, error: "" });
+    try {
+      const r = await api("/account/password", { method: "POST", body: { currentPassword: pw.currentPassword, newPassword: pw.newPassword } });
+      setToken(r.token);
+      setPw({ currentPassword: "", newPassword: "", confirm: "" });
+      setPwState({ busy: false, saved: true, error: "" });
+    } catch (err) {
+      setPwState({ busy: false, saved: false, error: err.message });
+    }
+  };
+
+  // Export
+  const [exporting, setExporting] = useState(false);
+  const exportData = async () => {
+    setExporting(true);
+    try {
+      const res = await fetch("/api/account/export", { headers: { Authorization: `Bearer ${getToken()}` } });
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement("a"), { href: url, download: "pathfinder-data.json" });
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // Delete
+  const [delPw, setDelPw] = useState("");
+  const [delState, setDelState] = useState({ busy: false, error: "" });
+  const deleteAccount = async () => {
+    if (!confirm("Permanently delete your account and all your data? This can't be undone.")) return;
+    setDelState({ busy: true, error: "" });
+    try {
+      await api("/account", { method: "DELETE", body: { password: delPw } });
+      logout();
+      navigate("/");
+    } catch (e) {
+      setDelState({ busy: false, error: e.message });
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader tag="Account" title="Settings" subtitle="Manage your profile, privacy, password and data." />
+
+      <Section icon={UserRound} title="Profile">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="label">Name</span>
+            <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+          </label>
+          <label className="block">
+            <span className="label">Email</span>
+            <input className="input bg-slate-50" value={user.email} disabled />
+          </label>
+        </div>
+        <div className="flex items-center gap-3">
+          <LoadingButton loading={profileState.busy} loadingText="Saving..." disabled={!name.trim() || name === user.name} onClick={() => saveProfile({ name })}>
+            Save profile
+          </LoadingButton>
+          <Saved show={profileState.saved} />
+        </div>
+        <ErrorNote error={profileState.error} />
+      </Section>
+
+      {student && (
+        <Section icon={Eye} title="Recruiter visibility">
+          <label className="flex cursor-pointer items-start justify-between gap-4">
+            <span className="text-sm text-slate-600">
+              <b className="block text-navy-900">Let recruiters find me</b>
+              Recruiters on Pathfinder can see your name, email, target role, scores, resume and Skill Vault, and can shortlist you or schedule interviews.
+            </span>
+            <input
+              type="checkbox"
+              className="mt-1 size-5 shrink-0 accent-brand-500"
+              checked={!!user.openToRecruiters}
+              onChange={(e) => saveProfile({ openToRecruiters: e.target.checked })}
+            />
+          </label>
+          <p className={`text-xs ${user.openToRecruiters ? "text-emerald-600" : "text-slate-500"}`}>
+            {user.openToRecruiters ? "Your profile is visible to recruiters." : "Your profile is hidden from recruiters."}
+          </p>
+        </Section>
+      )}
+
+      <Section icon={KeyRound} title="Change password">
+        <form onSubmit={changePassword} className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[
+              ["currentPassword", "Current password", "current-password"],
+              ["newPassword", "New password", "new-password"],
+              ["confirm", "Confirm new password", "new-password"],
+            ].map(([k, l, ac]) => (
+              <label key={k} className="block">
+                <span className="label">{l}</span>
+                <input className="input" type="password" autoComplete={ac} value={pw[k]} onChange={(e) => setPw({ ...pw, [k]: e.target.value })} required />
+              </label>
+            ))}
+          </div>
+          <p className="text-[11px] text-slate-400">At least 8 characters, with a letter and a number. Other devices will be signed out.</p>
+          <div className="flex items-center gap-3">
+            <LoadingButton loading={pwState.busy} loadingText="Updating..." type="submit">
+              Update password
+            </LoadingButton>
+            <Saved show={pwState.saved} text="Password updated" />
+          </div>
+          <ErrorNote error={pwState.error} />
+        </form>
+      </Section>
+
+      <Section icon={Download} title="Your data">
+        <p className="text-sm text-slate-600">Download everything Pathfinder stores about you as a JSON file.</p>
+        <LoadingButton loading={exporting} loadingText="Preparing..." className="btn-ghost" onClick={exportData}>
+          <Download className="size-4" /> Download my data
+        </LoadingButton>
+      </Section>
+
+      <Section icon={Trash2} title="Delete account" danger>
+        <p className="text-sm text-slate-600">
+          Permanently deletes your account, resume, projects, scores and {user.role === "recruiter" ? "job posts and pipeline" : "recruiter pipeline entries"}.
+        </p>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <input className="input sm:max-w-xs" type="password" placeholder="Enter your password to confirm" value={delPw} onChange={(e) => setDelPw(e.target.value)} />
+          <LoadingButton loading={delState.busy} loadingText="Deleting..." className="btn bg-red-600 text-white hover:bg-red-700" disabled={!delPw} onClick={deleteAccount}>
+            <Trash2 className="size-4" /> Delete my account
+          </LoadingButton>
+        </div>
+        <ErrorNote error={delState.error} />
+      </Section>
+    </div>
+  );
+}

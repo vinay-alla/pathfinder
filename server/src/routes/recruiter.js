@@ -1,0 +1,204 @@
+import { Router } from "express";
+import mongoose from "mongoose";
+import { requireAuth, requireRole } from "../middleware/auth.js";
+import User from "../models/User.js";
+import Job from "../models/Job.js";
+import Pipeline, { STATUSES } from "../models/Pipeline.js";
+import { candidateSummary, roleMatch } from "../services/metrics.js";
+
+const router = Router();
+router.use(requireAuth, requireRole("recruiter", "admin"));
+
+const SORTS = {
+  employability: (c) => c.employability,
+  match: (c) => c.roleMatch,
+  ats: (c) => c.metrics.resumeScore,
+  coding: (c) => c.metrics.codingScore,
+  communication: (c) => c.metrics.communicationScore,
+};
+
+// Load the whole student pool with this recruiter's pipeline status attached.
+// Fine at campus scale; move ranking into a Mongo aggregation if the pool grows large.
+async function loadPool(recruiterId, job) {
+  const [students, pipes] = await Promise.all([
+    User.find({ role: "student", openToRecruiters: true }).select("-passwordHash"),
+    Pipeline.find({ recruiter: recruiterId }),
+  ]);
+  const byCandidate = new Map(pipes.map((p) => [String(p.candidate), p]));
+  return students.map((u) => {
+    const c = candidateSummary(u);
+    const p = byCandidate.get(c.id);
+    return {
+      ...c,
+      roleMatch: roleMatch(c, job),
+      status: p?.status || "new",
+      interviewAt: p?.interviewAt || null,
+      interviewMode: p?.interviewMode || "",
+      notes: p?.notes || "",
+    };
+  });
+}
+
+async function findJob(recruiterId, jobId) {
+  if (!jobId || !mongoose.isValidObjectId(jobId)) return null;
+  return Job.findOne({ _id: jobId, recruiter: recruiterId });
+}
+
+// ---- Candidates -----------------------------------------------------------
+router.get("/candidates", async (req, res) => {
+  const { q = "", status = "", college = "", skill = "", sort = "employability", jobId } = req.query;
+  const job = await findJob(req.user._id, jobId);
+  const all = await loadPool(req.user._id, job);
+  let list = all;
+
+  const needle = q.trim().toLowerCase();
+  if (needle) list = list.filter((c) => c.name.toLowerCase().includes(needle) || c.targetRole.toLowerCase().includes(needle));
+  if (status) list = list.filter((c) => c.status === status);
+  if (college) list = list.filter((c) => c.college === college);
+  if (skill.trim()) {
+    const wanted = skill.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    list = list.filter((c) => wanted.every((w) => c.skills.some((s) => s.toLowerCase().includes(w))));
+  }
+
+  const key = SORTS[sort] || SORTS.employability;
+  list.sort((a, b) => key(b) - key(a) || b.employability - a.employability);
+  list.forEach((c, i) => (c.rank = i + 1));
+
+  res.json({
+    candidates: list,
+    colleges: [...new Set(all.map((c) => c.college))].sort(),
+    recommended: job ? all.filter((c) => c.roleMatch >= 70 && c.status !== "rejected").length : null,
+  });
+});
+
+router.get("/candidates/:id", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: "Candidate not found" });
+  const u = await User.findOne({ _id: req.params.id, role: "student", openToRecruiters: true }).select("-passwordHash");
+  if (!u) return res.status(404).json({ error: "Candidate not found" });
+  const p = await Pipeline.findOne({ recruiter: req.user._id, candidate: u._id });
+  res.json({
+    candidate: {
+      ...candidateSummary(u),
+      resume: u.resume || null,
+      ats: u.resumeAts ? { score: u.resumeAts.score, breakdown: u.resumeAts.breakdown, role: u.resumeAts.role } : null,
+      skillGap: u.skillGap ? { readiness: u.skillGap.readiness, missingSkills: u.skillGap.missingSkills, summary: u.skillGap.summary } : null,
+      // Project evidence behind each claimed skill, so recruiters can open the repo
+      vault: (u.skillVault || []).map((e) => ({
+        skill: e.skill,
+        projectTitle: e.projectTitle,
+        status: e.status,
+        repoUrl: e.repoUrl,
+        demoUrl: e.demoUrl,
+        milestonesDone: e.milestonesDone,
+        milestonesTotal: e.milestonesTotal,
+      })),
+      recent: (u.activities || []).slice(-10).reverse().map((a) => ({ kind: a.kind, title: a.title, score: a.score, at: a.createdAt })),
+    },
+    pipeline: p || { status: "new", history: [] },
+  });
+});
+
+// ---- Pipeline ----------------------------------------------------------------
+router.get("/pipeline", async (req, res) => {
+  const list = await loadPool(req.user._id, null);
+  const board = Object.fromEntries(STATUSES.map((s) => [s, []]));
+  // "New" lists only people the recruiter has touched or who are strong matches, so the board stays usable
+  for (const c of list) if (c.status !== "new" || c.employability >= 60) board[c.status].push(c);
+  for (const s of STATUSES) board[s].sort((a, b) => b.employability - a.employability);
+  res.json({ board, statuses: STATUSES });
+});
+
+router.patch("/pipeline/:candidateId", async (req, res) => {
+  const { candidateId } = req.params;
+  if (!mongoose.isValidObjectId(candidateId) || !(await User.exists({ _id: candidateId, role: "student", openToRecruiters: true })))
+    return res.status(404).json({ error: "Candidate not found" });
+
+  const { status, notes, interviewAt, interviewMode } = req.body;
+  if (status && !STATUSES.includes(status)) return res.status(400).json({ error: "Unknown status" });
+  if (status === "interview" && !interviewAt) return res.status(400).json({ error: "Pick an interview date and time" });
+
+  let p = await Pipeline.findOne({ recruiter: req.user._id, candidate: candidateId });
+  if (!p) p = new Pipeline({ recruiter: req.user._id, candidate: candidateId, history: [{ status: "new" }] });
+  if (status && status !== p.status) {
+    p.status = status;
+    p.history.push({ status });
+  }
+  if (notes !== undefined) p.notes = String(notes).slice(0, 2000);
+  if (interviewAt !== undefined) p.interviewAt = interviewAt ? new Date(interviewAt) : null;
+  if (interviewMode !== undefined) p.interviewMode = String(interviewMode).slice(0, 20);
+  await p.save();
+  res.json({ pipeline: p });
+});
+
+// ---- Jobs --------------------------------------------------------------------
+router.get("/jobs", async (req, res) => {
+  res.json({ jobs: await Job.find({ recruiter: req.user._id }).sort({ createdAt: -1 }) });
+});
+
+router.post("/jobs", async (req, res) => {
+  const { title, role = "", skills = [], location = "" } = req.body;
+  if (!title?.trim()) return res.status(400).json({ error: "Job title is required" });
+  const job = await Job.create({
+    recruiter: req.user._id,
+    title: title.trim().slice(0, 120),
+    role: String(role).slice(0, 80),
+    skills: (Array.isArray(skills) ? skills : String(skills).split(","))
+      .map((s) => String(s).trim().slice(0, 40))
+      .filter(Boolean)
+      .slice(0, 20),
+    location: String(location).slice(0, 80),
+  });
+  res.status(201).json({ job });
+});
+
+router.delete("/jobs/:id", async (req, res) => {
+  if (mongoose.isValidObjectId(req.params.id)) await Job.deleteOne({ _id: req.params.id, recruiter: req.user._id });
+  res.json({ ok: true });
+});
+
+// ---- Analytics -----------------------------------------------------------------
+router.get("/analytics", async (req, res) => {
+  const job = await findJob(req.user._id, req.query.jobId);
+  const pool = await loadPool(req.user._id, job);
+  const n = pool.length || 1;
+  const mean = (f) => Math.round(pool.reduce((s, c) => s + f(c), 0) / n);
+  const count = (s) => pool.filter((c) => c.status === s).length;
+
+  const decided = count("hired") + count("rejected");
+  const skillCounts = {};
+  for (const c of pool) for (const s of c.skills) skillCounts[s] = (skillCounts[s] || 0) + 1;
+  const collegeCounts = {};
+  for (const c of pool) collegeCounts[c.college] = (collegeCounts[c.college] || 0) + 1;
+  const bands = [
+    ["80-100", 80, 101],
+    ["60-79", 60, 80],
+    ["40-59", 40, 60],
+    ["0-39", 0, 40],
+  ].map(([label, lo, hi]) => ({ label, count: pool.filter((c) => c.employability >= lo && c.employability < hi).length }));
+
+  res.json({
+    totals: {
+      talent: pool.length,
+      strongMatches: pool.filter((c) => c.roleMatch >= 70).length,
+      hireRate: decided ? Math.round((count("hired") / decided) * 100) : 0,
+      avgRoleMatch: mean((c) => c.roleMatch),
+    },
+    averages: {
+      ats: mean((c) => c.metrics.resumeScore),
+      coding: mean((c) => c.metrics.codingScore),
+      communication: mean((c) => c.metrics.communicationScore),
+      employability: mean((c) => c.employability),
+    },
+    funnel: STATUSES.map((s) => ({ status: s, count: count(s) })),
+    topSkills: Object.entries(skillCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([skill, count]) => ({ skill, count })),
+    colleges: Object.entries(collegeCounts)
+      .sort((a, b) => b[1] - a[1])
+      .map(([college, count]) => ({ college, count })),
+    scoreBands: bands,
+  });
+});
+
+export default router;
