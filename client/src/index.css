@@ -2,34 +2,140 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --color-navy-950: #0b1533;
-  --color-navy-900: #10204a;
-  --color-navy-800: #172c63;
-  --color-brand-600: #1d4ed8;
-  --color-brand-500: #2563eb;
+
+  /* Ice silver: cool page background and neutral surfaces */
+  --color-ice-50: #f7f9fb;
+  --color-ice-100: #eef2f6;
+  --color-ice-200: #e0e6ed;
+  --color-ice-300: #cbd3dd;
+
+  /* Deep aubergine: primary (text accents, navigation, dark sections, progress) */
+  --color-aubergine-50: #f7f2f7;
+  --color-aubergine-100: #eee3ee;
+  --color-aubergine-200: #dcc7db;
+  --color-aubergine-300: #c1a0bf;
+  --color-aubergine-400: #a07a9d;
+  --color-aubergine-500: #7e5179;
+  --color-aubergine-600: #66365f;
+  --color-aubergine-700: #522a4d;
+  --color-aubergine-800: #3f1f3b;
+  --color-aubergine-900: #2d152b;
+  --color-aubergine-950: #1e0c1c;
+
+  /* Marigold: accent (calls to action, highlights, focus). Pair fills with dark aubergine text */
+  --color-marigold-50: #fff8e8;
+  --color-marigold-100: #feedc4;
+  --color-marigold-200: #fddc8a;
+  --color-marigold-300: #fbc94f;
+  --color-marigold-400: #f5b12a;
+  --color-marigold-500: #eaa017;
+  --color-marigold-600: #c98410;
+  --color-marigold-700: #a0660c;
+  --color-marigold-800: #7a4d0b;
 }
 
 body {
-  @apply bg-slate-50 text-slate-800 antialiased;
+  @apply bg-ice-100 text-slate-800 antialiased;
+}
+/* Visible keyboard focus everywhere (mouse clicks don't trigger it) */
+:focus-visible {
+  outline: 2px solid var(--color-marigold-500);
+  outline-offset: 2px;
+}
+::selection {
+  @apply bg-marigold-200 text-aubergine-950;
+}
+
+/* ───────────── Liquid glass material ─────────────
+   Translucent fill that blurs + saturates what's behind it, a gradient "rim"
+   (white at the top-left catching light, a warm marigold glint at the bottom-right)
+   drawn with the padding-box/border-box trick, and inner highlights for curvature. */
+@utility glass {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.46) 55%, rgb(255 255 255 / 0.6)) padding-box,
+    linear-gradient(140deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.3) 35%, rgb(193 160 191 / 0.38) 70%, rgb(234 160 23 / 0.42)) border-box;
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  backdrop-filter: blur(22px) saturate(175%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 -1px 1px rgb(102 54 95 / 0.07),
+    0 1px 2px rgb(30 12 28 / 0.05),
+    0 12px 32px -10px rgb(30 12 28 / 0.18);
+}
+/* Denser glass for menus and dialogs, where text must stay crisp over anything */
+@utility glass-strong {
+  @apply glass;
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / 0.97), rgb(255 255 255 / 0.92)) padding-box,
+    linear-gradient(140deg, rgb(255 255 255 / 1), rgb(255 255 255 / 0.4) 40%, rgb(234 160 23 / 0.45)) border-box;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 1),
+    0 24px 60px -16px rgb(30 12 28 / 0.35);
+}
+/* Dark glass for aubergine surfaces */
+@utility glass-dark {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(150deg, rgb(63 31 59 / 0.72), rgb(30 12 28 / 0.6)) padding-box,
+    linear-gradient(140deg, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.05) 40%, rgb(234 160 23 / 0.45)) border-box;
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 16px 40px -12px rgb(30 12 28 / 0.45);
 }
 
 @utility card {
-  @apply rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm;
+  @apply glass rounded-3xl p-5;
 }
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition duration-200 focus-visible:ring-2 focus-visible:ring-marigold-400 focus-visible:outline-none active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
 }
+/* Aubergine liquid button: domed gradient + top highlight */
 @utility btn-primary {
-  @apply btn bg-navy-900 text-white hover:bg-navy-800;
+  @apply btn text-white;
+  background: linear-gradient(180deg, var(--color-aubergine-700), var(--color-aubergine-950));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 -2px 4px rgb(0 0 0 / 0.25),
+    0 6px 18px -6px rgb(30 12 28 / 0.55);
+  &:hover:not(:disabled) {
+    background: linear-gradient(180deg, var(--color-aubergine-600), var(--color-aubergine-900));
+  }
 }
-@utility btn-blue {
-  @apply btn bg-brand-500 text-white hover:bg-brand-600;
+/* Main call-to-action: liquid marigold with dark text for contrast */
+@utility btn-accent {
+  @apply btn text-aubergine-950;
+  background: linear-gradient(180deg, var(--color-marigold-300), var(--color-marigold-500) 60%, var(--color-marigold-600));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.75),
+    inset 0 -2px 3px rgb(160 102 12 / 0.35),
+    0 8px 20px -6px rgb(234 160 23 / 0.55);
+  &:hover:not(:disabled) {
+    background: linear-gradient(180deg, var(--color-marigold-200), var(--color-marigold-400) 60%, var(--color-marigold-500));
+  }
 }
 @utility btn-ghost {
-  @apply btn border border-slate-200 bg-white text-slate-700 hover:bg-slate-50;
+  @apply btn glass text-aubergine-900;
+  &:hover:not(:disabled) {
+    background:
+      linear-gradient(145deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.65)) padding-box,
+      linear-gradient(140deg, rgb(255 255 255 / 1), rgb(234 160 23 / 0.5)) border-box;
+  }
 }
 @utility input {
-  @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20;
+  @apply w-full rounded-2xl px-3.5 py-2.5 text-sm text-aubergine-950 outline-none placeholder:text-slate-400;
+  border: 1px solid rgb(255 255 255 / 0.85);
+  background: rgb(255 255 255 / 0.55);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 3px rgb(30 12 28 / 0.08), 0 1px 0 rgb(255 255 255 / 0.7);
+  &:focus {
+    border-color: var(--color-marigold-400);
+    background: rgb(255 255 255 / 0.8);
+    box-shadow: inset 0 1px 3px rgb(30 12 28 / 0.06), 0 0 0 3px rgb(245 177 42 / 0.28);
+  }
 }
 @utility label {
   @apply mb-1.5 block text-[11px] font-semibold tracking-wider text-slate-500 uppercase;
@@ -38,10 +144,41 @@ body {
   @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold;
 }
 @utility pill-tab {
-  @apply inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100;
+  @apply inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-white/60;
 }
 @utility pill-tab-active {
-  @apply bg-navy-900 text-white hover:bg-navy-900;
+  @apply text-white hover:bg-transparent;
+  background: linear-gradient(180deg, var(--color-aubergine-700), var(--color-aubergine-950));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 4px 12px -4px rgb(30 12 28 / 0.5);
+}
+
+/* Accessibility & fallbacks: solid surfaces when blur is unsupported or transparency is reduced */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-strong,
+  .card,
+  .btn-ghost {
+    background: rgb(255 255 255 / 0.96) padding-box, linear-gradient(140deg, #fff, var(--color-ice-300)) border-box;
+  }
+  .glass-dark {
+    background: var(--color-aubergine-900) padding-box, linear-gradient(140deg, rgb(255 255 255 / 0.3), transparent) border-box;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-strong,
+  .card,
+  .btn-ghost,
+  .input {
+    background: #fff padding-box, linear-gradient(140deg, #fff, var(--color-ice-300)) border-box;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass-dark {
+    background: var(--color-aubergine-900);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* Resume PDF export: print only the resume (portaled to <body>) */
@@ -64,5 +201,64 @@ body {
   }
   .print-only #resume-print {
     padding: 0;
+  }
+}
+
+/* Editorial motion type (see components/editorial.jsx) */
+.motion-core {
+  color: var(--color-aubergine-950);
+  filter: blur(0.4px);
+}
+/* Horizontal-only blur (SVG filters in MotionFilters) so letters streak sideways */
+.motion-smear {
+  color: var(--color-aubergine-900);
+  filter: url(#pf-motion);
+  opacity: 0.6;
+  transform: translateX(1.5%);
+}
+.motion-glow {
+  filter: url(#pf-glow);
+  opacity: 0.75;
+  transform: translateX(-1%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .motion-in .motion-core {
+    animation: motion-settle 1.4s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+  }
+  .motion-in .motion-smear {
+    animation: motion-trail 1.6s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+  }
+  .bloom-drift {
+    animation: bloom-drift 14s ease-in-out infinite alternate;
+  }
+}
+@keyframes motion-settle {
+  from {
+    filter: blur(14px);
+    transform: translateX(-6%);
+    opacity: 0;
+  }
+  to {
+    filter: blur(0.4px);
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes motion-trail {
+  from {
+    transform: translateX(-12%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(1.5%);
+    opacity: 0.6;
+  }
+}
+@keyframes bloom-drift {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(-1.5%, 1%, 0) rotate(-2deg);
   }
 }

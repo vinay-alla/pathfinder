@@ -9,19 +9,24 @@
     "start": "node --env-file-if-exists=.env src/index.js",
     "seed": "node --env-file-if-exists=.env src/seed.js",
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
-    "create-user": "node --env-file-if-exists=.env src/create-user.js"
+    "create-user": "node --env-file-if-exists=.env src/create-user.js",
+    "lint": "eslint ."
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
+    "compression": "^1.8.1",
     "cors": "^2.8.5",
     "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.18.0",
-    "compression": "^1.8.1",
-    "express-rate-limit": "^8.1.0",
-    "helmet": "^8.1.0"
+    "nodemailer": "^10.6.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.14.0",
     "mongodb-memory-server": "^10.2.0"
   },
   "engines": {

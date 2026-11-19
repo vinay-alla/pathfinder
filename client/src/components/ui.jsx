@@ -1,12 +1,20 @@
+import { useEffect } from "react";
 import Spinner from "./Spinner.jsx";
 
 export function PageHeader({ tag, title, subtitle, right }) {
+  // Browser tab title follows the page (also announced by screen readers on navigation)
+  useEffect(() => {
+    document.title = `${title} · Pathfinder`;
+    return () => {
+      document.title = "Pathfinder · AI Employability OS";
+    };
+  }, [title]);
   return (
-    <div className="card mb-6 flex flex-wrap items-center justify-between gap-4 bg-gradient-to-br from-white to-blue-50/60">
+    <div className="card mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
         <div className="flex flex-wrap items-center gap-3">
-          {tag && <span className="chip bg-blue-100 text-brand-600 uppercase">{tag}</span>}
-          <h1 className="text-2xl font-extrabold text-navy-900">{title}</h1>
+          {tag && <span className="chip bg-aubergine-100 text-aubergine-700 uppercase">{tag}</span>}
+          <h1 className="text-2xl font-extrabold text-aubergine-900">{title}</h1>
         </div>
         {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
       </div>
@@ -47,9 +55,9 @@ export function LoadingButton({ loading, loadingText, children, className = "btn
   );
 }
 
-export function ProgressBar({ value, color = "bg-brand-500" }) {
+export function ProgressBar({ value, color = "bg-aubergine-600" }) {
   return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+    <div className="h-2 w-full overflow-hidden rounded-full bg-aubergine-950/[0.07] shadow-[inset_0_1px_1px_rgb(30_12_28/0.08)]">
       <div className={`h-full rounded-full ${color} transition-all`} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
     </div>
   );
@@ -68,14 +76,14 @@ export function Ring({ value, size = 120, label }) {
           r={r}
           strokeWidth="10"
           strokeLinecap="round"
-          className="fill-none stroke-brand-500 transition-all duration-700"
+          className="fill-none stroke-marigold-500 transition-all duration-700"
           strokeDasharray={c}
           strokeDashoffset={c - (c * Math.min(100, value)) / 100}
         />
       </svg>
       <div className="absolute text-center">
-        <div className="text-2xl font-extrabold text-navy-900">{value}</div>
-        {label && <div className="text-[10px] font-semibold text-slate-400 uppercase">{label}</div>}
+        <div className="text-2xl font-extrabold text-aubergine-900">{value}</div>
+        {label && <div className="text-[10px] font-semibold text-slate-500 uppercase">{label}</div>}
       </div>
     </div>
   );

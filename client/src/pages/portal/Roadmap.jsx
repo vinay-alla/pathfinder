@@ -14,6 +14,7 @@ export default function Roadmap() {
   const [mock, setMock] = useState(false);
   const [open, setOpen] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [today] = useState(() => Date.now());
   const [error, setError] = useState("");
 
   const generate = async () => {
@@ -44,7 +45,7 @@ export default function Roadmap() {
   const stagesDone = stages.filter((s) => s.topics.every((t) => t.done)).length;
   const current = stages.find((s) => !s.topics.every((t) => t.done));
   const totalHours = stages.reduce((s, x) => s + (x.hours || 0), 0);
-  const eta = new Date(Date.now() + (totalHours / Math.max(0.5, hours)) * 864e5);
+  const eta = new Date(today + (totalHours / Math.max(0.5, hours)) * 864e5);
 
   return (
     <div className="space-y-6">
@@ -57,7 +58,7 @@ export default function Roadmap() {
             <Select label="Skill level" value={level} onChange={setLevel} options={LEVELS.map((l) => [l.id, l.title])} />
             <label className="block">
               <span className="label">Study hours · {hours} hrs/day</span>
-              <input type="range" min="0.5" max="8" step="0.5" value={hours} onChange={(e) => setHours(Number(e.target.value))} className="mt-3 w-full accent-brand-500" />
+              <input type="range" min="0.5" max="8" step="0.5" value={hours} onChange={(e) => setHours(Number(e.target.value))} className="mt-3 w-full accent-aubergine-600" />
             </label>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -89,35 +90,35 @@ export default function Roadmap() {
             return (
               <div key={i} className="card p-0">
                 <button className="flex w-full items-center gap-4 p-5 text-left" onClick={() => setOpen(open === i ? -1 : i)}>
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-xs font-bold text-brand-600">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-aubergine-50 text-xs font-bold text-aubergine-700">
                     Stage
                     <br />
                     {i + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold text-navy-900">{s.title}</div>
+                    <div className="font-bold text-aubergine-900">{s.title}</div>
                     <div className="truncate text-xs text-slate-500">{s.description}</div>
                     <div className="mt-2 max-w-sm">
                       <ProgressBar value={pct} />
                     </div>
                   </div>
                   <div className="text-right text-xs">
-                    <span className="chip bg-blue-50 text-brand-600">{s.level}</span>
-                    <div className="mt-1 text-slate-400">
+                    <span className="chip bg-aubergine-50 text-aubergine-700">{s.level}</span>
+                    <div className="mt-1 text-slate-500">
                       {pct}% · {s.hours} hrs
                     </div>
                   </div>
-                  <ChevronDown className={`size-5 text-slate-400 transition ${open === i ? "rotate-180" : ""}`} />
+                  <ChevronDown className={`size-5 text-slate-500 transition ${open === i ? "rotate-180" : ""}`} />
                 </button>
 
                 {open === i && (
                   <div className="space-y-3 border-t border-slate-100 p-5">
                     {s.topics.map((t, j) => (
-                      <div key={j} className="rounded-xl border border-slate-200 p-4">
+                      <div key={j} className="rounded-xl border border-aubergine-950/10 p-4">
                         <div className="flex items-center justify-between gap-3">
-                          <span className={`font-medium ${t.done ? "text-slate-400 line-through" : "text-navy-900"}`}>{t.title}</span>
+                          <span className={`font-medium ${t.done ? "text-slate-500 line-through" : "text-aubergine-900"}`}>{t.title}</span>
                           <button onClick={() => toggle(i, j, !t.done)} aria-label="Toggle topic">
-                            {t.done ? <CheckCircle2 className="size-5 text-emerald-500" /> : <Circle className="size-5 text-slate-300 hover:text-brand-500" />}
+                            {t.done ? <CheckCircle2 className="size-5 text-emerald-500" /> : <Circle className="size-5 text-slate-300 hover:text-aubergine-600" />}
                           </button>
                         </div>
                         {t.resources?.length > 0 && (
@@ -129,13 +130,13 @@ export default function Roadmap() {
                                 href={r.url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm hover:bg-blue-50"
+                                className="flex items-center justify-between rounded-lg bg-white/50 px-3 py-2 text-sm hover:bg-aubergine-50"
                               >
                                 <span>
                                   <span className="chip mr-2 bg-white text-slate-500">{r.type}</span>
                                   {r.title}
                                 </span>
-                                <ExternalLink className="size-3.5 text-brand-500" />
+                                <ExternalLink className="size-3.5 text-aubergine-600" />
                               </a>
                             ))}
                           </div>
@@ -156,10 +157,10 @@ export default function Roadmap() {
 function Stat({ icon: Icon, label, value }) {
   return (
     <div className="flex gap-2">
-      <Icon className="mt-0.5 size-4 shrink-0 text-brand-500" />
+      <Icon className="mt-0.5 size-4 shrink-0 text-aubergine-600" />
       <div>
-        <div className="text-[10px] font-semibold text-slate-400 uppercase">{label}</div>
-        <div className="font-semibold text-navy-900">{value}</div>
+        <div className="text-[10px] font-semibold text-slate-500 uppercase">{label}</div>
+        <div className="font-semibold text-aubergine-900">{value}</div>
       </div>
     </div>
   );

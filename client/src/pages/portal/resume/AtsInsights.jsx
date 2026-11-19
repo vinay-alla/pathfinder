@@ -2,11 +2,11 @@ import { CheckCircle2, Lightbulb, Plus, ScanSearch, XCircle } from "lucide-react
 import { ErrorNote, LoadingButton, MockNote, ProgressBar, Ring, Select } from "../../../components/ui.jsx";
 
 const BAR = {
-  keywords: "bg-blue-500",
-  impact: "bg-violet-500",
-  verbs: "bg-teal-500",
-  completeness: "bg-amber-500",
-  formatting: "bg-emerald-500",
+  keywords: "bg-aubergine-600",
+  impact: "bg-aubergine-600",
+  verbs: "bg-aubergine-600",
+  completeness: "bg-aubergine-600",
+  formatting: "bg-aubergine-600",
 };
 
 export default function AtsInsights({ ats, roles, role, setRole, jd, setJd, onScan, scanning, error, onAddSkill, skills }) {
@@ -17,8 +17,8 @@ export default function AtsInsights({ ats, roles, role, setRole, jd, setJd, onSc
     <div className="space-y-6">
       <div className="card space-y-4">
         <div className="flex items-center gap-2">
-          <ScanSearch className="size-5 text-brand-500" />
-          <h2 className="font-bold text-navy-900">ATS scan settings</h2>
+          <ScanSearch className="size-5 text-aubergine-600" />
+          <h2 className="font-bold text-aubergine-900">ATS scan settings</h2>
         </div>
         <div className="grid gap-4 lg:grid-cols-3">
           <Select label="Target role" value={role} onChange={setRole} options={roles} />
@@ -27,7 +27,7 @@ export default function AtsInsights({ ats, roles, role, setRole, jd, setJd, onSc
             <textarea className="input h-24 resize-y" placeholder="Paste the job posting here..." value={jd} onChange={(e) => setJd(e.target.value)} />
           </label>
         </div>
-        <LoadingButton loading={scanning} loadingText="Scanning resume..." className="btn-blue" onClick={onScan}>
+        <LoadingButton loading={scanning} loadingText="Scanning resume..." className="btn-accent" onClick={onScan}>
           <ScanSearch className="size-4" /> Run ATS scan
         </LoadingButton>
         <ErrorNote error={error} />
@@ -43,19 +43,19 @@ export default function AtsInsights({ ats, roles, role, setRole, jd, setJd, onSc
               <span className="label">ATS score</span>
               <Ring value={ats.score} size={150} label="/ 100" />
               <div className={`mt-2 font-semibold ${verdict[1]}`}>{verdict[0]}</div>
-              <div className="mt-1 text-xs text-slate-400">
+              <div className="mt-1 text-xs text-slate-500">
                 {ats.role} · keywords from {ats.keywordSource}
               </div>
             </div>
             <div className="card space-y-4 lg:col-span-2">
-              <h3 className="font-bold text-navy-900">Score breakdown</h3>
+              <h3 className="font-bold text-aubergine-900">Score breakdown</h3>
               {ats.breakdown.map((b) => (
                 <div key={b.id}>
                   <div className="mb-1 flex justify-between text-sm">
                     <span>
-                      {b.label} <span className="text-xs text-slate-400">({b.weight}%)</span>
+                      {b.label} <span className="text-xs text-slate-500">({b.weight}%)</span>
                     </span>
-                    <span className="font-semibold text-navy-900">{b.score}%</span>
+                    <span className="font-semibold text-aubergine-900">{b.score}%</span>
                   </div>
                   <ProgressBar value={b.score} color={BAR[b.id]} />
                 </div>
@@ -70,8 +70,8 @@ export default function AtsInsights({ ats, roles, role, setRole, jd, setJd, onSc
 
           <div className="card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-bold text-navy-900">Keyword match</h3>
-              <span className="chip bg-blue-50 text-brand-600">
+              <h3 className="font-bold text-aubergine-900">Keyword match</h3>
+              <span className="chip bg-aubergine-50 text-aubergine-700">
                 {ats.keywords.matched.length} / {ats.keywords.total} matched
               </span>
             </div>
@@ -85,7 +85,7 @@ export default function AtsInsights({ ats, roles, role, setRole, jd, setJd, onSc
                     </span>
                   ))
                 ) : (
-                  <span className="text-xs text-slate-400 italic">None yet</span>
+                  <span className="text-xs text-slate-500 italic">None yet</span>
                 )}
               </div>
             </div>
@@ -95,7 +95,7 @@ export default function AtsInsights({ ats, roles, role, setRole, jd, setJd, onSc
                 {ats.keywords.missing.length ? (
                   ats.keywords.missing.map((k) =>
                     hasSkill(k) ? (
-                      <span key={k} className="chip gap-1 bg-slate-100 py-1 text-slate-400 line-through">
+                      <span key={k} className="chip gap-1 bg-slate-100 py-1 text-slate-500 line-through">
                         {k}
                       </span>
                     ) : (
@@ -108,13 +108,13 @@ export default function AtsInsights({ ats, roles, role, setRole, jd, setJd, onSc
                   <span className="text-xs text-emerald-600">Great coverage! All target keywords are present.</span>
                 )}
               </div>
-              <p className="mt-2 text-[11px] text-slate-400">Added skills count after your next scan. Only list skills you can defend in an interview.</p>
+              <p className="mt-2 text-[11px] text-slate-500">Added skills count after your next scan. Only list skills you can defend in an interview.</p>
             </div>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="card">
-              <h3 className="mb-3 font-bold text-navy-900">Section checklist</h3>
+              <h3 className="mb-3 font-bold text-aubergine-900">Section checklist</h3>
               <ul className="space-y-2">
                 {ats.checks.map((c) => (
                   <li key={c.label} className="flex items-center gap-2 text-sm">
@@ -125,7 +125,7 @@ export default function AtsInsights({ ats, roles, role, setRole, jd, setJd, onSc
               </ul>
             </div>
             <div className="card">
-              <h3 className="mb-3 flex items-center gap-2 font-bold text-navy-900">
+              <h3 className="mb-3 flex items-center gap-2 font-bold text-aubergine-900">
                 <Lightbulb className="size-5 text-amber-500" /> Top fixes
               </h3>
               <ol className="list-decimal space-y-2 pl-5 text-sm text-slate-600">

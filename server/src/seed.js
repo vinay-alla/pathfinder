@@ -113,8 +113,11 @@ async function main() {
   }
 
   const recruiterEmail = `recruiter@${DOMAIN}`;
-  await User.create({ name: "Demo Recruiter", email: recruiterEmail, passwordHash, role: "recruiter", onboarded: true });
+  await User.create({ name: "Demo Recruiter", email: recruiterEmail, passwordHash, role: "recruiter", company: "Demo Tech Pvt Ltd", onboarded: true });
   console.log(`  recruiter ${recruiterEmail}`);
+  const adminEmail = `admin@${DOMAIN}`;
+  await User.create({ name: "Demo Admin", email: adminEmail, passwordHash, role: "admin", onboarded: true });
+  console.log(`  admin     ${adminEmail}`);
   console.log(`\nAll demo accounts use the password: ${PASSWORD}`);
 
   await disconnectDB();

@@ -1,4 +1,4 @@
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3,
@@ -8,7 +8,6 @@ import {
   ChevronDown,
   Code2,
   FileText,
-  Flame,
   FolderGit2,
   GraduationCap,
   Home,
@@ -18,6 +17,7 @@ import {
   Map,
   Menu,
   Settings,
+  ShieldCheck,
   MessagesSquare,
   Target,
   X,
@@ -25,15 +25,17 @@ import {
 import Logo from "./Logo.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import Spinner from "./Spinner.jsx";
+import NotificationBell from "./NotificationBell.jsx";
 import { useAuth } from "../lib/auth.jsx";
-
-export const isRecruiter = (user) => user.role === "recruiter" || user.role === "admin";
+import { isAdmin, isRecruiter } from "../lib/roles.js";
 
 const RECRUITER_NAV = [
   { to: "/app", label: "Recruiter Dashboard", icon: LayoutDashboard, end: true },
   { to: "/app/pipeline", label: "Interview Pipeline", icon: KanbanSquare },
   { to: "/app/analytics", label: "Talent Analytics", icon: BarChart3 },
 ];
+
+const ADMIN_NAV = { to: "/app/admin", label: "Admin Console", icon: ShieldCheck };
 
 const STUDENT_NAV = [
   { to: "/app", label: "Home Hub", icon: Home, end: true },
@@ -54,14 +56,27 @@ export default function PortalLayout() {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const recruiter = isRecruiter(user);
-  const NAV = recruiter ? RECRUITER_NAV : STUDENT_NAV;
+  const NAV = recruiter ? (isAdmin(user) ? [...RECRUITER_NAV, ADMIN_NAV] : RECRUITER_NAV) : STUDENT_NAV;
+
+  // Escape closes the account menu and the mobile drawer
+  useEffect(() => {
+    if (!menu && !open) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setMenu(false);
+        setOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menu, open]);
 
   const sidebar = (
-    <nav className="flex h-full flex-col gap-1 p-4">
-      <div className="mb-3 flex items-center gap-2 px-2 text-xs font-bold tracking-wider text-navy-900 uppercase">
+    <nav aria-label="Main" className="glass flex h-full flex-col gap-1 rounded-[1.75rem] p-4">
+      <div className="mb-3 flex items-center gap-2 px-2 text-xs font-bold tracking-wider text-aubergine-900 uppercase">
         {recruiter ? <Briefcase className="size-4" /> : <GraduationCap className="size-4" />} {user.role} portal
       </div>
-      {NAV.map(({ to, label, icon: Icon, end, soon }) => (
+      {NAV.map(({ to, label, icon: Icon, end }) => (
         <NavLink
           key={to}
           to={to}
@@ -69,63 +84,71 @@ export default function PortalLayout() {
           onClick={() => setOpen(false)}
           className={({ isActive }) =>
             `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-              isActive ? "bg-gradient-to-r from-navy-900 to-brand-600 text-white shadow" : "text-slate-600 hover:bg-slate-100"
+              isActive ? "bg-aubergine-900 text-white shadow-md shadow-aubergine-950/20 shadow-[inset_3px_0_0_var(--color-marigold-500)] [&>svg]:text-marigold-400" : "text-slate-600 hover:bg-aubergine-50 hover:text-aubergine-900"
             }`
           }
         >
           <Icon className="size-4" />
           <span className="flex-1">{label}</span>
-          {soon && <span className="chip bg-slate-100 text-[9px] text-slate-400">SOON</span>}
         </NavLink>
       ))}
-      <div className="mt-auto rounded-xl bg-slate-50 p-3 text-xs">
-        <div className="font-bold text-navy-900">Pathfinder OS</div>
-        <div className="text-brand-500">AI Employability OS</div>
+      <div className="mt-auto rounded-xl bg-white/50 p-3 text-xs">
+        <div className="font-bold text-aubergine-900">Pathfinder OS</div>
+        <div className="text-aubergine-600">AI Employability OS</div>
       </div>
     </nav>
   );
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur md:px-6">
+      <a href="#main" className="sr-only rounded-full bg-aubergine-900 px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50">
+        Skip to content
+      </a>
+      <header className="glass sticky top-3 z-30 mx-3 mt-3 flex h-16 items-center justify-between rounded-full px-3 md:mx-4 md:px-5">
         <div className="flex items-center gap-3">
-          <button className="rounded-lg p-2 hover:bg-slate-100 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
+          <button className="rounded-lg p-2 hover:bg-aubergine-50 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="size-5" />
           </button>
           <Logo />
         </div>
         <div className="flex items-center gap-3">
           {recruiter ? (
-            <span className="chip hidden gap-1 border border-blue-200 bg-blue-50 py-1 text-brand-600 sm:inline-flex">
+            <span className="chip hidden gap-1 border border-aubergine-200 bg-aubergine-50 py-1 text-aubergine-700 sm:inline-flex">
               <Briefcase className="size-3.5" /> Recruiter Portal
             </span>
           ) : (
-            <span className="chip hidden gap-1 border border-orange-200 bg-orange-50 py-1 text-orange-600 sm:inline-flex">
-              <Flame className="size-3.5" /> Streak
-            </span>
+            <NotificationBell />
           )}
           <div className="relative">
-            <button className="flex items-center gap-2 rounded-xl px-2 py-1 hover:bg-slate-100" onClick={() => setMenu((m) => !m)}>
-              <div className="grid size-8 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-navy-900 text-sm font-bold text-white">
+            <button
+              className="flex items-center gap-2 rounded-full py-1 pr-2 pl-1 hover:bg-white/60"
+              onClick={() => setMenu((m) => !m)}
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              aria-label={`Account menu for ${user.name}`}
+            >
+              <div className="grid size-8 place-items-center rounded-full bg-gradient-to-br from-marigold-300 to-marigold-500 text-sm font-bold text-aubergine-950">
                 {user.name[0]?.toUpperCase()}
               </div>
               <div className="hidden text-left leading-tight sm:block">
                 <div className="text-sm font-semibold">{user.name}</div>
-                <div className="text-[10px] font-semibold text-slate-400 uppercase">{user.role}</div>
+                <div className="text-[10px] font-semibold text-slate-500 uppercase">{user.role}</div>
               </div>
-              <ChevronDown className="size-4 text-slate-400" />
+              <ChevronDown className="size-4 text-slate-500" />
             </button>
-            {menu && <div className="fixed inset-0 z-10" onClick={() => setMenu(false)} />}
+            {menu && <button type="button" tabIndex={-1} aria-label="Close menu" className="fixed inset-0 z-10 cursor-default" onClick={() => setMenu(false)} />}
             {menu && (
-              <div className="absolute right-0 z-20 mt-2 w-44 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
+              <div role="menu" className="glass-strong absolute right-0 z-20 mt-3 w-48 rounded-2xl p-1.5">
                 <NavLink
+                  role="menuitem"
                   to="/app/settings"
                   onClick={() => setMenu(false)}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-aubergine-50/60"
                 >
                   <Settings className="size-4" /> Settings
                 </NavLink>
                 <button
+                  role="menuitem"
                   className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50"
                   onClick={() => {
                     logout();
@@ -141,21 +164,21 @@ export default function PortalLayout() {
       </header>
 
       <div className="flex">
-        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 border-r border-slate-200 bg-white lg:block">{sidebar}</aside>
+        <aside className="sticky top-[5.25rem] hidden h-[calc(100vh-6.5rem)] w-64 shrink-0 pl-4 lg:block">{sidebar}</aside>
 
         {open && (
-          <div className="fixed inset-0 z-40 lg:hidden">
-            <div className="absolute inset-0 bg-black/30" onClick={() => setOpen(false)} />
-            <aside className="absolute inset-y-0 left-0 w-72 bg-white shadow-xl">
-              <button className="absolute top-3 right-3 rounded-lg p-2 hover:bg-slate-100" onClick={() => setOpen(false)} aria-label="Close menu">
+          <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
+            <button type="button" tabIndex={-1} aria-label="Close menu" className="absolute inset-0 cursor-default bg-aubergine-950/25 backdrop-blur-sm" onClick={() => setOpen(false)} />
+            <aside className="absolute inset-y-3 left-3 w-72">
+              <button className="absolute top-3 right-3 z-10 rounded-full p-2 hover:bg-white/60" onClick={() => setOpen(false)} aria-label="Close menu">
                 <X className="size-5" />
               </button>
-              <div className="pt-10 h-full">{sidebar}</div>
+              <div className="h-full">{sidebar}</div>
             </aside>
           </div>
         )}
 
-        <main className="min-w-0 flex-1 p-4 md:p-8">
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 p-4 outline-none md:p-8">
           <div className="mx-auto max-w-6xl">
             <ErrorBoundary resetKey={location.pathname}>
               {/* Pages are code-split; show a spinner while one downloads */}

@@ -8,7 +8,7 @@ import { ErrorNote, LoadingButton, PageHeader } from "../components/ui.jsx";
 function Section({ icon: Icon, title, children, danger }) {
   return (
     <div className={`card space-y-4 ${danger ? "border-red-200" : ""}`}>
-      <h2 className={`flex items-center gap-2 font-bold ${danger ? "text-red-600" : "text-navy-900"}`}>
+      <h2 className={`flex items-center gap-2 font-bold ${danger ? "text-red-600" : "text-aubergine-900"}`}>
         <Icon className="size-5" /> {title}
       </h2>
       {children}
@@ -27,6 +27,7 @@ export default function Settings() {
 
   // Profile
   const [name, setName] = useState(user.name);
+  const [company, setCompany] = useState(user.company || "");
   const [profileState, setProfileState] = useState({ busy: false, saved: false, error: "" });
   const saveProfile = async (patch) => {
     setProfileState({ busy: true, saved: false, error: "" });
@@ -100,11 +101,22 @@ export default function Settings() {
           </label>
           <label className="block">
             <span className="label">Email</span>
-            <input className="input bg-slate-50" value={user.email} disabled />
+            <input className="input bg-white/50" value={user.email} disabled />
           </label>
+          {!student && (
+            <label className="block sm:col-span-2">
+              <span className="label">Company (shown to students you contact)</span>
+              <input className="input" value={company} onChange={(e) => setCompany(e.target.value)} maxLength={80} placeholder="e.g. Acme Technologies" />
+            </label>
+          )}
         </div>
         <div className="flex items-center gap-3">
-          <LoadingButton loading={profileState.busy} loadingText="Saving..." disabled={!name.trim() || name === user.name} onClick={() => saveProfile({ name })}>
+          <LoadingButton
+            loading={profileState.busy}
+            loadingText="Saving..."
+            disabled={!name.trim() || (name === user.name && company === (user.company || ""))}
+            onClick={() => saveProfile(student ? { name } : { name, company })}
+          >
             Save profile
           </LoadingButton>
           <Saved show={profileState.saved} />
@@ -116,12 +128,12 @@ export default function Settings() {
         <Section icon={Eye} title="Recruiter visibility">
           <label className="flex cursor-pointer items-start justify-between gap-4">
             <span className="text-sm text-slate-600">
-              <b className="block text-navy-900">Let recruiters find me</b>
+              <b className="block text-aubergine-900">Let recruiters find me</b>
               Recruiters on Pathfinder can see your name, email, target role, scores, resume and Skill Vault, and can shortlist you or schedule interviews.
             </span>
             <input
               type="checkbox"
-              className="mt-1 size-5 shrink-0 accent-brand-500"
+              className="mt-1 size-5 shrink-0 accent-aubergine-600"
               checked={!!user.openToRecruiters}
               onChange={(e) => saveProfile({ openToRecruiters: e.target.checked })}
             />
@@ -146,7 +158,7 @@ export default function Settings() {
               </label>
             ))}
           </div>
-          <p className="text-[11px] text-slate-400">At least 8 characters, with a letter and a number. Other devices will be signed out.</p>
+          <p className="text-[11px] text-slate-500">At least 8 characters, with a letter and a number. Other devices will be signed out.</p>
           <div className="flex items-center gap-3">
             <LoadingButton loading={pwState.busy} loadingText="Updating..." type="submit">
               Update password

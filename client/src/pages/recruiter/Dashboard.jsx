@@ -5,7 +5,8 @@ import { api, post } from "../../lib/api.js";
 import { ROLES } from "../../lib/constants.js";
 import { ErrorNote, LoadingButton, PageHeader, Select } from "../../components/ui.jsx";
 import Spinner from "../../components/Spinner.jsx";
-import { Avatar, ScheduleModal, STATUS_META, StatusBadge, fmtDate, updateStatus } from "./shared.jsx";
+import { Avatar, ScheduleModal, StatusBadge } from "./shared.jsx";
+import { STATUS_META, fmtDate, updateStatus } from "./status.js";
 
 const SORTS = [
   ["employability", "Overall Employability Match"],
@@ -75,18 +76,18 @@ export default function RecruiterDashboard() {
       {/* Jobs */}
       <div className="card">
         <div className="mb-3 flex items-center gap-2">
-          <Briefcase className="size-5 text-brand-500" />
-          <h2 className="font-bold text-navy-900">Open roles</h2>
+          <Briefcase className="size-5 text-aubergine-600" />
+          <h2 className="font-bold text-aubergine-900">Open roles</h2>
         </div>
         {jobs.length === 0 ? (
           <p className="text-sm text-slate-500">Post a job to rank candidates by how well they match its required skills.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => setJobId("")} className={`rounded-xl border px-3 py-2 text-sm ${!jobId ? "border-navy-900 bg-navy-900 text-white" : "border-slate-200"}`}>
+            <button onClick={() => setJobId("")} className={`rounded-xl border px-3 py-2 text-sm ${!jobId ? "border-aubergine-900 bg-aubergine-900 text-white" : "border-aubergine-950/10"}`}>
               All candidates
             </button>
             {jobs.map((j) => (
-              <div key={j._id} className={`flex items-center rounded-xl border text-sm ${jobId === j._id ? "border-navy-900 bg-navy-900 text-white" : "border-slate-200"}`}>
+              <div key={j._id} className={`flex items-center rounded-xl border text-sm ${jobId === j._id ? "border-aubergine-900 bg-aubergine-900 text-white" : "border-aubergine-950/10"}`}>
                 <button
                   className="px-3 py-2"
                   onClick={() => {
@@ -115,12 +116,12 @@ export default function RecruiterDashboard() {
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
             Required:
             {job.skills.map((s) => (
-              <span key={s} className="chip bg-blue-50 text-brand-600">
+              <span key={s} className="chip bg-aubergine-50 text-aubergine-700">
                 {s}
               </span>
             ))}
             {data?.recommended !== null && data?.recommended !== undefined && (
-              <span className="ml-2 flex items-center gap-1 font-semibold text-indigo-600">
+              <span className="ml-2 flex items-center gap-1 font-semibold text-aubergine-600">
                 <Sparkles className="size-3.5" /> {data.recommended} AI-recommended candidates match this role
               </span>
             )}
@@ -131,8 +132,8 @@ export default function RecruiterDashboard() {
       {/* Ranking */}
       <div className="card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 font-bold text-navy-900">
-            <Filter className="size-5 text-brand-500" /> All Candidates & Smart Ranking
+          <h2 className="flex items-center gap-2 font-bold text-aubergine-900">
+            <Filter className="size-5 text-aubergine-600" /> All Candidates & Smart Ranking
           </h2>
           <div className="flex items-center gap-2 text-sm">
             <Trophy className="size-4 text-amber-500" />
@@ -144,7 +145,7 @@ export default function RecruiterDashboard() {
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="relative">
-            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" />
             <input className="input pl-9" placeholder="Search candidate name or role..." value={filters.q} onChange={(e) => set("q")(e.target.value)} />
           </label>
           <Select value={filters.status} onChange={set("status")} options={[["", "All statuses"], ...Object.entries(STATUS_META).map(([k, m]) => [k, m.label])]} />
@@ -190,16 +191,16 @@ function CandidateCard({ c, showMatch, onAct, onSchedule }) {
     ["Comm", c.metrics.communicationScore],
   ];
   return (
-    <div className={`relative rounded-2xl border bg-white p-4 shadow-sm ${c.status === "rejected" ? "opacity-60" : "border-slate-200"}`}>
+    <div className={`glass relative rounded-3xl p-4 ${c.status === "rejected" ? "opacity-60" : ""}`}>
       <span className="chip absolute -top-2.5 left-4 gap-1 bg-amber-500 text-white">
         <Trophy className="size-3" /> RANK #{c.rank}
       </span>
       <div className="mt-2 flex items-start gap-3">
         <Avatar name={c.name} />
         <div className="min-w-0 flex-1">
-          <div className="truncate font-bold text-navy-900">{c.name}</div>
-          <div className="truncate text-xs text-brand-500">{c.targetRole}</div>
-          <div className="truncate text-[11px] text-slate-400">{c.college}</div>
+          <div className="truncate font-bold text-aubergine-900">{c.name}</div>
+          <div className="truncate text-xs text-aubergine-600">{c.targetRole}</div>
+          <div className="truncate text-[11px] text-slate-500">{c.college}</div>
         </div>
         <StatusBadge status={c.status} />
       </div>
@@ -215,13 +216,13 @@ function CandidateCard({ c, showMatch, onAct, onSchedule }) {
             </span>
           )
         )}
-        {c.skills.length > 4 && <span className="chip text-slate-400">+{c.skills.length - 4}</span>}
+        {c.skills.length > 4 && <span className="chip text-slate-500">+{c.skills.length - 4}</span>}
       </div>
       <div className="mt-3 grid grid-cols-4 gap-1.5">
         {tiles.map(([l, v]) => (
-          <div key={l} className="rounded-lg bg-slate-50 py-2 text-center">
-            <div className="text-[9px] font-semibold text-slate-400 uppercase">{l}</div>
-            <div className="text-sm font-bold text-navy-900">{v}%</div>
+          <div key={l} className="rounded-lg bg-white/50 py-2 text-center">
+            <div className="text-[9px] font-semibold text-slate-500 uppercase">{l}</div>
+            <div className="text-sm font-bold text-aubergine-900">{v}%</div>
           </div>
         ))}
       </div>
@@ -229,7 +230,7 @@ function CandidateCard({ c, showMatch, onAct, onSchedule }) {
         <b>Top project:</b> {c.topProject || "None yet"}
       </p>
       {c.status === "interview" && c.interviewAt && (
-        <p className="mt-1 flex items-center gap-1 text-xs text-indigo-600">
+        <p className="mt-1 flex items-center gap-1 text-xs text-aubergine-600">
           <CalendarClock className="size-3.5" /> {fmtDate(c.interviewAt)} · {c.interviewMode}
         </p>
       )}
@@ -240,7 +241,7 @@ function CandidateCard({ c, showMatch, onAct, onSchedule }) {
         <button className="btn bg-emerald-600 py-2 text-xs text-white hover:bg-emerald-700" disabled={c.status === "shortlisted"} onClick={() => onAct(c, "shortlisted")}>
           <UserCheck className="size-3.5" /> {c.status === "shortlisted" ? "Shortlisted" : "Shortlist"}
         </button>
-        <button className="btn bg-indigo-600 py-2 text-xs text-white hover:bg-indigo-700" onClick={onSchedule}>
+        <button className="btn bg-aubergine-600 py-2 text-xs text-white hover:bg-aubergine-700" onClick={onSchedule}>
           <CalendarClock className="size-3.5" /> {c.status === "interview" ? "Reschedule" : "Schedule"}
         </button>
         <button className="btn border border-red-200 bg-red-50 py-2 text-xs text-red-600 hover:bg-red-100" disabled={c.status === "rejected"} onClick={() => onAct(c, "rejected")}>
@@ -272,7 +273,7 @@ function JobForm({ onCreated }) {
 
   return (
     <div className="card space-y-4">
-      <h2 className="font-bold text-navy-900">Post a job</h2>
+      <h2 className="font-bold text-aubergine-900">Post a job</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
           <span className="label">Job title</span>

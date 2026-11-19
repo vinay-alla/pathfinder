@@ -21,3 +21,9 @@ services:
         sync: false # optional; leave empty for sample AI
       - key: RECRUITER_SIGNUP_CODE
         sync: false # optional; leave empty to close recruiter sign-up
+      - key: APP_URL
+        sync: false # your public URL, e.g. https://pathfinder.onrender.com (needed for reset emails)
+      - key: SMTP_URL
+        sync: false # optional; smtps://user:pass@smtp.provider.com:465 for password reset emails
+      - key: MAIL_FROM
+        sync: false # optional; e.g. Pathfinder <no-reply@yourdomain.com>

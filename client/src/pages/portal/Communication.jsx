@@ -30,17 +30,17 @@ export default function Communication() {
         title="Group Discussion & Speech Lab"
         subtitle="Practise 2-minute speeches, take part in multi-AI group discussions, and track your fluency trends."
         right={
-          <div className="rounded-2xl bg-gradient-to-br from-navy-900 to-brand-600 px-5 py-3 text-white shadow">
-            <div className="text-[10px] font-semibold text-blue-200 uppercase">Overall communication score</div>
+          <div className="rounded-2xl bg-gradient-to-br from-aubergine-900 to-aubergine-700 px-5 py-3 text-white shadow">
+            <div className="text-[10px] font-semibold text-aubergine-200 uppercase">Overall communication score</div>
             <div className="flex items-center gap-2 text-2xl font-extrabold">
               <Trophy className="size-5 text-amber-300" /> {progress?.overall ?? 0}
-              <span className="text-sm font-medium text-blue-200">/ 100</span>
+              <span className="text-sm font-medium text-aubergine-200">/ 100</span>
             </div>
           </div>
         }
       />
 
-      <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
+      <div className="glass flex flex-wrap gap-1 rounded-3xl p-1 sm:rounded-full">
         {TABS.map(([id, label, Icon]) => (
           <button key={id} className={`pill-tab ${tab === id ? "pill-tab-active" : ""}`} onClick={() => setTab(id)}>
             <Icon className="size-4" /> {label}

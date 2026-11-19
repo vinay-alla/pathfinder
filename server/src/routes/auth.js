@@ -1,7 +1,9 @@
 import { Router } from "express";
+import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import { requireAuth, signToken } from "../middleware/auth.js";
+import { resetEmail, sendMail } from "../services/mailer.js";
 
 const router = Router();
 
@@ -50,7 +52,58 @@ router.post("/login", async (req, res) => {
   if (!isStr(email) || !isStr(password)) return res.status(400).json({ error: "Enter your email and password" });
   const user = await User.findOne({ email: email.trim().toLowerCase() });
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) return res.status(401).json({ error: "Wrong email or password" });
+  if (user.disabled) return res.status(403).json({ error: "This account has been suspended. Contact the Pathfinder admin." });
   if (isStr(role) && role !== user.role) return res.status(403).json({ error: `This account is registered as ${user.role}, not ${role}` });
+  res.json({ token: signToken(user), user: user.toPublic() });
+});
+
+// ---- Password reset -----------------------------------------------------------
+const RESET_TTL_MS = 30 * 60 * 1000;
+const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
+const GENERIC = "If an account exists for that email, we've sent a link to reset the password.";
+
+router.post("/forgot", async (req, res) => {
+  const { email } = req.body || {};
+  if (!isStr(email) || !EMAIL.test(email.trim())) return res.status(400).json({ error: "Please enter a valid email address" });
+  const user = await User.findOne({ email: email.trim().toLowerCase() });
+  // Same response whether or not the account exists, so emails can't be probed
+  if (!user) return res.json({ message: GENERIC });
+
+  const token = crypto.randomBytes(32).toString("base64url");
+  user.resetTokenHash = sha256(token);
+  user.resetTokenExpires = new Date(Date.now() + RESET_TTL_MS);
+  await user.save();
+
+  // Never build emailed links from request headers in production (Origin/Host can be forged
+  // to send a real token to an attacker's site). Development falls back to the local origin.
+  const production = process.env.NODE_ENV === "production";
+  const base = (process.env.APP_URL || (production ? "" : req.get("origin") || `${req.protocol}://${req.get("host")}`)).replace(/\/$/, "");
+  if (!base) {
+    console.error("[auth] APP_URL is not set; cannot send password reset links in production.");
+    return res.json({ message: GENERIC });
+  }
+  const url = `${base}/reset-password?token=${token}`;
+  try {
+    await sendMail({ to: user.email, ...resetEmail({ name: user.name, url }) });
+  } catch (err) {
+    console.error("[mail] reset email failed:", err.message);
+  }
+  res.json({ message: GENERIC, ...(process.env.NODE_ENV !== "production" && !process.env.SMTP_URL ? { devResetUrl: url } : {}) });
+});
+
+router.post("/reset", async (req, res) => {
+  const { token, password } = req.body || {};
+  if (!isStr(token) || token.length < 20) return res.status(400).json({ error: "This reset link is invalid" });
+  const pwError = checkPassword(password);
+  if (pwError) return res.status(400).json({ error: pwError });
+  const user = await User.findOne({ resetTokenHash: sha256(token), resetTokenExpires: { $gt: new Date() } });
+  if (!user) return res.status(400).json({ error: "This reset link has expired or was already used. Request a new one." });
+
+  user.passwordHash = await bcrypt.hash(password, 10);
+  user.resetTokenHash = undefined;
+  user.resetTokenExpires = undefined;
+  user.tokenVersion = (user.tokenVersion || 0) + 1; // sign out every other session
+  await user.save();
   res.json({ token: signToken(user), user: user.toPublic() });
 });
 

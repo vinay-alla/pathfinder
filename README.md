@@ -25,7 +25,7 @@ Stop the server first if you're using the embedded database:
 npm run seed --prefix server
 ```
 
-Demo logins (password `demo1234`): `recruiter@demo.pathfinder.local` (choose the Recruiter role) and students such as `priya@demo.pathfinder.local`.
+Demo logins (password `demo1234`): `admin@demo.pathfinder.local` (Admin role), `recruiter@demo.pathfinder.local` (Recruiter role) and students such as `priya@demo.pathfinder.local`.
 Don't run the seed against your production database.
 Re-running the seed replaces only `@demo.pathfinder.local` accounts.
 
@@ -36,11 +36,13 @@ npm run server   # http://localhost:5000
 npm run client   # http://localhost:5173
 ```
 
-Run the automated API tests (uses a throwaway in-memory database):
+Quality checks (the same ones CI runs on every push and pull request):
 
 ```bash
-npm test
+npm run check
 ```
+
+That runs ESLint on both halves (React hooks and accessibility rules included), the 36 end-to-end API tests against a throwaway in-memory database, and a production build. Individually: `npm run lint`, `npm test`.
 
 ## Deploying
 
@@ -88,6 +90,9 @@ docker run -p 5000:5000 -e NODE_ENV=production -e MONGODB_URI="mongodb+srv://...
 | `GEMINI_API_KEY` | no | Enables real AI; otherwise sample responses |
 | `GEMINI_MODEL` | no | Default `gemini-2.5-flash` |
 | `RECRUITER_SIGNUP_CODE` | no | If set, recruiters can self-register with this code. If empty, recruiter sign-up is closed |
+| `APP_URL` | for email | Your public URL (e.g. `https://pathfinder.onrender.com`). Password reset links are only built from this in production |
+| `SMTP_URL` | no | `smtps://user:pass@smtp.provider.com:465` to send password reset emails (Resend, SendGrid, Brevo, Gmail app password...) |
+| `MAIL_FROM` | no | Sender, e.g. `Pathfinder <no-reply@yourdomain.com>` |
 | `CLIENT_ORIGIN` | no | Only if you host the frontend on a different domain |
 
 ### First admin / recruiter accounts
@@ -104,6 +109,8 @@ MONGODB_URI="mongodb+srv://..." npm run create-user --prefix server -- --role ad
 - Rate limits on sign-in/sign-up (30 per 15 min) and AI endpoints (40 per min), plus security headers (Helmet, strict Content Security Policy).
 - Students choose at sign-up whether recruiters can see them, and can change it in **Settings**, where they can also change their password, download their data, or delete their account.
 - Recruiters only see students who opted in; admin accounts can't be self-created.
+- Password reset with single-use, 30-minute tokens (only a SHA-256 hash is stored), identical responses for unknown emails, and links built only from `APP_URL` in production (no Host-header poisoning).
+- Admins can suspend accounts (signed out instantly), change roles and delete users, with guard rails so the last admin can't be removed or lock themselves out.
 
 ## Features (MVP)
 
@@ -120,7 +127,12 @@ MONGODB_URI="mongodb+srv://..." npm run create-user --prefix server -- --role ad
 | Communication Lab | 2-minute speech practice (AI or built-in topics with 3 structure hints, timer, live mic transcription, typed fallback) scored on fluency, confidence, vocabulary, clarity and pace (WPM) with strengths/weaknesses/tips; GD simulator with 4 AI personas holding different views, voice or typed turns, and a participation/relevance/argument/engagement/communication evaluation; daily 5-word vocabulary with pronunciation, sentence check and quiz; progress analytics (trend chart per metric, table view, averages, GD history). Feeds a Communication score into the dashboard and recruiter view |
 | ATS Resume | Resume builder with live preview, auto-save and PDF download. Rule-based ATS score (keywords, impact, action verbs, completeness, formatting), keyword match by role or pasted job description, one-click add of missing skills, AI bullet rewriter |
 | Recruiter portal | For `recruiter` / `admin` accounts. Smart candidate ranking (employability, role match, ATS, coding, communication) with search and filters by status, college and skill; job postings with required skills and AI-recommended matches; shortlist, schedule interview and reject; drag-and-drop interview pipeline; candidate profile with verified scores, resume, private notes and history; talent analytics (funnel, score averages, score bands, top skills, campus distribution) |
+| Student notifications | Students see recruiter updates (shortlisted, interview scheduled with date and mode, selected, closed) in a header bell with unread count and an "Your opportunities" panel on Home. Recruiters' private notes are never shown, and editing notes doesn't trigger a notification |
+| Account | Settings (profile, recruiter visibility, company name for recruiters, password change, data export, account deletion) and a forgot-password flow by email |
+| Admin console | Platform stats (users by role, weekly active, 30-day sign-ups chart, project completion, service health for database, AI and email) and user management: search, role changes, suspend/restore, delete with typed confirmation |
 | AI Mock Interview | HR, Technical, Behavioral or Full Panel rounds. Voice answers (Chrome/Edge; voice input everywhere needs Chrome or Edge and mic permission), text-to-speech questions, per-answer scoring, adaptive follow-ups |
+
+Also included: an installable web app manifest with icons, social link previews (Open Graph image), per-page browser titles, a skip-to-content link, keyboard-accessible dialogs and menus with focus trapping, and a visible focus ring.
 
 Not built yet: College and Mentor portals (those roles see the student portal for now).
 
@@ -130,7 +142,9 @@ Not built yet: College and Mentor portals (those roles see the student portal fo
 server/src
   index.js            startup: env checks, DB connection, graceful shutdown
   app.js              Express app: security headers, rate limits, routes, serves client/dist
-  routes/account.js   settings, password change, data export, account deletion
+  routes/account.js   settings, password change, notifications, data export, account deletion
+  routes/admin.js     admin stats and user management
+  services/mailer.js  SMTP email (console fallback in development)
   create-user.js      CLI to create admin/recruiter accounts
   db.js               Mongo connection (embedded fallback)
   models/User.js      user, profile, roadmap, activities
@@ -161,6 +175,11 @@ client/src
   pages/portal/projects       Recommend, ProjectDetail, SkillVault
   pages/portal/Learn.jsx, learn/Lesson.jsx   module overview and lesson view
   lib/useSpeechInput.js       browser speech-to-text hook
-  components/         PortalLayout (sidebar), ErrorBoundary, ui helpers
+  components/         PortalLayout, Modal (accessible dialog), NotificationBell, ErrorBoundary, editorial visuals, ui helpers
+  lib/                api client, auth, roles, countdown + speech hooks, notifications
+  pages/admin/        AdminConsole
+  pages/PasswordReset.jsx  forgot / reset password
+client/public         icons, manifest, Open Graph image, robots.txt
+.github/workflows/ci.yml  lint + tests + build on every push
 Dockerfile, render.yaml  deployment
 ```

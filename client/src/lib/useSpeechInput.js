@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const Recognition = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
 
@@ -10,7 +10,10 @@ export function useSpeechInput(onFinal) {
   const rec = useRef(null);
   const wanted = useRef(false);
   const cb = useRef(onFinal);
-  cb.current = onFinal;
+  // Always call the latest callback without restarting recognition
+  useLayoutEffect(() => {
+    cb.current = onFinal;
+  });
 
   const stop = useCallback(() => {
     wanted.current = false;

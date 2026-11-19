@@ -98,11 +98,11 @@ export default function Resume() {
         }
       />
 
-      <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
+      <div className="glass flex flex-wrap gap-1 rounded-3xl p-1 sm:rounded-full">
         {TABS.map(([id, label, Icon]) => (
           <button key={id} className={`pill-tab ${tab === id ? "pill-tab-active" : ""}`} onClick={() => setTab(id)}>
             <Icon className="size-4" /> {label}
-            {id === "ats" && ats && <span className={`chip ml-1 ${tab === id ? "bg-white/20" : "bg-blue-50 text-brand-600"}`}>{ats.score}</span>}
+            {id === "ats" && ats && <span className={`chip ml-1 ${tab === id ? "bg-white/20" : "bg-aubergine-50 text-aubergine-700"}`}>{ats.score}</span>}
           </button>
         ))}
       </div>
@@ -112,7 +112,7 @@ export default function Resume() {
           <Builder resume={resume} onChange={setResume} />
           <div className="xl:sticky xl:top-24 xl:self-start">
             <div className="label">Live preview</div>
-            <div className="max-h-[calc(100vh-9rem)] overflow-auto rounded-2xl border border-slate-200 shadow-sm">
+            <div className="max-h-[calc(100vh-9rem)] overflow-auto rounded-2xl border border-aubergine-950/10 shadow-sm">
               <ResumePreview resume={resume} />
             </div>
           </div>
@@ -151,7 +151,7 @@ export default function Resume() {
 function SaveState({ state }) {
   if (state === "saving")
     return (
-      <span className="flex items-center gap-1 text-xs text-slate-400">
+      <span className="flex items-center gap-1 text-xs text-slate-500">
         <Loader2 className="size-3.5 animate-spin" /> Saving...
       </span>
     );

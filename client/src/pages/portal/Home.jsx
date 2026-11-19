@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Award, BookOpen, Bot, ClipboardCheck, Code2, FileText, Flame, FolderGit2, Map, MessagesSquare, Target, Trophy } from "lucide-react";
+import { ArrowRight, Award, BookOpen, Bot, Briefcase, CalendarClock, ClipboardCheck, Code2, FileText, Flame, FolderGit2, Map, MessagesSquare, Target, Trophy } from "lucide-react";
 import { api } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
 import { ErrorNote, ProgressBar } from "../../components/ui.jsx";
+import { Bloom, Caps, FlutedGlass, Rule } from "../../components/editorial.jsx";
+import { STATUS_STYLE, fmtWhen } from "../../lib/notifications.js";
 import Spinner from "../../components/Spinner.jsx";
 
 function greeting() {
@@ -16,40 +18,45 @@ export default function Home() {
   const [d, setD] = useState(null);
   const [error, setError] = useState("");
   const [learn, setLearn] = useState(null);
+  const [opps, setOpps] = useState([]);
 
   useEffect(() => {
     api("/dashboard").then(setD).catch((e) => setError(e.message));
     api("/learn").then(setLearn).catch(() => {});
+    api("/account/notifications").then((r) => setOpps(r.items)).catch(() => {});
   }, []);
 
   if (error) return <ErrorNote error={error} />;
   if (!d) return <div className="grid h-64 place-items-center"><Spinner /></div>;
 
   const metrics = [
-    { label: "Skill Readiness", value: d.metrics.skillReadiness, icon: Target, color: "bg-blue-500" },
-    { label: "Coding Score", value: d.metrics.codingScore, icon: Code2, color: "bg-teal-500" },
-    { label: "Assessment Score", value: d.metrics.assessmentScore, icon: ClipboardCheck, color: "bg-amber-500" },
-    { label: "Interview Readiness", value: d.metrics.interviewReadiness, icon: Bot, color: "bg-violet-500" },
-    { label: "Resume Score", value: d.metrics.resumeScore, icon: FileText, color: "bg-rose-500" },
-    { label: "Communication", value: d.metrics.communicationScore, icon: MessagesSquare, color: "bg-sky-500" },
-    { label: "Portfolio", value: d.metrics.portfolioScore, icon: FolderGit2, color: "bg-indigo-500" },
+    { label: "Skill Readiness", value: d.metrics.skillReadiness, icon: Target, },
+    { label: "Coding Score", value: d.metrics.codingScore, icon: Code2, },
+    { label: "Assessment Score", value: d.metrics.assessmentScore, icon: ClipboardCheck, },
+    { label: "Interview Readiness", value: d.metrics.interviewReadiness, icon: Bot, },
+    { label: "Resume Score", value: d.metrics.resumeScore, icon: FileText, },
+    { label: "Communication", value: d.metrics.communicationScore, icon: MessagesSquare, },
+    { label: "Portfolio", value: d.metrics.portfolioScore, icon: FolderGit2, },
   ];
 
   return (
     <div className="space-y-6">
       {/* Hero */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-br from-navy-950 via-navy-900 to-brand-600 p-7 text-white shadow-lg">
+      <div className="relative isolate flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-2xl bg-aubergine-950 p-7 text-white shadow-lg md:p-9">
+        <Bloom grain={false} className="absolute -top-16 right-[8%] -z-10 h-[230%] w-auto max-w-none opacity-60" />
+        <FlutedGlass columns={9} tone="dark" className="-z-10" />
         <div>
-          <span className="chip bg-white/10 text-blue-100">PERSONALIZED HOME HUB</span>
-          <h1 className="mt-3 text-3xl font-extrabold md:text-4xl">
+          <Caps className="text-marigold-300">Personalized home hub</Caps>
+          <Rule className="mt-2 text-marigold-300" />
+          <h1 className="mt-4 text-3xl font-black tracking-[-0.04em] md:text-5xl">
             {greeting()}, {user.name.split(" ")[0]}! 👋
           </h1>
-          <p className="mt-2 text-sm text-blue-100">
+          <p className="mt-2 text-sm text-aubergine-100">
             Role target: <b className="text-white">{user.targetRole || "Not set"}</b> · Employability index:{" "}
             <span className="chip bg-emerald-400/20 text-emerald-200">{d.employability}%</span>
           </p>
         </div>
-        <Link to="/app/skill-gap" className="btn bg-brand-500 text-white hover:bg-brand-600">
+        <Link to="/app/skill-gap" className="btn-accent">
           Analyze my skills <ArrowRight className="size-4" />
         </Link>
       </div>
@@ -59,18 +66,18 @@ export default function Home() {
         <div className="card">
           <div className="flex items-center justify-between">
             <span className="label">Learning streak</span>
-            <span className="grid size-8 place-items-center rounded-lg bg-orange-50 text-orange-500">
+            <span className="grid size-8 place-items-center rounded-lg bg-marigold-100 text-marigold-700">
               <Flame className="size-4" />
             </span>
           </div>
-          <div className="mt-1 text-4xl font-extrabold text-navy-900">
+          <div className="mt-1 text-4xl font-extrabold text-aubergine-900">
             {d.streak} <span className="text-xl">Days</span>
           </div>
           <p className="mt-1 text-xs text-slate-500">Keep learning daily to maintain recruiter priority placement boost!</p>
           <div className="mt-4 flex justify-between">
             {d.week.map((w) => (
               <div key={w.day} className="text-center">
-                <div className={`grid size-8 place-items-center rounded-full text-[10px] font-bold ${w.active ? "bg-orange-500 text-white" : "bg-slate-100 text-slate-400"}`}>
+                <div className={`grid size-8 place-items-center rounded-full text-[10px] font-bold ${w.active ? "bg-marigold-500 text-aubergine-950" : "bg-slate-100 text-slate-500"}`}>
                   {new Date(w.day + "T00:00").toLocaleDateString("en", { weekday: "narrow" })}
                 </div>
               </div>
@@ -82,8 +89,8 @@ export default function Home() {
         <div className="card lg:col-span-2">
           <div className="flex items-start justify-between">
             <div>
-              <span className="label text-brand-500!">Active career roadmap</span>
-              <h2 className="text-lg font-bold text-navy-900">{user.targetRole ? `${user.targetRole} Track` : "No roadmap yet"}</h2>
+              <span className="label text-aubergine-600!">Active career roadmap</span>
+              <h2 className="text-lg font-bold text-aubergine-900">{user.targetRole ? `${user.targetRole} Track` : "No roadmap yet"}</h2>
             </div>
             <Link to="/app/roadmap" className="btn-ghost py-1.5 text-xs">
               {d.roadmap.totalStages ? "View roadmap" : "Generate"} <ArrowRight className="size-3.5" />
@@ -93,14 +100,14 @@ export default function Home() {
             <>
               <div className="mt-5 flex justify-between text-xs">
                 <span className="text-slate-500">
-                  Active: <b className="text-navy-900">{d.roadmap.currentStage}</b>
+                  Active: <b className="text-aubergine-900">{d.roadmap.currentStage}</b>
                 </span>
-                <span className="font-semibold text-brand-500">{d.roadmap.progress}% overall</span>
+                <span className="font-semibold text-aubergine-600">{d.roadmap.progress}% overall</span>
               </div>
               <div className="mt-2">
                 <ProgressBar value={d.roadmap.progress} />
               </div>
-              <p className="mt-2 text-xs text-slate-400">
+              <p className="mt-2 text-xs text-slate-500">
                 Completed: {d.roadmap.stagesDone} / {d.roadmap.totalStages} stages
               </p>
             </>
@@ -112,33 +119,68 @@ export default function Home() {
 
       {/* Metrics */}
       <div>
-        <h3 className="label mb-3 text-brand-500!">Live employability metrics</h3>
+        <h3 className="label mb-3 text-aubergine-600!">Live employability metrics</h3>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {metrics.map(({ label, value, icon: Icon, color }) => (
+          {metrics.map(({ label, value, icon: Icon }) => (
             <div key={label} className="card">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-slate-500 uppercase">{label}</span>
-                <span className={`grid size-8 place-items-center rounded-lg text-white ${color}`}>
+                <span className="grid size-8 place-items-center rounded-lg bg-aubergine-100 text-aubergine-700">
                   <Icon className="size-4" />
                 </span>
               </div>
-              <div className="mt-3 text-2xl font-extrabold text-navy-900">{value}%</div>
+              <div className="mt-3 text-2xl font-extrabold text-aubergine-900">{value}%</div>
               <div className="mt-2">
-                <ProgressBar value={value} color={color} />
+                <ProgressBar value={value} color="bg-marigold-500" />
               </div>
             </div>
           ))}
         </div>
       </div>
 
+      {/* Recruiter opportunities: upcoming interviews first */}
+      {opps.length > 0 && (
+        <div className="card">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-aubergine-600 uppercase">
+              <Briefcase className="size-4" /> Your opportunities
+            </h3>
+            <span className="text-xs text-slate-500">{opps.length} recruiter update{opps.length > 1 ? "s" : ""}</span>
+          </div>
+          <ul className="grid gap-3 md:grid-cols-2">
+            {[...opps]
+              .sort((a, b) => (b.status === "interview") - (a.status === "interview"))
+              .slice(0, 4)
+              .map((o) => (
+                <li key={o.id} className="flex items-start gap-3 rounded-2xl border border-aubergine-950/10 bg-white/50 p-4">
+                  <span className={`chip shrink-0 ${STATUS_STYLE[o.status].chip}`}>{STATUS_STYLE[o.status].label}</span>
+                  <div className="min-w-0 text-sm">
+                    <p className="font-semibold text-aubergine-950">
+                      {o.recruiter}
+                      {o.company && <span className="font-normal text-slate-500"> · {o.company}</span>}
+                    </p>
+                    {o.interviewAt ? (
+                      <p className="mt-1 flex items-center gap-1 text-xs font-medium text-marigold-800">
+                        <CalendarClock className="size-3.5" /> {fmtWhen(o.interviewAt)} · {o.interviewMode}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-xs text-slate-500">{o.message.charAt(0).toUpperCase() + o.message.slice(1)}.</p>
+                    )}
+                  </div>
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
+
       {/* Synced learning modules */}
       {learn?.modules.length > 0 && (
         <div className="card">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-brand-500 uppercase">
+            <h3 className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-aubergine-600 uppercase">
               <BookOpen className="size-4" /> Synced learning modules
             </h3>
-            <Link to="/app/learn" className="text-xs font-semibold text-brand-500 hover:underline">
+            <Link to="/app/learn" className="text-xs font-semibold text-aubergine-600 hover:underline">
               View all modules →
             </Link>
           </div>
@@ -146,16 +188,16 @@ export default function Home() {
             {learn.modules.slice(0, 4).map((m) => {
               const next = m.lessons.find((l) => !l.done) || m.lessons[0];
               return (
-                <div key={m.index} className="flex flex-col rounded-xl border border-slate-200 p-4">
+                <div key={m.index} className="flex flex-col rounded-xl border border-aubergine-950/10 p-4">
                   <div className="flex items-center justify-between text-[10px]">
                     <span className="chip bg-slate-100 text-slate-600">{m.level}</span>
-                    <span className="text-slate-400">{m.weeks === 1 ? "~1 week" : `~${m.weeks} weeks`}</span>
+                    <span className="text-slate-500">{m.weeks === 1 ? "~1 week" : `~${m.weeks} weeks`}</span>
                   </div>
-                  <div className="mt-2 line-clamp-2 text-sm font-semibold text-navy-900">{m.title}</div>
+                  <div className="mt-2 line-clamp-2 text-sm font-semibold text-aubergine-900">{m.title}</div>
                   <div className="mt-auto pt-3">
                     <div className="mb-1 flex justify-between text-xs text-slate-500">
                       <span>Progress</span>
-                      <span className="font-semibold text-brand-500">{m.progress}%</span>
+                      <span className="font-semibold text-aubergine-600">{m.progress}%</span>
                     </div>
                     <ProgressBar value={m.progress} />
                     <Link to={`/app/learn/${m.index}/${next.index}`} className="btn-ghost mt-3 w-full py-2 text-xs">
@@ -177,7 +219,7 @@ export default function Home() {
               <Trophy className="size-5" />
             </span>
             <div>
-              <h3 className="font-bold text-navy-900">Achievements & Badges</h3>
+              <h3 className="font-bold text-aubergine-900">Achievements & Badges</h3>
               <p className="text-xs text-slate-500">Earn career milestone badges as you progress</p>
             </div>
           </div>
@@ -187,14 +229,14 @@ export default function Home() {
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {d.badges.map((b) => (
-            <div key={b.id} className={`rounded-xl border p-4 ${b.unlocked ? "border-brand-500 bg-blue-50/50" : "border-slate-200"}`}>
+            <div key={b.id} className={`rounded-xl border p-4 ${b.unlocked ? "border-marigold-500 bg-aubergine-50/50" : "border-aubergine-950/10"}`}>
               <div className="flex items-center justify-between">
-                <Award className={`size-7 ${b.unlocked ? "text-brand-500" : "text-slate-300"}`} />
-                <span className={`chip ${b.unlocked ? "bg-brand-500 text-white" : "bg-slate-100 text-slate-400"}`}>
+                <Award className={`size-7 ${b.unlocked ? "text-aubergine-600" : "text-slate-300"}`} />
+                <span className={`chip ${b.unlocked ? "bg-aubergine-600 text-white" : "bg-slate-100 text-slate-500"}`}>
                   {b.unlocked ? "UNLOCKED" : "IN PROGRESS"}
                 </span>
               </div>
-              <div className="mt-3 font-semibold text-navy-900">{b.title}</div>
+              <div className="mt-3 font-semibold text-aubergine-900">{b.title}</div>
               <div className="text-xs text-slate-500">{b.desc}</div>
               {!b.unlocked && b.progress !== undefined && (
                 <div className="mt-3">
@@ -215,9 +257,9 @@ export default function Home() {
           ["Roadmap", `${d.roadmap.stagesDone}/${d.roadmap.totalStages}`, "Stages done", Map],
         ].map(([label, n, sub, Icon]) => (
           <div key={label} className="card">
-            <Icon className="size-5 text-brand-500" />
+            <Icon className="size-5 text-aubergine-600" />
             <div className="mt-3 text-[11px] font-semibold text-slate-500 uppercase">{label}</div>
-            <div className="text-2xl font-extrabold text-navy-900">{n}</div>
+            <div className="text-2xl font-extrabold text-aubergine-900">{n}</div>
             <div className="text-xs text-emerald-600">{sub}</div>
           </div>
         ))}
@@ -225,7 +267,7 @@ export default function Home() {
 
       {d.recent.length > 0 && (
         <div className="card">
-          <h3 className="mb-3 font-bold text-navy-900">Recent activity</h3>
+          <h3 className="mb-3 font-bold text-aubergine-900">Recent activity</h3>
           <ul className="divide-y divide-slate-100">
             {d.recent.map((a) => (
               <li key={a._id} className="flex items-center justify-between py-2.5 text-sm">
@@ -233,7 +275,7 @@ export default function Home() {
                   <span className="chip mr-2 bg-slate-100 text-slate-500 uppercase">{a.kind}</span>
                   {a.title}
                 </span>
-                {a.score !== undefined && a.score !== null && <span className="font-semibold text-navy-900">{a.score}</span>}
+                {a.score !== undefined && a.score !== null && <span className="font-semibold text-aubergine-900">{a.score}</span>}
               </li>
             ))}
           </ul>

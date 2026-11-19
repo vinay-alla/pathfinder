@@ -4,9 +4,11 @@ import { useAuth } from "./lib/auth.jsx";
 import Landing from "./pages/Landing.jsx";
 import Onboarding from "./pages/Onboarding.jsx";
 import Login from "./pages/Login.jsx";
-import PortalLayout, { isRecruiter } from "./components/PortalLayout.jsx";
+import PortalLayout from "./components/PortalLayout.jsx";
+import { isAdmin, isRecruiter } from "./lib/roles.js";
 import Spinner from "./components/Spinner.jsx";
 import NotFound from "./pages/NotFound.jsx";
+import { ForgotPassword, ResetPassword } from "./pages/PasswordReset.jsx";
 
 // Portal pages load on demand
 const Home = lazy(() => import("./pages/portal/Home.jsx"));
@@ -23,6 +25,7 @@ const RecruiterDashboard = lazy(() => import("./pages/recruiter/Dashboard.jsx"))
 const Pipeline = lazy(() => import("./pages/recruiter/Pipeline.jsx"));
 const Analytics = lazy(() => import("./pages/recruiter/Analytics.jsx"));
 const CandidateProfile = lazy(() => import("./pages/recruiter/CandidateProfile.jsx"));
+const AdminConsole = lazy(() => import("./pages/admin/AdminConsole.jsx"));
 const Settings = lazy(() => import("./pages/Settings.jsx"));
 
 function Protected({ children }) {
@@ -40,6 +43,7 @@ function portalRoutes(user) {
         <Route path="pipeline" element={<Pipeline />} />
         <Route path="analytics" element={<Analytics />} />
         <Route path="candidates/:id" element={<CandidateProfile />} />
+        {isAdmin(user) && <Route path="admin" element={<AdminConsole />} />}
       </>
     );
   return (
@@ -65,6 +69,8 @@ export default function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/start" element={<Onboarding />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route
         path="/app"
         element={

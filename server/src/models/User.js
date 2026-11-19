@@ -53,6 +53,12 @@ const userSchema = new mongoose.Schema(
     // Students choose whether recruiters can find them (asked at sign-up, changeable in Settings)
     openToRecruiters: { type: Boolean, default: false },
     tokenVersion: { type: Number, default: 0 },
+    disabled: { type: Boolean, default: false }, // suspended by an admin
+    company: { type: String, default: "" }, // recruiters: shown to students they contact
+    notificationsSeenAt: { type: Date, default: () => new Date(0) },
+    // Password reset: only a SHA-256 of the emailed token is stored
+    resetTokenHash: { type: String, index: true, sparse: true },
+    resetTokenExpires: Date,
 
     // AI outputs
     skillGap: mongoose.Schema.Types.Mixed,
@@ -86,6 +92,8 @@ userSchema.methods.toPublic = function () {
   const o = this.toObject();
   delete o.passwordHash;
   delete o.tokenVersion;
+  delete o.resetTokenHash;
+  delete o.resetTokenExpires;
   // Lesson bodies are large; the Learn API serves them one at a time
   for (const s of o.roadmap?.stages || []) for (const t of s.topics || []) delete t.lesson;
   return o;

@@ -12,6 +12,7 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   console.warn("JWT_SECRET not set, using an insecure development secret");
   process.env.JWT_SECRET ||= "dev-only-secret-do-not-use-in-production";
 }
+if (production && !process.env.APP_URL) console.warn("APP_URL is not set: password reset emails are disabled until it is.");
 if (production && !process.env.MONGODB_URI) {
   console.error("MONGODB_URI must be set in production (e.g. a free MongoDB Atlas cluster).");
   process.exit(1);

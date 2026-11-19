@@ -289,3 +289,81 @@ describe("rate limiting", () => {
     assert.match((await last.json()).error, /Too many attempts/);
   });
 });
+
+describe("notifications to students", () => {
+  test("recruiter actions reach the student, private notes never do", async () => {
+    const before = await get("/account/notifications", { token: S });
+    assert.ok(before.body.items.some((i) => i.status === "interview")); // scheduled earlier in this run
+    assert.ok(before.body.unread >= 1);
+    await post("/account/notifications/seen", {}, S);
+    assert.equal((await get("/account/notifications", { token: S })).body.unread, 0);
+
+    await patch(`/recruiter/pipeline/${studentId}`, { notes: "secret note" }, R);
+    const afterNotes = await get("/account/notifications", { token: S });
+    assert.equal(afterNotes.body.unread, 0, "editing private notes must not notify");
+    assert.ok(!JSON.stringify(afterNotes.body).includes("secret note"));
+
+    await patch(`/recruiter/pipeline/${studentId}`, { status: "hired" }, R);
+    const hired = await get("/account/notifications", { token: S });
+    assert.equal(hired.body.unread, 1);
+    assert.equal(hired.body.items[0].status, "hired");
+  });
+  test("recruiters get an empty list", async () => {
+    assert.deepEqual((await get("/account/notifications", { token: R })).body, { items: [], unread: 0 });
+  });
+});
+
+describe("password reset", () => {
+  test("same reply for unknown emails; single-use token; signs out old sessions", async () => {
+    const unknown = await post("/auth/forgot", { email: "ghost@test.dev" });
+    assert.equal(unknown.status, 200);
+    assert.equal(unknown.body.devResetUrl, undefined);
+
+    const r = await post("/auth/forgot", { email: student.email });
+    const token = new URL(r.body.devResetUrl).searchParams.get("token");
+    assert.equal(r.body.message, unknown.body.message);
+
+    assert.equal((await post("/auth/reset", { token, password: "short" })).status, 400);
+    const ok = await post("/auth/reset", { token, password: "R3setPassword" });
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.user.resetTokenHash, undefined);
+    assert.equal((await post("/auth/reset", { token, password: "An0therPass" })).status, 400, "token is single-use");
+    assert.equal((await get("/auth/me", { token: S })).status, 401, "old sessions are signed out");
+    S = ok.body.token;
+  });
+});
+
+describe("admin console", () => {
+  let A;
+  before(async () => {
+    const { default: User } = await import("../src/models/User.js");
+    const bcrypt = (await import("bcryptjs")).default;
+    await User.create({ name: "Ada Admin", email: "ada@test.dev", role: "admin", passwordHash: await bcrypt.hash("Adm1nPass", 4) });
+    A = (await post("/auth/login", { email: "ada@test.dev", password: "Adm1nPass" })).body.token;
+  });
+  test("only admins can use it", async () => {
+    assert.equal((await get("/admin/stats", { token: R })).status, 403);
+    const s = await get("/admin/stats", { token: A });
+    assert.equal(s.status, 200);
+    assert.equal(s.body.signups.length, 30);
+    assert.ok(s.body.users.total >= 3);
+  });
+  test("search, suspend and restore", async () => {
+    const found = await get("/admin/users?q=asha", { token: A });
+    assert.equal(found.body.total, 1);
+    const id = found.body.users[0].id;
+    assert.equal((await patch(`/admin/users/${id}`, { disabled: true }, A)).status, 200);
+    assert.equal((await get("/auth/me", { token: S })).status, 401, "suspension signs the user out");
+    assert.equal((await post("/auth/login", { email: student.email, password: "R3setPassword" })).status, 403);
+    await patch(`/admin/users/${id}`, { disabled: false }, A);
+    S = (await post("/auth/login", { email: student.email, password: "R3setPassword" })).body.token;
+    assert.ok(S);
+  });
+  test("guard rails: can't lock yourself out or remove the last admin", async () => {
+    const me = (await get("/admin/users?q=ada", { token: A })).body.users[0].id;
+    assert.equal((await patch(`/admin/users/${me}`, { role: "student" }, A)).status, 400);
+    assert.equal((await patch(`/admin/users/${me}`, { disabled: true }, A)).status, 400);
+    assert.equal((await del(`/admin/users/${me}`, null, A)).status, 400);
+    assert.equal((await del("/account", { password: "Adm1nPass" }, A)).status, 400, "last admin can't self-delete");
+  });
+});

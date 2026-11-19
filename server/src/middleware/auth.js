@@ -20,6 +20,7 @@ export async function requireAuth(req, res, next) {
   if (!user) return res.status(401).json({ error: "Account not found" });
   // A password change bumps tokenVersion, which signs out older sessions
   if ((payload.v || 0) !== (user.tokenVersion || 0)) return res.status(401).json({ error: "Session expired, please sign in again" });
+  if (user.disabled) return res.status(403).json({ error: "This account has been suspended. Contact the Pathfinder admin." });
   req.user = user;
   next();
 }

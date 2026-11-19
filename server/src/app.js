@@ -17,6 +17,7 @@ import communicationRoutes from "./routes/communication.js";
 import projectRoutes from "./routes/projects.js";
 import learnRoutes from "./routes/learn.js";
 import accountRoutes from "./routes/account.js";
+import adminRoutes from "./routes/admin.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(here, "../../client/dist");
@@ -51,7 +52,7 @@ export function createApp({ rateLimits = true } = {}) {
 
   if (rateLimits) {
     // Brute-force protection on sign-in/sign-up, and a cap on AI calls to protect the Gemini quota
-    app.use(["/api/auth/login", "/api/auth/register"], limiter(15, 30, "Too many attempts. Please wait a few minutes and try again."));
+    app.use(["/api/auth/login", "/api/auth/register", "/api/auth/forgot", "/api/auth/reset"], limiter(15, 30, "Too many attempts. Please wait a few minutes and try again."));
     app.use(["/api/ai", "/api/communication", "/api/projects/recommend", "/api/resume/rewrite", "/api/resume/score", "/api/learn"], limiter(1, 40, "You're going a bit fast. Please wait a minute."));
     app.use("/api", limiter(1, 300, "Too many requests. Please slow down."));
   }
@@ -63,6 +64,7 @@ export function createApp({ rateLimits = true } = {}) {
   });
   app.use("/api/auth", authRoutes);
   app.use("/api/account", accountRoutes);
+  app.use("/api/admin", adminRoutes);
   app.use("/api/ai", aiRoutes);
   app.use("/api/dashboard", dashboardRoutes);
   app.use("/api/resume", resumeRoutes);
@@ -74,7 +76,14 @@ export function createApp({ rateLimits = true } = {}) {
 
   // Production: serve the built React app and let it handle client-side routes
   if (fs.existsSync(path.join(CLIENT_DIST, "index.html"))) {
-    app.use(express.static(CLIENT_DIST, { index: false, maxAge: "1y", immutable: true }));
+    app.use(
+      express.static(CLIENT_DIST, {
+        index: false,
+        // Vite fingerprints files in /assets, so they can be cached forever; icons/manifest can't
+        setHeaders: (res, file) =>
+          res.setHeader("Cache-Control", file.includes(`${path.sep}assets${path.sep}`) ? "public, max-age=31536000, immutable" : "public, max-age=3600"),
+      })
+    );
     app.get(/.*/, (_req, res) => {
       res.set("Cache-Control", "no-cache");
       res.sendFile(path.join(CLIENT_DIST, "index.html"));

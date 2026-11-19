@@ -122,9 +122,14 @@ router.patch("/pipeline/:candidateId", async (req, res) => {
   if (status && status !== p.status) {
     p.status = status;
     p.history.push({ status });
+    p.statusChangedAt = new Date();
   }
   if (notes !== undefined) p.notes = String(notes).slice(0, 2000);
-  if (interviewAt !== undefined) p.interviewAt = interviewAt ? new Date(interviewAt) : null;
+  if (interviewAt !== undefined) {
+    const next = interviewAt ? new Date(interviewAt) : null;
+    if (String(next) !== String(p.interviewAt || null)) p.statusChangedAt = new Date();
+    p.interviewAt = next;
+  }
   if (interviewMode !== undefined) p.interviewMode = String(interviewMode).slice(0, 20);
   await p.save();
   res.json({ pipeline: p });

@@ -1,0 +1,135 @@
+import { Router } from "express";
+import mongoose from "mongoose";
+import { requireAuth, requireRole } from "../middleware/auth.js";
+import User from "../models/User.js";
+import Project from "../models/Project.js";
+import Pipeline from "../models/Pipeline.js";
+import Job from "../models/Job.js";
+import { aiEnabled } from "../services/gemini.js";
+import { mailEnabled } from "../services/mailer.js";
+
+const router = Router();
+router.use(requireAuth, requireRole("admin"));
+
+const ROLES = ["student", "recruiter", "college", "mentor", "admin"];
+const PAGE_SIZE = 20;
+const day = (d) => d.toISOString().slice(0, 10);
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+router.get("/stats", async (_req, res) => {
+  const since = new Date(Date.now() - 29 * 864e5);
+  since.setUTCHours(0, 0, 0, 0);
+  const weekAgo = day(new Date(Date.now() - 6 * 864e5));
+
+  const [byRole, signups, active7, disabled, projects, completed, pipes, jobs] = await Promise.all([
+    User.aggregate([{ $group: { _id: "$role", n: { $sum: 1 } } }]),
+    User.aggregate([{ $match: { createdAt: { $gte: since } } }, { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } }, n: { $sum: 1 } } }]),
+    User.countDocuments({ activeDays: { $elemMatch: { $gte: weekAgo } } }),
+    User.countDocuments({ disabled: true }),
+    Project.countDocuments(),
+    Project.countDocuments({ status: "completed" }),
+    Pipeline.aggregate([{ $group: { _id: "$status", n: { $sum: 1 } } }]),
+    Job.countDocuments(),
+  ]);
+
+  const perDay = Object.fromEntries(signups.map((s) => [s._id, s.n]));
+  const series = Array.from({ length: 30 }, (_, i) => {
+    const d = day(new Date(since.getTime() + i * 864e5));
+    return { day: d, signups: perDay[d] || 0 };
+  });
+  const roles = Object.fromEntries(ROLES.map((r) => [r, 0]));
+  for (const r of byRole) roles[r._id] = r.n;
+
+  res.json({
+    users: { total: Object.values(roles).reduce((a, b) => a + b, 0), roles, active7, disabled },
+    signups: series,
+    projects: { total: projects, completed },
+    pipeline: Object.fromEntries(pipes.map((p) => [p._id, p.n])),
+    jobs,
+    services: { ai: aiEnabled(), email: mailEnabled(), database: mongoose.connection.readyState === 1 },
+  });
+});
+
+router.get("/users", async (req, res) => {
+  const { q = "", role = "", page = "1" } = req.query;
+  const filter = {};
+  if (ROLES.includes(role)) filter.role = role;
+  if (typeof q === "string" && q.trim()) {
+    const rx = new RegExp(escapeRegex(q.trim().slice(0, 80)), "i");
+    filter.$or = [{ name: rx }, { email: rx }];
+  }
+  const p = Math.max(1, parseInt(page, 10) || 1);
+  const [total, users] = await Promise.all([
+    User.countDocuments(filter),
+    User.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((p - 1) * PAGE_SIZE)
+      .limit(PAGE_SIZE)
+      .select("name email role disabled openToRecruiters company createdAt activeDays")
+      .lean(),
+  ]);
+  res.json({
+    page: p,
+    pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+    total,
+    users: users.map((u) => ({
+      id: String(u._id),
+      name: u.name,
+      email: u.email,
+      role: u.role,
+      disabled: !!u.disabled,
+      openToRecruiters: !!u.openToRecruiters,
+      company: u.company || "",
+      createdAt: u.createdAt,
+      lastActive: u.activeDays?.at(-1) || null,
+    })),
+  });
+});
+
+async function findTarget(req, res) {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: "User not found" }), null;
+  const u = await User.findById(req.params.id);
+  if (!u) res.status(404).json({ error: "User not found" });
+  return u;
+}
+
+const otherAdmins = (id) => User.countDocuments({ role: "admin", disabled: { $ne: true }, _id: { $ne: id } });
+
+router.patch("/users/:id", async (req, res) => {
+  const u = await findTarget(req, res);
+  if (!u) return;
+  const self = String(u._id) === String(req.user._id);
+  const { role, disabled } = req.body || {};
+
+  if (role !== undefined) {
+    if (!ROLES.includes(role)) return res.status(400).json({ error: "Unknown role" });
+    if (self && role !== "admin") return res.status(400).json({ error: "You can't remove your own admin access" });
+    if (u.role === "admin" && role !== "admin" && !(await otherAdmins(u._id))) return res.status(400).json({ error: "There must be at least one active admin" });
+    u.role = role;
+  }
+  if (disabled !== undefined) {
+    if (self) return res.status(400).json({ error: "You can't suspend your own account" });
+    if (disabled && u.role === "admin" && !(await otherAdmins(u._id))) return res.status(400).json({ error: "There must be at least one active admin" });
+    u.disabled = Boolean(disabled);
+  }
+  // Role or access changes take effect immediately: sign the user out everywhere
+  u.tokenVersion = (u.tokenVersion || 0) + 1;
+  await u.save();
+  res.json({ ok: true, role: u.role, disabled: !!u.disabled });
+});
+
+router.delete("/users/:id", async (req, res) => {
+  const u = await findTarget(req, res);
+  if (!u) return;
+  if (String(u._id) === String(req.user._id)) return res.status(400).json({ error: "Delete your own account from Settings instead" });
+  if (u.role === "admin" && !(await otherAdmins(u._id))) return res.status(400).json({ error: "There must be at least one active admin" });
+  await Promise.all([
+    Project.deleteMany({ user: u._id }),
+    Pipeline.deleteMany({ $or: [{ candidate: u._id }, { recruiter: u._id }] }),
+    Job.deleteMany({ recruiter: u._id }),
+  ]);
+  await u.deleteOne();
+  res.json({ ok: true });
+});
+
+export default router;

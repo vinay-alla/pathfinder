@@ -47,7 +47,7 @@ export default function Progress({ data }) {
         ].map(([l, v]) => (
           <div key={l} className="card">
             <div className="text-[11px] font-semibold text-slate-500 uppercase">{l}</div>
-            <div className="mt-1 text-3xl font-extrabold text-navy-900">{v}</div>
+            <div className="mt-1 text-3xl font-extrabold text-aubergine-900">{v}</div>
           </div>
         ))}
       </div>
@@ -56,15 +56,15 @@ export default function Progress({ data }) {
         <div className="card space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="flex items-center gap-2 font-bold text-navy-900">
-                <BarChart3 className="size-5 text-brand-500" /> Speaking trend (last {last.length} sessions)
+              <h3 className="flex items-center gap-2 font-bold text-aubergine-900">
+                <BarChart3 className="size-5 text-aubergine-600" /> Speaking trend (last {last.length} sessions)
               </h3>
               <p className="text-xs text-slate-500">
                 {METRICS.find((m) => m[0] === metric)[1]}
                 {latest && (
                   <>
                     {" "}
-                    · latest <b className="text-navy-900">{latest.value}</b>
+                    · latest <b className="text-aubergine-900">{latest.value}</b>
                   </>
                 )}
               </p>
@@ -116,7 +116,7 @@ export default function Progress({ data }) {
           ) : points.length ? (
             <LineChart points={points} max={metric === "wpm" ? Math.max(200, ...points.map((p) => p.value + 20)) : 100} unit={metric === "wpm" ? " WPM" : ""} />
           ) : (
-            <p className="py-10 text-center text-sm text-slate-400">No timed sessions yet, so pace is only measured when you use the 2-minute timer.</p>
+            <p className="py-10 text-center text-sm text-slate-500">No timed sessions yet, so pace is only measured when you use the 2-minute timer.</p>
           )}
         </div>
       )}
@@ -124,14 +124,14 @@ export default function Progress({ data }) {
       <div className="grid gap-6 lg:grid-cols-2">
         {recent5.length > 0 && (
           <div className="card space-y-3">
-            <h3 className="font-bold text-navy-900">Average skill scores (last {recent5.length} speeches)</h3>
+            <h3 className="font-bold text-aubergine-900">Average skill scores (last {recent5.length} speeches)</h3>
             {METRICS.slice(1, 5).map(([k, l]) => {
               const v = avgOf(k);
               return (
                 <div key={k}>
                   <div className="mb-1 flex justify-between text-sm">
                     <span className="text-slate-600">{l}</span>
-                    <span className="font-semibold text-navy-900">{v ?? "–"}</span>
+                    <span className="font-semibold text-aubergine-900">{v ?? "–"}</span>
                   </div>
                   <ProgressBar value={v || 0} />
                 </div>
@@ -139,29 +139,29 @@ export default function Progress({ data }) {
             })}
             {avgOf("wpm") !== null && (
               <p className="text-xs text-slate-500">
-                Average pace: <b className="text-navy-900">{avgOf("wpm")} WPM</b> (target 120-160)
+                Average pace: <b className="text-aubergine-900">{avgOf("wpm")} WPM</b> (target 120-160)
               </p>
             )}
           </div>
         )}
         <div className="card">
-          <h3 className="mb-3 font-bold text-navy-900">Saved GD sessions</h3>
+          <h3 className="mb-3 font-bold text-aubergine-900">Saved GD sessions</h3>
           {gd.length ? (
             <ul className="divide-y divide-slate-100">
               {[...gd].reverse().map((g) => (
                 <li key={g.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                   <div className="min-w-0">
-                    <div className="truncate text-navy-900">{g.title}</div>
-                    <div className="text-xs text-slate-400">
+                    <div className="truncate text-aubergine-900">{g.title}</div>
+                    <div className="text-xs text-slate-500">
                       {fmtDay(g.at)} · {g.detail?.turns ?? 0} contributions
                     </div>
                   </div>
-                  <span className="chip shrink-0 bg-blue-50 text-brand-600">{g.score}</span>
+                  <span className="chip shrink-0 bg-aubergine-50 text-aubergine-700">{g.score}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-slate-400">No group discussions yet.</p>
+            <p className="text-sm text-slate-500">No group discussions yet.</p>
           )}
         </div>
       </div>
@@ -205,22 +205,22 @@ function LineChart({ points, max, unit }) {
           </text>
         ))}
         {hp && <line x1={x(hover)} x2={x(hover)} y1={T} y2={T + ih} className="stroke-slate-300" strokeWidth="1" strokeDasharray="3 3" />}
-        <path d={path} fill="none" className="stroke-brand-500" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={path} fill="none" className="stroke-aubergine-600" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
         {points.map((p, i) => (
-          <circle key={i} cx={x(i)} cy={y(p.value)} r={hover === i ? 6 : 4} className="fill-brand-500 stroke-white" strokeWidth="2" />
+          <circle key={i} cx={x(i)} cy={y(p.value)} r={hover === i ? 6 : 4} className="fill-aubergine-600 stroke-white" strokeWidth="2" />
         ))}
         <rect x={L} y={T} width={iw} height={ih} fill="transparent" />
       </svg>
       {hp && (
         <div
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-lg bg-navy-950 px-3 py-2 text-xs whitespace-nowrap text-white shadow-lg"
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-lg bg-aubergine-950 px-3 py-2 text-xs whitespace-nowrap text-white shadow-lg"
           style={{ left: `${(x(hover) / W) * 100}%`, top: `${(y(hp.value) / H) * 100}%`, marginTop: -10 }}
         >
           <div className="font-semibold">
             {hp.value}
             {unit}
           </div>
-          <div className="text-blue-200">
+          <div className="text-aubergine-200">
             {hp.label} · {fmtDay(hp.date)}
           </div>
         </div>

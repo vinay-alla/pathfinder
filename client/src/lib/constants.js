@@ -35,3 +35,10 @@ export const LEVELS = [
 export const LANGUAGES = ["JavaScript", "Python", "Java", "C++", "TypeScript", "Go"];
 export const TOPICS = ["Arrays", "Strings", "Hashing", "Linked Lists", "Stacks & Queues", "Trees", "Graphs", "Dynamic Programming", "Recursion", "Sorting & Searching"];
 export const DIFFICULTIES = ["Beginner", "Intermediate", "Advanced"];
+
+// Difficulty badge colours
+export const DIFF_CHIP = {
+  Beginner: "bg-emerald-50 text-emerald-700",
+  Intermediate: "bg-amber-50 text-amber-700",
+  Advanced: "bg-red-50 text-red-600",
+};

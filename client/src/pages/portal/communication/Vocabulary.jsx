@@ -25,14 +25,14 @@ export default function Vocabulary({ onSaved }) {
     <div className="space-y-6">
       <div className="card flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 font-bold text-navy-900">
-            <BookOpen className="size-5 text-brand-500" /> Today's 5 words
+          <h2 className="flex items-center gap-2 font-bold text-aubergine-900">
+            <BookOpen className="size-5 text-aubergine-600" /> Today's 5 words
           </h2>
           <p className="text-xs text-slate-500">
             {new Date(data.date + "T00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })} · new words every day
           </p>
         </div>
-        <div className="flex gap-1 rounded-xl bg-slate-100 p-1">
+        <div className="glass flex gap-1 rounded-full p-1">
           <button className={`pill-tab ${mode === "learn" ? "pill-tab-active" : ""}`} onClick={() => setMode("learn")}>
             <PenLine className="size-4" /> Learn & practise
           </button>
@@ -78,8 +78,8 @@ function WordCard({ w }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-xl font-extrabold text-navy-900 capitalize">{w.word}</h3>
-            <button onClick={() => say(w.word)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-brand-500" aria-label={`Pronounce ${w.word}`}>
+            <h3 className="text-xl font-extrabold text-aubergine-900 capitalize">{w.word}</h3>
+            <button onClick={() => say(w.word)} className="rounded-lg p-1 text-slate-500 hover:bg-aubergine-50 hover:text-aubergine-600" aria-label={`Pronounce ${w.word}`}>
               <Volume2 className="size-4" />
             </button>
           </div>
@@ -87,7 +87,7 @@ function WordCard({ w }) {
         </div>
       </div>
       <p className="text-sm text-slate-700">{w.meaning}</p>
-      <p className="rounded-lg border-l-4 border-brand-500 bg-blue-50/60 px-3 py-2 text-sm text-slate-600 italic">"{w.example}"</p>
+      <p className="rounded-lg border-l-4 border-marigold-500 bg-aubergine-50/60 px-3 py-2 text-sm text-slate-600 italic">"{w.example}"</p>
       {w.synonyms?.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
           Synonyms:
@@ -159,14 +159,14 @@ function Quiz({ words, onSaved }) {
       )}
       {questions.map((q, i) => (
         <div key={q.word}>
-          <div className="mb-2 font-semibold text-navy-900">
-            {i + 1}. What does <span className="text-brand-500">"{q.word}"</span> mean?
+          <div className="mb-2 font-semibold text-aubergine-900">
+            {i + 1}. What does <span className="text-aubergine-600">"{q.word}"</span> mean?
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             {q.options.map((o) => {
               const chosen = answers[q.word] === o;
               const reveal = submitted !== null;
-              const tone = reveal ? (o === q.answer ? "border-emerald-400 bg-emerald-50" : chosen ? "border-red-300 bg-red-50" : "border-slate-200") : chosen ? "border-brand-500 bg-blue-50 ring-2 ring-brand-500/20" : "border-slate-200 hover:bg-slate-50";
+              const tone = reveal ? (o === q.answer ? "border-emerald-400 bg-emerald-50" : chosen ? "border-red-300 bg-red-50" : "border-aubergine-950/10") : chosen ? "border-marigold-500 bg-aubergine-50 ring-2 ring-marigold-400/30" : "border-aubergine-950/10 hover:bg-aubergine-50/60";
               return (
                 <button key={o} disabled={reveal} onClick={() => setAnswers({ ...answers, [q.word]: o })} className={`rounded-xl border px-3 py-2.5 text-left text-sm ${tone}`}>
                   {o}
@@ -177,7 +177,7 @@ function Quiz({ words, onSaved }) {
         </div>
       ))}
       {submitted === null && (
-        <button className="btn-blue" disabled={Object.keys(answers).length < questions.length} onClick={submit}>
+        <button className="btn-accent" disabled={Object.keys(answers).length < questions.length} onClick={submit}>
           Submit quiz ({Object.keys(answers).length}/{questions.length} answered)
         </button>
       )}

@@ -12,6 +12,8 @@ const pipelineSchema = new mongoose.Schema(
     interviewMode: { type: String, default: "" }, // Online | Onsite | Phone
     notes: { type: String, default: "" },
     history: [{ status: String, at: { type: Date, default: Date.now }, _id: false }],
+    // When the student-visible part changed (status or interview time); notes edits don't count
+    statusChangedAt: { type: Date, default: Date.now },
   },
   { timestamps: true }
 );

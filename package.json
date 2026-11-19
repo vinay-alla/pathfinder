@@ -10,6 +10,8 @@
     "client": "npm run dev --prefix client",
     "test": "npm test --prefix server",
     "build": "npm ci --prefix client --include=dev && npm run build --prefix client && npm ci --prefix server --omit=dev",
-    "start": "npm start --prefix server"
+    "start": "npm start --prefix server",
+    "lint": "npm run lint --prefix server && npm run lint --prefix client",
+    "check": "npm run lint && npm test && npm run build --prefix client"
   }
 }

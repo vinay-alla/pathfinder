@@ -108,9 +108,9 @@ function Panel({ title, children, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="card p-0">
-      <button className="flex w-full items-center justify-between px-5 py-4 text-left font-semibold text-navy-900" onClick={() => setOpen(!open)}>
+      <button className="flex w-full items-center justify-between px-5 py-4 text-left font-semibold text-aubergine-900" onClick={() => setOpen(!open)}>
         {title}
-        <ChevronDown className={`size-4 text-slate-400 transition ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`size-4 text-slate-500 transition ${open ? "rotate-180" : ""}`} />
       </button>
       {open && <div className="border-t border-slate-100 p-5">{children}</div>}
     </div>
@@ -130,9 +130,9 @@ function Repeater({ items, blank, onChange, render, addLabel }) {
   return (
     <div className="space-y-4">
       {items.map((item, i) => (
-        <div key={i} className="relative rounded-xl border border-slate-200 p-4">
+        <div key={i} className="relative rounded-xl border border-aubergine-950/10 p-4">
           <button
-            className="absolute top-3 right-3 rounded-lg p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+            className="absolute top-3 right-3 rounded-lg p-1 text-slate-500 hover:bg-red-50 hover:text-red-600"
             onClick={() => onChange(items.filter((_, j) => j !== i))}
             aria-label="Remove"
           >
@@ -175,7 +175,7 @@ function TagInput({ tags, onChange, placeholder }) {
     <div>
       <div className="mb-2 flex flex-wrap gap-1.5">
         {tags.map((t) => (
-          <span key={t} className="chip gap-1 bg-blue-50 py-1 text-brand-600">
+          <span key={t} className="chip gap-1 bg-aubergine-50 py-1 text-aubergine-700">
             {t}
             <button onClick={() => onChange(tags.filter((x) => x !== t))} aria-label={`Remove ${t}`}>
               <X className="size-3" />
@@ -196,7 +196,7 @@ function TagInput({ tags, onChange, placeholder }) {
         }}
         onBlur={() => text.trim() && add()}
       />
-      <p className="mt-1 text-[11px] text-slate-400">Press Enter or comma to add. Paste a comma-separated list to add many.</p>
+      <p className="mt-1 text-[11px] text-slate-500">Press Enter or comma to add. Paste a comma-separated list to add many.</p>
     </div>
   );
 }
