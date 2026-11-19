@@ -44,7 +44,7 @@ export default function CollegeStudents() {
       <div className="card flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter students">
           {FILTERS.map(([v, l]) => (
-            <button key={v} className={v === filter ? "pill-tab-active" : "pill-tab"} aria-pressed={v === filter} onClick={() => setParams(v ? { filter: v } : {})}>
+            <button key={v} className={`pill-tab ${v === filter ? "pill-tab-active" : ""}`} aria-pressed={v === filter} onClick={() => setParams(v ? { filter: v } : {})}>
               {l}
             </button>
           ))}

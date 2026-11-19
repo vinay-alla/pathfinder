@@ -88,7 +88,7 @@ export default function MentorDashboard() {
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
-          <div className="grid gap-4 sm:grid-cols-2 lg:col-span-2">
+          <div className="grid h-fit gap-4 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-1 xl:grid-cols-2">
             {d.mentees.map((m) => (
               <Link key={m.id} to={`/app/mentees/${m.id}`} className="card block space-y-3 transition hover:-translate-y-0.5">
                 <div className="flex items-center gap-3">
