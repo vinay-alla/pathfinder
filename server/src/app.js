@@ -18,6 +18,9 @@ import projectRoutes from "./routes/projects.js";
 import learnRoutes from "./routes/learn.js";
 import accountRoutes from "./routes/account.js";
 import adminRoutes from "./routes/admin.js";
+import collegeRoutes from "./routes/college.js";
+import mentorRoutes from "./routes/mentor.js";
+import networkRoutes from "./routes/network.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(here, "../../client/dist");
@@ -72,6 +75,9 @@ export function createApp({ rateLimits = true } = {}) {
   app.use("/api/communication", communicationRoutes);
   app.use("/api/projects", projectRoutes);
   app.use("/api/learn", learnRoutes);
+  app.use("/api/college", collegeRoutes);
+  app.use("/api/mentor", mentorRoutes);
+  app.use("/api/network", networkRoutes);
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
   // Production: serve the built React app and let it handle client-side routes

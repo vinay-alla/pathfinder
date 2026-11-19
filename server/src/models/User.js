@@ -54,7 +54,13 @@ const userSchema = new mongoose.Schema(
     openToRecruiters: { type: Boolean, default: false },
     tokenVersion: { type: Number, default: 0 },
     disabled: { type: Boolean, default: false }, // suspended by an admin
-    company: { type: String, default: "" }, // recruiters: shown to students they contact
+    company: { type: String, default: "" }, // recruiters: shown to students they contact; college: institution name
+    // College accounts: an admin confirms the account really is that college's placement cell
+    // before students can link to it or it can see any student data
+    verified: { type: Boolean, default: false },
+    // Students: the college placement cell they chose to share progress with (their consent)
+    college: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
+    collegeLinkedAt: Date,
     notificationsSeenAt: { type: Date, default: () => new Date(0) },
     // Password reset: only a SHA-256 of the emailed token is stored
     resetTokenHash: { type: String, index: true, sparse: true },

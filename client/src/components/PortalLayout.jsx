@@ -4,6 +4,8 @@ import {
   BarChart3,
   BookOpen,
   Briefcase,
+  Building2,
+  HeartHandshake,
   Bot,
   ChevronDown,
   Code2,
@@ -20,6 +22,7 @@ import {
   ShieldCheck,
   MessagesSquare,
   Target,
+  Users,
   X,
 } from "lucide-react";
 import Logo from "./Logo.jsx";
@@ -27,13 +30,20 @@ import ErrorBoundary from "./ErrorBoundary.jsx";
 import Spinner from "./Spinner.jsx";
 import NotificationBell from "./NotificationBell.jsx";
 import { useAuth } from "../lib/auth.jsx";
-import { isAdmin, isRecruiter } from "../lib/roles.js";
+import { isAdmin, portalOf } from "../lib/roles.js";
 
 const RECRUITER_NAV = [
   { to: "/app", label: "Recruiter Dashboard", icon: LayoutDashboard, end: true },
   { to: "/app/pipeline", label: "Interview Pipeline", icon: KanbanSquare },
   { to: "/app/analytics", label: "Talent Analytics", icon: BarChart3 },
 ];
+
+const COLLEGE_NAV = [
+  { to: "/app", label: "Cohort Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/app/students", label: "Students", icon: Users },
+];
+
+const MENTOR_NAV = [{ to: "/app", label: "My Mentees", icon: Users, end: true }];
 
 const ADMIN_NAV = { to: "/app/admin", label: "Admin Console", icon: ShieldCheck };
 
@@ -47,7 +57,16 @@ const STUDENT_NAV = [
   { to: "/app/communication", label: "Communication Lab", icon: MessagesSquare },
   { to: "/app/resume", label: "ATS Resume", icon: FileText },
   { to: "/app/interview", label: "AI Mock Interview", icon: Bot },
+  { to: "/app/mentoring", label: "Mentors & College", icon: HeartHandshake },
 ];
+
+// Per portal: sidebar links, sidebar icon and the header badge (students get the notification bell instead)
+const PORTALS = {
+  student: { nav: STUDENT_NAV, icon: GraduationCap },
+  recruiter: { nav: RECRUITER_NAV, icon: Briefcase, badge: "Recruiter Portal" },
+  college: { nav: COLLEGE_NAV, icon: Building2, badge: "Placement Cell" },
+  mentor: { nav: MENTOR_NAV, icon: HeartHandshake, badge: "Mentor Portal" },
+};
 
 export default function PortalLayout() {
   const { user, logout } = useAuth();
@@ -55,8 +74,9 @@ export default function PortalLayout() {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
-  const recruiter = isRecruiter(user);
-  const NAV = recruiter ? (isAdmin(user) ? [...RECRUITER_NAV, ADMIN_NAV] : RECRUITER_NAV) : STUDENT_NAV;
+  const portal = PORTALS[portalOf(user)];
+  const NAV = isAdmin(user) ? [...portal.nav, ADMIN_NAV] : portal.nav;
+  const PortalIcon = portal.icon;
 
   // Escape closes the account menu and the mobile drawer
   useEffect(() => {
@@ -74,7 +94,7 @@ export default function PortalLayout() {
   const sidebar = (
     <nav aria-label="Main" className="glass flex h-full flex-col gap-1 rounded-[1.75rem] p-4">
       <div className="mb-3 flex items-center gap-2 px-2 text-xs font-bold tracking-wider text-aubergine-900 uppercase">
-        {recruiter ? <Briefcase className="size-4" /> : <GraduationCap className="size-4" />} {user.role} portal
+        <PortalIcon className="size-4" /> {user.role} portal
       </div>
       {NAV.map(({ to, label, icon: Icon, end }) => (
         <NavLink
@@ -112,9 +132,9 @@ export default function PortalLayout() {
           <Logo />
         </div>
         <div className="flex items-center gap-3">
-          {recruiter ? (
+          {portal.badge ? (
             <span className="chip hidden gap-1 border border-aubergine-200 bg-aubergine-50 py-1 text-aubergine-700 sm:inline-flex">
-              <Briefcase className="size-3.5" /> Recruiter Portal
+              <PortalIcon className="size-3.5" /> {portal.badge}
             </span>
           ) : (
             <NotificationBell />

@@ -6,12 +6,14 @@ export const STATUS_STYLE = {
   interview: { label: "Interview", chip: "bg-marigold-50 text-marigold-800", emoji: "📅" },
   hired: { label: "Selected", chip: "bg-aubergine-50 text-aubergine-700", emoji: "🎉" },
   rejected: { label: "Closed", chip: "bg-slate-100 text-slate-600", emoji: "🤝" },
+  feedback: { label: "Feedback", chip: "bg-aubergine-50 text-aubergine-700", emoji: "💬" },
+  goal: { label: "Goal", chip: "bg-marigold-50 text-marigold-800", emoji: "🎯" },
 };
 
 export const fmtWhen = (d) =>
   new Date(d).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
-/** Student notifications from recruiters; refreshes every minute and when the tab regains focus */
+/** Student notifications from recruiters and mentors; refreshes every minute and when the tab regains focus */
 export function useNotifications(enabled) {
   const [data, setData] = useState({ items: [], unread: 0 });
 

@@ -3,8 +3,11 @@ import bcrypt from "bcryptjs";
 import { requireAuth, signToken } from "../middleware/auth.js";
 import Project from "../models/Project.js";
 import Pipeline from "../models/Pipeline.js";
-import Job from "../models/Job.js";
 import User from "../models/User.js";
+import Mentorship from "../models/Mentorship.js";
+import Goal from "../models/Goal.js";
+import Feedback from "../models/Feedback.js";
+import { deleteUserData } from "../services/accounts.js";
 import { checkPassword } from "./auth.js";
 
 const router = Router();
@@ -17,7 +20,13 @@ router.put("/settings", async (req, res) => {
     req.user.name = name.trim();
   }
   if (typeof openToRecruiters === "boolean") req.user.openToRecruiters = openToRecruiters;
-  if (typeof req.body.company === "string" && req.user.role !== "student") req.user.company = req.body.company.trim().slice(0, 80);
+  if (typeof req.body.company === "string" && req.user.role !== "student") {
+    const company = req.body.company.trim().slice(0, 80);
+    // A verified college can't rename itself into a different institution
+    if (req.user.role === "college" && req.user.verified && company !== req.user.company)
+      return res.status(400).json({ error: "Your institution name is locked after verification. Ask the Pathfinder admin to change it." });
+    req.user.company = company;
+  }
   await req.user.save();
   res.json({ user: req.user.toPublic() });
 });
@@ -35,8 +44,8 @@ router.post("/password", async (req, res) => {
   res.json({ token: signToken(req.user) });
 });
 
-// Student-facing view of recruiter activity: shortlists, interviews and offers.
-// Recruiters' private notes are never included.
+// Student-facing view of recruiter activity (shortlists, interviews, offers) and mentor
+// activity (feedback, goals). Recruiters' private notes are never included.
 const STATUS_TEXT = {
   shortlisted: "shortlisted you",
   interview: "scheduled an interview with you",
@@ -44,26 +53,51 @@ const STATUS_TEXT = {
   rejected: "decided not to move forward this time",
 };
 
+const TARGET_TEXT = {
+  general: "left you feedback",
+  resume: "left feedback on your resume",
+  project: "left feedback on a project",
+  speech: "left feedback on a speaking session",
+};
+
 router.get("/notifications", async (req, res) => {
   if (req.user.role !== "student") return res.json({ items: [], unread: 0 });
-  const pipes = await Pipeline.find({ candidate: req.user._id, status: { $ne: "new" } })
-    .sort({ statusChangedAt: -1 })
-    .limit(50)
-    .populate("recruiter", "name company");
+  const [pipes, feedback, goals] = await Promise.all([
+    Pipeline.find({ candidate: req.user._id, status: { $ne: "new" } }).sort({ statusChangedAt: -1 }).limit(50).populate("recruiter", "name company"),
+    Feedback.find({ student: req.user._id }).sort({ createdAt: -1 }).limit(20).populate("mentor", "name"),
+    Goal.find({ student: req.user._id }).sort({ createdAt: -1 }).limit(20).populate("mentor", "name"),
+  ]);
   const seen = req.user.notificationsSeenAt || new Date(0);
-  const items = pipes
-    .filter((p) => p.recruiter) // recruiter account may have been deleted
-    .map((p) => ({
-      id: String(p._id),
-      status: p.status,
-      recruiter: p.recruiter.name,
-      company: p.recruiter.company || "",
-      message: STATUS_TEXT[p.status],
-      interviewAt: p.status === "interview" ? p.interviewAt : null,
-      interviewMode: p.status === "interview" ? p.interviewMode : "",
-      at: p.statusChangedAt || p.updatedAt,
-      unread: (p.statusChangedAt || p.updatedAt) > seen,
-    }));
+  const items = [
+    ...pipes
+      .filter((p) => p.recruiter) // recruiter account may have been deleted
+      .map((p) => ({
+        id: String(p._id),
+        status: p.status,
+        recruiter: p.recruiter.name,
+        company: p.recruiter.company || "",
+        message: STATUS_TEXT[p.status],
+        interviewAt: p.status === "interview" ? p.interviewAt : null,
+        interviewMode: p.status === "interview" ? p.interviewMode : "",
+        at: p.statusChangedAt || p.updatedAt,
+      })),
+    ...feedback
+      .filter((f) => f.mentor)
+      .map((f) => ({
+        id: String(f._id),
+        status: "feedback",
+        recruiter: f.mentor.name,
+        company: "Mentor",
+        message: TARGET_TEXT[f.target] + (f.refTitle ? ` (${f.refTitle})` : ""),
+        at: f.createdAt,
+      })),
+    ...goals
+      .filter((g) => g.mentor)
+      .map((g) => ({ id: String(g._id), status: "goal", recruiter: g.mentor.name, company: "Mentor", message: `set you a goal: ${g.title}`, dueAt: g.dueAt || null, at: g.createdAt })),
+  ]
+    .sort((a, b) => new Date(b.at) - new Date(a.at))
+    .slice(0, 50)
+    .map((i) => ({ ...i, unread: i.at > seen }));
   res.json({ items, unread: items.filter((i) => i.unread).length });
 });
 
@@ -85,6 +119,16 @@ router.get("/export", async (req, res) => {
     interviewAt: p.interviewAt,
     updatedAt: p.updatedAt,
   }));
+  const [mentors, goals, feedback] = await Promise.all([
+    Mentorship.find({ student: req.user._id }).populate("mentor", "name email").lean(),
+    Goal.find({ student: req.user._id }).populate("mentor", "name").lean(),
+    Feedback.find({ student: req.user._id }).populate("mentor", "name").lean(),
+  ]);
+  data.mentoring = {
+    mentors: mentors.map((m) => ({ mentor: m.mentor?.name, email: m.mentor?.email, status: m.status })),
+    goals: goals.map((g) => ({ title: g.title, detail: g.detail, dueAt: g.dueAt, done: g.done, mentor: g.mentor?.name })),
+    feedback: feedback.map((f) => ({ target: f.target, about: f.refTitle, body: f.body, mentor: f.mentor?.name, at: f.createdAt })),
+  };
   res.set("Content-Disposition", 'attachment; filename="pathfinder-data.json"');
   res.json(data);
 });
@@ -96,11 +140,7 @@ router.delete("/", async (req, res) => {
   const id = req.user._id;
   if (req.user.role === "admin" && !(await User.countDocuments({ role: "admin", disabled: { $ne: true }, _id: { $ne: id } })))
     return res.status(400).json({ error: "You're the only admin. Make someone else an admin before deleting your account." });
-  await Promise.all([
-    Project.deleteMany({ user: id }),
-    Pipeline.deleteMany({ $or: [{ candidate: id }, { recruiter: id }] }),
-    Job.deleteMany({ recruiter: id }),
-  ]);
+  await deleteUserData(req.user);
   await req.user.deleteOne();
   res.json({ ok: true });
 });

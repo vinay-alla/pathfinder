@@ -367,3 +367,159 @@ describe("admin console", () => {
     assert.equal((await del("/account", { password: "Adm1nPass" }, A)).status, 400, "last admin can't self-delete");
   });
 });
+
+describe("college portal", () => {
+  let A, C, C2, collegeId;
+  before(async () => {
+    A = (await post("/auth/login", { email: "ada@test.dev", password: "Adm1nPass" })).body.token;
+    const c = await post("/auth/register", { name: "VIT Placement Cell", email: "tpo@vit.test", password: "Passw0rd!", role: "college" });
+    C = c.body.token;
+    collegeId = c.body.user._id;
+    await put("/account/settings", { company: "VIT Vellore" }, C);
+    C2 = (await post("/auth/register", { name: "Other Cell", email: "tpo@other.test", password: "Passw0rd!", role: "college" })).body.token;
+  });
+  test("unverified colleges see nothing and can't be linked to", async () => {
+    const o = await get("/college/overview", { token: C });
+    assert.equal(o.status, 403);
+    assert.match(o.body.error, /verification/);
+    const n = await get("/network", { token: S });
+    assert.equal(n.status, 200);
+    assert.ok(!n.body.colleges.some((c) => c.id === collegeId));
+    assert.equal((await put("/network/college", { collegeId }, S)).status, 404);
+  });
+  test("only admins verify colleges, without signing them out; verified names are locked", async () => {
+    assert.equal((await patch(`/admin/users/${collegeId}`, { verified: true }, R)).status, 403);
+    assert.equal((await patch(`/admin/users/${studentId}`, { verified: true }, A)).status, 400);
+    assert.equal((await patch(`/admin/users/${collegeId}`, { verified: true }, A)).status, 200);
+    assert.equal((await get("/auth/me", { token: C })).body.user.verified, true);
+    assert.equal((await put("/account/settings", { company: "IIT Bombay" }, C)).status, 400);
+    const other = (await get("/admin/users?q=tpo@other", { token: A })).body.users[0].id;
+    await patch(`/admin/users/${other}`, { verified: true }, A);
+  });
+  test("roles are kept apart", async () => {
+    assert.equal((await get("/college/overview", { token: S })).status, 403);
+    assert.equal((await get("/college/overview", { token: R })).status, 403);
+    assert.equal((await get("/recruiter/candidates", { token: C })).status, 403);
+    assert.equal((await get("/network", { token: C })).status, 403);
+  });
+  test("student confirms their college (suggested from the resume)", async () => {
+    const n = await get("/network", { token: S });
+    assert.equal(n.body.suggestedCollegeId, collegeId, "resume school VIT suggests VIT Vellore");
+    assert.equal((await get("/college/overview", { token: C })).body.totals.students, 0, "a suggestion alone shares nothing");
+    assert.equal((await put("/network/college", { collegeId: "nope" }, S)).status, 404);
+    assert.equal((await put("/network/college", { collegeId }, S)).status, 200);
+    assert.equal((await get("/network", { token: S })).body.college.name, "VIT Vellore");
+  });
+  test("cohort dashboard: averages, readiness bands, modules, placements", async () => {
+    const o = await get("/college/overview", { token: C });
+    assert.equal(o.status, 200);
+    assert.equal(o.body.totals.students, 1);
+    assert.equal(o.body.readinessBands.reduce((s, b) => s + b.count, 0), 1);
+    assert.equal(o.body.modules.length, 8);
+    assert.ok(o.body.averages.ats > 0);
+    assert.equal(o.body.placements.students.hired, 1, "hired earlier by the recruiter");
+    assert.equal(o.body.placements.placementRate, 100);
+    assert.ok(o.body.placements.entries.some((e) => e.status === "hired" && e.count === 1));
+    const list = await get("/college/students?filter=hired", { token: C });
+    assert.equal(list.body.students.length, 1);
+    assert.ok(Array.isArray(list.body.students[0].risks));
+  });
+  test("student detail never includes recruiter notes", async () => {
+    const d = await get(`/college/students/${studentId}`, { token: C });
+    assert.equal(d.status, 200);
+    assert.equal(d.body.student.placements[0].status, "hired");
+    assert.ok(!JSON.stringify(d.body).includes("secret note"));
+    assert.equal(d.body.student.passwordHash, undefined);
+    assert.equal(d.body.student.resume, undefined);
+  });
+  test("other colleges can't see the student; unlinking hides them", async () => {
+    assert.equal((await get(`/college/students/${studentId}`, { token: C2 })).status, 404);
+    assert.equal((await get("/college/overview", { token: C2 })).body.totals.students, 0);
+    await put("/network/college", { collegeId: null }, S);
+    assert.equal((await get(`/college/students/${studentId}`, { token: C })).status, 404);
+    await put("/network/college", { collegeId }, S);
+  });
+  test("placement cell can remove a wrongly linked student; deleting the college unlinks everyone", async () => {
+    assert.equal((await del(`/college/students/${studentId}`, null, C)).status, 200);
+    assert.equal((await get("/network", { token: S })).body.college, null);
+    await put("/network/college", { collegeId }, S);
+    assert.equal((await del("/account", { password: "Passw0rd!" }, C)).status, 200);
+    assert.equal((await get("/network", { token: S })).body.college, null);
+  });
+});
+
+describe("mentor portal", () => {
+  let M, M2, mentorshipId, goalId, projectId;
+  before(async () => {
+    M = (await post("/auth/register", { name: "Maya Mentor", email: "maya@mentor.test", password: "Passw0rd!", role: "mentor" })).body.token;
+    M2 = (await post("/auth/register", { name: "Other Mentor", email: "other@mentor.test", password: "Passw0rd!", role: "mentor" })).body.token;
+  });
+  test("student invites a mentor by email", async () => {
+    assert.equal((await post("/network/mentors", { email: "bad" }, S)).status, 400);
+    assert.equal((await post("/network/mentors", { email: "rita@test.dev" }, S)).status, 404, "recruiters aren't mentors");
+    const r = await post("/network/mentors", { email: "MAYA@mentor.test" }, S);
+    assert.equal(r.status, 201);
+    mentorshipId = r.body.id;
+    assert.equal((await post("/network/mentors", { email: "maya@mentor.test" }, S)).status, 409);
+    assert.equal((await get("/mentor/mentees", { token: S })).status, 403);
+  });
+  test("pending invitations grant no access until accepted", async () => {
+    assert.equal((await get(`/mentor/mentees/${studentId}`, { token: M })).status, 404);
+    const list = await get("/mentor/mentees", { token: M });
+    assert.equal(list.body.mentees.length, 0);
+    assert.equal(list.body.invitations.length, 1);
+    const inv = list.body.invitations[0].id;
+    assert.equal((await post(`/mentor/invitations/${inv}`, { accept: true }, M2)).status, 404);
+    assert.equal((await post(`/mentor/invitations/${inv}`, { accept: true }, M)).status, 200);
+    assert.equal((await get("/mentor/mentees", { token: M })).body.mentees.length, 1);
+  });
+  test("mentor sees progress, resume, projects and speech, never recruiter notes", async () => {
+    const d = await get(`/mentor/mentees/${studentId}`, { token: M });
+    assert.equal(d.status, 200);
+    assert.ok(d.body.mentee.resume);
+    assert.equal(d.body.mentee.projects.length, 1);
+    assert.ok(d.body.mentee.speech.some((s) => s.kind === "speech"));
+    assert.ok(d.body.mentee.roadmap.length > 0);
+    assert.ok(!JSON.stringify(d.body).includes("secret note"));
+    projectId = d.body.mentee.projects[0].id;
+    assert.equal((await get(`/mentor/mentees/${studentId}`, { token: M2 })).status, 404);
+  });
+  test("feedback and goals", async () => {
+    assert.equal((await post(`/mentor/mentees/${studentId}/feedback`, { body: "  " }, M)).status, 400);
+    const f = await post(`/mentor/mentees/${studentId}/feedback`, { target: "project", refId: projectId, refTitle: "Finance app", body: "Add tests for the API." }, M);
+    assert.equal(f.status, 201);
+    assert.equal((await post(`/mentor/mentees/${studentId}/feedback`, { target: "resume", body: "Quantify your impact." }, M)).status, 201);
+    assert.equal((await post(`/mentor/mentees/${studentId}/feedback`, { body: "Sneaky" }, M2)).status, 404);
+    assert.equal((await post(`/mentor/mentees/${studentId}/goals`, { title: "" }, M)).status, 400);
+    assert.equal((await post(`/mentor/mentees/${studentId}/goals`, { title: "Mock interview", dueAt: "not a date" }, M)).status, 400);
+    const g = await post(`/mentor/mentees/${studentId}/goals`, { title: "Two mock interviews", detail: "Focus on system design", dueAt: "2030-02-01" }, M);
+    assert.equal(g.status, 201);
+    goalId = g.body.goal._id;
+    assert.equal((await patch(`/mentor/goals/${goalId}`, { title: "Hijack" }, M2)).status, 404);
+  });
+  test("student sees feedback and goals, is notified, and ticks goals off", async () => {
+    const n = await get("/network", { token: S });
+    assert.equal(n.body.feedback.length, 2);
+    assert.equal(n.body.feedback.find((f) => f.target === "project").mentor, "Maya Mentor");
+    assert.equal(n.body.goals[0].title, "Two mock interviews");
+    assert.equal(n.body.mentors[0].status, "active");
+    const notes = await get("/account/notifications", { token: S });
+    assert.ok(notes.body.items.some((i) => i.status === "feedback" && i.unread));
+    assert.ok(notes.body.items.some((i) => i.status === "goal"));
+    assert.equal((await patch(`/network/goals/${goalId}`, { done: true }, S)).status, 200);
+    assert.equal((await get("/mentor/mentees", { token: M })).body.mentees[0].goals.done, 1);
+  });
+  test("admin can assign a mentor directly", async () => {
+    const A = (await post("/auth/login", { email: "ada@test.dev", password: "Adm1nPass" })).body.token;
+    assert.equal((await post("/admin/mentorships", { studentId, mentorEmail: "rita@test.dev" }, A)).status, 404);
+    assert.equal((await post("/admin/mentorships", { studentId, mentorEmail: "other@mentor.test" }, R)).status, 403);
+    assert.equal((await post("/admin/mentorships", { studentId, mentorEmail: "other@mentor.test" }, A)).status, 201);
+    assert.equal((await get(`/mentor/mentees/${studentId}`, { token: M2 })).status, 200);
+  });
+  test("ending a mentorship revokes access but the student keeps the feedback", async () => {
+    assert.equal((await del(`/network/mentors/${mentorshipId}`, null, S)).status, 200);
+    assert.equal((await get(`/mentor/mentees/${studentId}`, { token: M })).status, 404);
+    assert.equal((await post(`/mentor/mentees/${studentId}/goals`, { title: "Late goal" }, M)).status, 404);
+    assert.equal((await get("/network", { token: S })).body.feedback.length, 2);
+  });
+});
