@@ -9,12 +9,14 @@ import { isAdmin, isRecruiter } from "./lib/roles.js";
 import Spinner from "./components/Spinner.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import { ForgotPassword, ResetPassword } from "./pages/PasswordReset.jsx";
+import { EmailLinkComplete, OAuthComplete } from "./pages/AuthComplete.jsx";
 
 // Portal pages load on demand
 const Home = lazy(() => import("./pages/portal/Home.jsx"));
 const SkillGap = lazy(() => import("./pages/portal/SkillGap.jsx"));
 const Roadmap = lazy(() => import("./pages/portal/Roadmap.jsx"));
 const Practice = lazy(() => import("./pages/portal/Practice.jsx"));
+const Dsa = lazy(() => import("./pages/portal/Dsa.jsx"));
 const Interview = lazy(() => import("./pages/portal/Interview.jsx"));
 const Resume = lazy(() => import("./pages/portal/Resume.jsx"));
 const Communication = lazy(() => import("./pages/portal/Communication.jsx"));
@@ -52,6 +54,7 @@ function portalRoutes(user) {
       <Route path="skill-gap" element={<SkillGap />} />
       <Route path="roadmap" element={<Roadmap />} />
       <Route path="practice" element={<Practice />} />
+      <Route path="dsa" element={<Dsa />} />
       <Route path="interview" element={<Interview />} />
       <Route path="resume" element={<Resume />} />
       <Route path="learn" element={<Learn />} />
@@ -71,6 +74,8 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/oauth/complete" element={<OAuthComplete />} />
+      <Route path="/auth/email-link" element={<EmailLinkComplete />} />
       <Route
         path="/app"
         element={

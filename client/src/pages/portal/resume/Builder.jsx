@@ -108,7 +108,7 @@ function Panel({ title, children, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="card p-0">
-      <button className="flex w-full items-center justify-between px-5 py-4 text-left font-semibold text-aubergine-900" onClick={() => setOpen(!open)}>
+      <button className="flex w-full items-center justify-between px-5 py-4 text-left font-semibold text-ink-900" onClick={() => setOpen(!open)}>
         {title}
         <ChevronDown className={`size-4 text-slate-500 transition ${open ? "rotate-180" : ""}`} />
       </button>
@@ -130,7 +130,7 @@ function Repeater({ items, blank, onChange, render, addLabel }) {
   return (
     <div className="space-y-4">
       {items.map((item, i) => (
-        <div key={i} className="relative rounded-xl border border-aubergine-950/10 p-4">
+        <div key={i} className="relative rounded-xl border border-ink-950/10 p-4">
           <button
             className="absolute top-3 right-3 rounded-lg p-1 text-slate-500 hover:bg-red-50 hover:text-red-600"
             onClick={() => onChange(items.filter((_, j) => j !== i))}
@@ -175,7 +175,7 @@ function TagInput({ tags, onChange, placeholder }) {
     <div>
       <div className="mb-2 flex flex-wrap gap-1.5">
         {tags.map((t) => (
-          <span key={t} className="chip gap-1 bg-aubergine-50 py-1 text-aubergine-700">
+          <span key={t} className="chip gap-1 bg-ink-50 py-1 text-ink-700">
             {t}
             <button onClick={() => onChange(tags.filter((x) => x !== t))} aria-label={`Remove ${t}`}>
               <X className="size-3" />

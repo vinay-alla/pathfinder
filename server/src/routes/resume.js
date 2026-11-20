@@ -3,6 +3,7 @@ import { requireAuth } from "../middleware/auth.js";
 import { generateJSON } from "../services/gemini.js";
 import * as P from "../services/prompts.js";
 import { ROLE_KEYWORDS, emptyResume, scoreResume } from "../services/ats.js";
+import { COMPANY_NAMES, companyReadiness } from "../services/companies.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -61,6 +62,14 @@ router.put("/", async (req, res) => {
   req.user.markModified("resume");
   await req.user.save();
   res.json({ resume: req.user.resume });
+});
+
+// ---- Company readiness -------------------------------------------------------------
+router.get("/companies", (req, res) => res.json({ companies: COMPANY_NAMES, dreamCompany: req.user.dreamCompany || "" }));
+
+router.post("/readiness", (req, res) => {
+  const company = str(req.body.company, 80).trim() || req.user.dreamCompany || COMPANY_NAMES[0];
+  res.json(companyReadiness(req.user, company));
 });
 
 router.post("/score", async (req, res) => {

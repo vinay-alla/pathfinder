@@ -1,4 +1,5 @@
 // Project recommendation prompt + built-in templates used when no AI key is set.
+import { CATALOG } from "./projectCatalog.js";
 
 export const STACKS = [
   "React & TypeScript",
@@ -161,17 +162,20 @@ const HOURS = { Beginner: 25, Intermediate: 40, Advanced: 60 };
 
 function pickTemplates({ stack, language, domain, difficulty, keywords }) {
   // Prefer templates from the requested domain, then fill with others
-  const sorted = [...TEMPLATES].sort((a, b) => (b.domain === domain) - (a.domain === domain));
+  // Catalog projects that match the stack and domain first, then the generic templates
+  const score = (t) => (t.domain === domain) * 2 + (t.stack === stack) * 3 + (t.difficulty === difficulty);
+  const pool = [...CATALOG.map((c) => ({ ...c, milestones: c.milestones.map((m) => [m.title, m.detail]) })), ...TEMPLATES];
+  const sorted = pool.map((t, i) => [score(t), i, t]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map((x) => x[2]);
   const tech = [...new Set([...stack.split(/[&,/]/).map((s) => s.trim()), language, ...(keywords ? keywords.split(",").map((k) => k.trim()) : [])].filter(Boolean))];
   return sorted.slice(0, 4).map((t) => ({
     title: t.title,
     summary: t.summary,
     difficulty,
     domain: t.domain,
-    techTags: [...tech, "Git", "REST API"].slice(0, 6),
+    techTags: t.techTags || [...tech, "Git", "REST API"].slice(0, 6),
     skills: [...new Set([...t.skills, ...tech.slice(0, 2)])].slice(0, 6),
     features: t.features,
-    estimatedHours: HOURS[difficulty] || 40,
+    estimatedHours: t.estimatedHours || HOURS[difficulty] || 40,
     architecture: ARCH,
     milestones: t.milestones.map(([title, detail]) => ({ title, detail })),
   }));

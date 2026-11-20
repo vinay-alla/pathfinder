@@ -27,8 +27,8 @@ export default function Recommend({ options, recs, setRecs, onStart }) {
       <div className="card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="flex items-center gap-2 font-bold text-aubergine-900">
-              <Sparkles className="size-5 text-aubergine-600" /> AI Project Recommendation Engine
+            <h2 className="flex items-center gap-2 font-bold text-ink-900">
+              <Sparkles className="size-5 text-ink-600" /> AI Project Recommendation Engine
             </h2>
             <p className="text-xs text-slate-500">Pick your stack, language, domain and difficulty to get 3-4 genuinely distinct project ideas.</p>
           </div>
@@ -87,21 +87,21 @@ function RecCard({ r, onStart }) {
     <div className="card flex flex-col gap-3">
       <div className="flex flex-wrap gap-1.5">
         <span className={`chip ${DIFF_CHIP[r.difficulty]}`}>{r.difficulty}</span>
-        <span className="chip bg-aubergine-50 text-aubergine-700">Domain: {r.domain}</span>
+        <span className="chip bg-ink-50 text-ink-700">Domain: {r.domain}</span>
         <span className="chip gap-1 bg-slate-100 text-slate-600">
           <Clock className="size-3" /> ~{r.estimatedHours} hrs
         </span>
       </div>
-      <h3 className="text-lg font-bold text-aubergine-900">{r.title}</h3>
+      <h3 className="text-lg font-bold text-ink-900">{r.title}</h3>
       <p className="text-sm text-slate-600">{r.summary}</p>
       <div className="flex flex-wrap gap-1.5">
         {r.techTags.map((t) => (
-          <span key={t} className="chip border border-aubergine-950/10 text-slate-600">
+          <span key={t} className="chip border border-ink-950/10 text-slate-600">
             {t}
           </span>
         ))}
       </div>
-      <button className="flex items-center gap-1 text-left text-xs font-semibold text-aubergine-600" onClick={() => setOpen(!open)}>
+      <button className="flex items-center gap-1 text-left text-xs font-semibold text-ink-600" onClick={() => setOpen(!open)}>
         <ChevronDown className={`size-4 transition ${open ? "rotate-180" : ""}`} /> {open ? "Hide" : "Preview"} features & {r.milestones.length} milestones
       </button>
       {open && (
@@ -128,7 +128,7 @@ function RecCard({ r, onStart }) {
         <div className="flex flex-wrap gap-1 text-[11px] text-slate-500">
           Proves:
           {r.skills.slice(0, 4).map((s) => (
-            <b key={s} className="text-aubergine-900">
+            <b key={s} className="text-ink-900">
               {s}
             </b>
           ))}

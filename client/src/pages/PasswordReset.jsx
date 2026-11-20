@@ -13,12 +13,12 @@ function Shell({ title, subtitle, children }) {
       <div className="glass w-full max-w-md space-y-6 rounded-[2rem] p-8">
         <Logo subtitle={false} />
         <div>
-          <Caps className="text-aubergine-600">Account recovery</Caps>
-          <h1 className="mt-2 text-2xl font-black tracking-[-0.03em] text-aubergine-950">{title}</h1>
+          <Caps className="text-ink-600">Account recovery</Caps>
+          <h1 className="mt-2 text-2xl font-black tracking-[-0.03em] text-ink-950">{title}</h1>
           <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
         </div>
         {children}
-        <Link to="/login" className="flex items-center gap-1.5 text-sm font-semibold text-aubergine-700 hover:text-aubergine-900">
+        <Link to="/login" className="flex items-center gap-1.5 text-sm font-semibold text-ink-700 hover:text-ink-900">
           <ArrowLeft className="size-4" /> Back to sign in
         </Link>
       </div>
@@ -125,7 +125,7 @@ export function ResetPassword() {
         ))}
         <ErrorNote error={state.error} />
         {state.error.includes("expired") && (
-          <Link to="/forgot-password" className="block text-sm font-semibold text-aubergine-700 underline">
+          <Link to="/forgot-password" className="block text-sm font-semibold text-ink-700 underline">
             Request a new link
           </Link>
         )}

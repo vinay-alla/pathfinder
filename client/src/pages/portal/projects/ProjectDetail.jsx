@@ -4,6 +4,7 @@ import { api, post } from "../../../lib/api.js";
 import { ErrorNote, LoadingButton, ProgressBar } from "../../../components/ui.jsx";
 import Modal from "../../../components/Modal.jsx";
 import { DIFF_CHIP } from "../../../lib/constants.js";
+import GitQuickStart from "./GitQuickStart.jsx";
 
 export default function ProjectDetail({ project: initial, onClose, onChange }) {
   const [p, setP] = useState(initial);
@@ -54,20 +55,20 @@ export default function ProjectDetail({ project: initial, onClose, onChange }) {
           <div>
             <div className="flex flex-wrap gap-1.5">
               <span className={`chip ${DIFF_CHIP[p.difficulty]}`}>{p.difficulty}</span>
-              <span className="chip bg-aubergine-50 text-aubergine-700">Domain: {p.domain}</span>
+              <span className="chip bg-ink-50 text-ink-700">Domain: {p.domain}</span>
               <span className={`chip ${completed ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{completed ? "Completed" : "In progress"}</span>
             </div>
-            <h2 className="mt-2 text-2xl font-extrabold text-aubergine-900">{p.title}</h2>
+            <h2 className="mt-2 text-2xl font-extrabold text-ink-900">{p.title}</h2>
             <p className="mt-1 text-sm text-slate-600">{p.summary}</p>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1.5 hover:bg-aubergine-50" aria-label="Close">
+          <button onClick={onClose} className="rounded-lg p-1.5 hover:bg-ink-50" aria-label="Close">
             <X className="size-5" />
           </button>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
           {p.techTags.map((t) => (
-            <span key={t} className="chip border border-aubergine-950/10 text-slate-600">
+            <span key={t} className="chip border border-ink-950/10 text-slate-600">
               {t}
             </span>
           ))}
@@ -83,11 +84,11 @@ export default function ProjectDetail({ project: initial, onClose, onChange }) {
             </ul>
           </div>
           {p.architecture && (
-            <div className="rounded-xl bg-aubergine-950 p-4">
-              <div className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold tracking-wider text-aubergine-200 uppercase">
+            <div className="rounded-xl bg-ink-950 p-4">
+              <div className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold tracking-wider text-ink-200 uppercase">
                 <FolderTree className="size-3.5" /> Suggested structure
               </div>
-              <pre className="overflow-x-auto font-mono text-xs leading-relaxed text-aubergine-50">{p.architecture}</pre>
+              <pre className="overflow-x-auto font-mono text-xs leading-relaxed text-ink-50">{p.architecture}</pre>
             </div>
           )}
         </div>
@@ -95,7 +96,7 @@ export default function ProjectDetail({ project: initial, onClose, onChange }) {
         {/* Milestones */}
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 font-bold text-aubergine-900">
+            <h3 className="flex items-center gap-2 font-bold text-ink-900">
               <ShieldCheck className="size-5 text-emerald-600" /> Project verification milestones ({p.milestones.length})
             </h3>
             <span className="chip bg-emerald-50 text-emerald-700">
@@ -106,7 +107,7 @@ export default function ProjectDetail({ project: initial, onClose, onChange }) {
           <p className="text-xs text-slate-500">Milestones are unique to this project. Mark each one complete once its acceptance criterion is met.</p>
           <div className="space-y-2">
             {p.milestones.map((m, i) => (
-              <div key={i} className={`flex items-start gap-3 rounded-xl border p-3 ${m.done ? "border-emerald-200 bg-emerald-50/60" : "border-aubergine-950/10"}`}>
+              <div key={i} className={`flex items-start gap-3 rounded-xl border p-3 ${m.done ? "border-emerald-200 bg-emerald-50/60" : "border-ink-950/10"}`}>
                 {m.done ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" /> : <Circle className="mt-0.5 size-5 shrink-0 text-slate-300" />}
                 <div className={`min-w-0 flex-1 text-sm ${m.done ? "text-emerald-800 line-through decoration-emerald-400" : "text-slate-700"}`}>
                   <b>{m.title}</b>: {m.detail}
@@ -127,8 +128,8 @@ export default function ProjectDetail({ project: initial, onClose, onChange }) {
         </div>
 
         {/* Evidence */}
-        <div className="space-y-3 rounded-xl border border-aubergine-950/10 p-4">
-          <h3 className="font-bold text-aubergine-900">Evidence</h3>
+        <div className="space-y-3 rounded-xl border border-ink-950/10 p-4">
+          <h3 className="font-bold text-ink-900">Evidence</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="label">Repository link (required to submit)</span>
@@ -149,6 +150,8 @@ export default function ProjectDetail({ project: initial, onClose, onChange }) {
             </LoadingButton>
           )}
         </div>
+
+        <GitQuickStart project={p} />
 
         <ErrorNote error={error} />
         {msg && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{msg}</div>}

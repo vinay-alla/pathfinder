@@ -48,9 +48,9 @@ function Overview({ s }) {
         {tiles.map(([label, value, Icon]) => (
           <div key={label} className="card">
             <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 uppercase">
-              <Icon className="size-3.5 text-aubergine-600" /> {label}
+              <Icon className="size-3.5 text-ink-600" /> {label}
             </div>
-            <div className="mt-2 text-3xl font-black tracking-tight text-aubergine-950">{value}</div>
+            <div className="mt-2 text-3xl font-black tracking-tight text-ink-950">{value}</div>
           </div>
         ))}
       </div>
@@ -58,7 +58,7 @@ function Overview({ s }) {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="card lg:col-span-2">
           <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="font-bold text-aubergine-900">New sign-ups</h2>
+            <h2 className="font-bold text-ink-900">New sign-ups</h2>
             <span className="text-xs text-slate-500">{total30} in the last 30 days</span>
           </div>
           {/* Single-series bars; each bar has a hover tooltip, and the summary is announced for screen readers */}
@@ -69,10 +69,10 @@ function Overview({ s }) {
             {s.signups.map((d) => (
               <div key={d.day} className="group relative flex h-full flex-1 items-end">
                 <div
-                  className="w-full rounded-t-[4px] bg-aubergine-600 transition group-hover:bg-marigold-500"
+                  className="w-full rounded-t-[4px] bg-ink-600 transition group-hover:bg-aqua-500"
                   style={{ height: d.signups ? `max(${(d.signups / max) * 100}%, 4px)` : "2px", opacity: d.signups ? 1 : 0.25 }}
                 />
-                <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded-lg bg-aubergine-950 px-2 py-1 text-[11px] whitespace-nowrap text-white group-hover:block">
+                <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded-lg bg-ink-950 px-2 py-1 text-[11px] whitespace-nowrap text-white group-hover:block">
                   {fmtDay(d.day)}: {d.signups}
                 </span>
               </div>
@@ -84,10 +84,10 @@ function Overview({ s }) {
           </div>
         </div>
         <div className="card space-y-3">
-          <h2 className="font-bold text-aubergine-900">Services</h2>
+          <h2 className="font-bold text-ink-900">Services</h2>
           {services.map(([name, ok, good, bad]) => (
             <div key={name} className="flex items-center justify-between rounded-2xl bg-white/50 px-3 py-2.5 text-sm">
-              <span className="font-medium text-aubergine-950">{name}</span>
+              <span className="font-medium text-ink-950">{name}</span>
               <span className={`flex items-center gap-1 text-xs font-semibold ${ok ? "text-emerald-700" : "text-amber-700"}`}>
                 {ok ? <CheckCircle2 className="size-3.5" /> : <CircleAlert className="size-3.5" />} {ok ? good : bad}
               </span>
@@ -95,7 +95,7 @@ function Overview({ s }) {
           ))}
           <div className="flex items-center justify-between px-1 pt-1 text-xs text-slate-500">
             <span>Suspended accounts</span>
-            <b className="text-aubergine-950">{s.users.disabled}</b>
+            <b className="text-ink-950">{s.users.disabled}</b>
           </div>
         </div>
       </div>
@@ -139,8 +139,8 @@ function UserTable() {
   return (
     <div className="card space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="flex items-center gap-2 font-bold text-aubergine-900">
-          <ShieldCheck className="size-5 text-aubergine-600" /> Users {data && <span className="text-sm font-normal text-slate-500">({data.total})</span>}
+        <h2 className="flex items-center gap-2 font-bold text-ink-900">
+          <ShieldCheck className="size-5 text-ink-600" /> Users {data && <span className="text-sm font-normal text-slate-500">({data.total})</span>}
         </h2>
         <div className="flex flex-wrap gap-2">
           <label className="relative">
@@ -189,14 +189,14 @@ function UserTable() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-aubergine-950/10">
+            <tbody className="divide-y divide-ink-950/10">
               {data.users.map((u) => {
                 const self = u.id === me._id;
                 return (
                   <tr key={u.id} className={u.disabled ? "opacity-60" : ""}>
                     <td className="px-3 py-3">
-                      <div className="font-semibold text-aubergine-950">
-                        {u.name} {self && <span className="chip ml-1 bg-marigold-50 text-marigold-800">You</span>}
+                      <div className="font-semibold text-ink-950">
+                        {u.name} {self && <span className="chip ml-1 bg-aqua-50 text-aqua-800">You</span>}
                       </div>
                       <div className="text-xs text-slate-500">{u.email}</div>
                     </td>
@@ -293,7 +293,7 @@ function DeleteUser({ user, onClose, onDone }) {
         <Trash2 className="size-5" /> Delete account permanently?
       </h2>
       <p className="text-sm text-slate-600">
-        This deletes <b className="text-aubergine-950">{user.name}</b> ({user.email}) with their resume, projects, scores and recruiter pipeline entries. It can't be undone.
+        This deletes <b className="text-ink-950">{user.name}</b> ({user.email}) with their resume, projects, scores and recruiter pipeline entries. It can't be undone.
       </p>
       <label className="block">
         <span className="label">Type the email to confirm</span>

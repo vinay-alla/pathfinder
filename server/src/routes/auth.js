@@ -51,6 +51,8 @@ router.post("/login", async (req, res) => {
   const { email, password, role } = req.body || {};
   if (!isStr(email) || !isStr(password)) return res.status(400).json({ error: "Enter your email and password" });
   const user = await User.findOne({ email: email.trim().toLowerCase() });
+  if (user && !user.passwordHash)
+    return res.status(400).json({ error: "This account signs in with Google, Apple, GitHub or an email link. Use one of those, or set a password from Settings." });
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) return res.status(401).json({ error: "Wrong email or password" });
   if (user.disabled) return res.status(403).json({ error: "This account has been suspended. Contact the Pathfinder admin." });
   if (isStr(role) && role !== user.role) return res.status(403).json({ error: `This account is registered as ${user.role}, not ${role}` });
@@ -124,6 +126,18 @@ export function pickProfile(p) {
   if (isStr(p.dreamCompany)) out.dreamCompany = p.dreamCompany.slice(0, 80);
   if (p.studyHours !== undefined && Number.isFinite(Number(p.studyHours))) out.studyHours = Math.min(16, Math.max(0.5, Number(p.studyHours)));
   if (typeof p.onboarded === "boolean") out.onboarded = p.onboarded;
+  if (p.expectedPackage && typeof p.expectedPackage === "object") {
+    const min = Number(p.expectedPackage.min), max = Number(p.expectedPackage.max);
+    if (Number.isFinite(min) && Number.isFinite(max) && min > 0 && max >= min && max <= 500) out.expectedPackage = { min, max };
+  }
+  if (p.studyWindow && typeof p.studyWindow === "object") {
+    const t = /^([01]\d|2[0-3]):[0-5]\d$/;
+    const { start, end, days } = p.studyWindow;
+    if (t.test(start) && t.test(end) && Array.isArray(days)) {
+      const valid = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+      out.studyWindow = { start, end, days: valid.filter((d) => days.includes(d)) };
+    }
+  }
   return out;
 }
 

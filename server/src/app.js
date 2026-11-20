@@ -9,6 +9,7 @@ import rateLimit from "express-rate-limit";
 import mongoose from "mongoose";
 import { aiEnabled } from "./services/gemini.js";
 import authRoutes from "./routes/auth.js";
+import socialRoutes from "./routes/social.js";
 import aiRoutes from "./routes/ai.js";
 import dashboardRoutes from "./routes/dashboard.js";
 import resumeRoutes from "./routes/resume.js";
@@ -16,6 +17,7 @@ import recruiterRoutes from "./routes/recruiter.js";
 import communicationRoutes from "./routes/communication.js";
 import projectRoutes from "./routes/projects.js";
 import learnRoutes from "./routes/learn.js";
+import dsaRoutes from "./routes/dsa.js";
 import accountRoutes from "./routes/account.js";
 import adminRoutes from "./routes/admin.js";
 
@@ -35,10 +37,12 @@ export function createApp({ rateLimits = true } = {}) {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+          scriptSrc: ["'self'", "https://accounts.google.com/gsi/client", "https://appleid.cdn-apple.com"],
+          styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://accounts.google.com/gsi/style"],
           fontSrc: ["'self'", "https://fonts.gstatic.com"],
-          imgSrc: ["'self'", "data:"],
-          connectSrc: ["'self'"],
+          imgSrc: ["'self'", "data:", "https://avatars.githubusercontent.com"],
+          connectSrc: ["'self'", "https://accounts.google.com/gsi/"],
+          frameSrc: ["https://accounts.google.com/gsi/", "https://appleid.apple.com"],
           frameAncestors: ["'none'"],
           // Hosts terminate HTTPS themselves; forcing upgrades breaks plain-http installs (e.g. Docker on a LAN)
           upgradeInsecureRequests: null,
@@ -52,7 +56,7 @@ export function createApp({ rateLimits = true } = {}) {
 
   if (rateLimits) {
     // Brute-force protection on sign-in/sign-up, and a cap on AI calls to protect the Gemini quota
-    app.use(["/api/auth/login", "/api/auth/register", "/api/auth/forgot", "/api/auth/reset"], limiter(15, 30, "Too many attempts. Please wait a few minutes and try again."));
+    app.use(["/api/auth/login", "/api/auth/register", "/api/auth/forgot", "/api/auth/reset", "/api/auth/google", "/api/auth/apple", "/api/auth/email-link"], limiter(15, 30, "Too many attempts. Please wait a few minutes and try again."));
     app.use(["/api/ai", "/api/communication", "/api/projects/recommend", "/api/resume/rewrite", "/api/resume/score", "/api/learn"], limiter(1, 40, "You're going a bit fast. Please wait a minute."));
     app.use("/api", limiter(1, 300, "Too many requests. Please slow down."));
   }
@@ -63,6 +67,7 @@ export function createApp({ rateLimits = true } = {}) {
     res.status(up ? 200 : 503).json({ ok: up, db: up ? "connected" : "disconnected", ai: aiEnabled() });
   });
   app.use("/api/auth", authRoutes);
+  app.use("/api/auth", socialRoutes);
   app.use("/api/account", accountRoutes);
   app.use("/api/admin", adminRoutes);
   app.use("/api/ai", aiRoutes);
@@ -72,10 +77,16 @@ export function createApp({ rateLimits = true } = {}) {
   app.use("/api/communication", communicationRoutes);
   app.use("/api/projects", projectRoutes);
   app.use("/api/learn", learnRoutes);
+  app.use("/api/dsa", dsaRoutes);
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
   // Production: serve the built React app and let it handle client-side routes
   if (fs.existsSync(path.join(CLIENT_DIST, "index.html"))) {
+    // The practice code runner evaluates the student's code, so it gets its own locked-down policy
+    app.use("/code-runner.worker.js", (_req, res, next) => {
+      res.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self' 'unsafe-eval'");
+      next();
+    });
     app.use(
       express.static(CLIENT_DIST, {
         index: false,

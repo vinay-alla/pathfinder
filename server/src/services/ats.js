@@ -20,6 +20,13 @@ export const ROLE_KEYWORDS = {
   "AI / Machine Learning Engineer": ["Python", "Machine Learning", "Deep Learning", "PyTorch", "TensorFlow", "NLP", "LLM", "RAG", "Computer Vision", "MLOps", "Docker", "FastAPI", "Scikit-learn"],
   "DevOps / Cloud Engineer": ["AWS", "Docker", "Kubernetes", "CI/CD", "Terraform", "Linux", "Jenkins", "GitHub Actions", "Monitoring", "Bash", "Networking", "Azure"],
   "QA / Automation Engineer": ["Selenium", "Test Automation", "Java", "Python", "TestNG", "JUnit", "API Testing", "Postman", "Cypress", "CI/CD", "Test Cases", "Agile"],
+  "Mobile App Developer (Android / iOS)": ["Kotlin", "Swift", "Android", "iOS", "Jetpack Compose", "SwiftUI", "REST API", "Firebase", "MVVM", "Git", "Unit Testing", "Play Store"],
+  "Flutter / React Native Developer": ["Flutter", "Dart", "React Native", "JavaScript", "TypeScript", "Firebase", "REST API", "State Management", "Redux", "Git", "Android", "iOS"],
+  "Data Engineer": ["Python", "SQL", "Spark", "Airflow", "Kafka", "ETL", "Data Warehousing", "AWS", "Snowflake", "dbt", "Data Modeling", "Hadoop"],
+  "Generative AI / LLM Engineer": ["Python", "LLM", "RAG", "LangChain", "Prompt Engineering", "Vector Database", "Transformers", "PyTorch", "Fine-tuning", "FastAPI", "Embeddings", "Hugging Face"],
+  "Site Reliability Engineer (SRE)": ["Linux", "Kubernetes", "Docker", "Prometheus", "Grafana", "Terraform", "AWS", "Incident Response", "SLOs", "Python", "Bash", "CI/CD"],
+  "Product Manager": ["Product Strategy", "Roadmapping", "User Research", "A/B Testing", "SQL", "Analytics", "Agile", "Stakeholder Management", "PRD", "Jira", "Wireframing", "Metrics"],
+  "UI / UX Designer": ["Figma", "User Research", "Wireframing", "Prototyping", "Design Systems", "Usability Testing", "Accessibility", "Interaction Design", "Information Architecture", "Adobe XD", "HTML", "CSS"],
   "Cybersecurity Engineer": ["Network Security", "Linux", "Python", "Penetration Testing", "OWASP", "SIEM", "Firewalls", "Cryptography", "Incident Response", "Wireshark", "Vulnerability Assessment", "Burp Suite"],
 };
 
@@ -84,6 +91,15 @@ export function containsKeyword(text, kw) {
   return new RegExp(`(^|[^a-z0-9])${escape(kw.toLowerCase())}($|[^a-z0-9])`, "i").test(text.toLowerCase());
 }
 
+export function gradeFor(score) {
+  if (score >= 90) return { letter: "A+", label: "Excellent" };
+  if (score >= 80) return { letter: "A", label: "Strong" };
+  if (score >= 70) return { letter: "B", label: "Good" };
+  if (score >= 60) return { letter: "C", label: "Needs polish" };
+  if (score >= 45) return { letter: "D", label: "Weak" };
+  return { letter: "E", label: "Likely filtered out" };
+}
+
 export function scoreResume(resume, keywords) {
   const text = resumeText(resume);
   const p = resume.personal || {};
@@ -126,10 +142,13 @@ export function scoreResume(resume, keywords) {
     { id: "completeness", label: "Section Completeness", score: completenessScore, weight: 20 },
     { id: "formatting", label: "Formatting & Length", score: formattingScore, weight: 10 },
   ];
-  const score = Math.round(breakdown.reduce((s, b) => s + (b.score * b.weight) / 100, 0));
+  // Points out of 100: each section contributes up to its weight
+  for (const b of breakdown) b.points = Math.round((b.score * b.weight) / 100);
+  const score = Math.min(100, breakdown.reduce((s, b) => s + b.points, 0));
 
   return {
     score,
+    grade: gradeFor(score),
     breakdown,
     keywords: { matched, missing, total: keywords.length },
     checks: checks.map(([label, ok]) => ({ label, ok })),

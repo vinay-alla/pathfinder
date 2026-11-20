@@ -44,7 +44,7 @@ export default function Interview() {
       ) : (
         <div className="card space-y-6">
           <div>
-            <h2 className="font-bold text-aubergine-900">Configure interview parameters</h2>
+            <h2 className="font-bold text-ink-900">Configure interview parameters</h2>
             <p className="text-sm text-slate-500">The AI interviewer adapts to your answers and gives rigorous real-world feedback.</p>
           </div>
           <div>
@@ -54,10 +54,10 @@ export default function Interview() {
                 <button
                   key={m.id}
                   onClick={() => setCfg({ ...cfg, mode: m.id })}
-                  className={`rounded-xl border p-4 text-left ${cfg.mode === m.id ? "border-transparent bg-gradient-to-br from-aubergine-800 to-aubergine-600 text-white ring-2 ring-marigold-400" : "border-aubergine-950/10 hover:bg-aubergine-50/60"}`}
+                  className={`rounded-xl border p-4 text-left ${cfg.mode === m.id ? "border-transparent bg-gradient-to-br from-ink-800 to-ink-600 text-white ring-2 ring-aqua-400" : "border-ink-950/10 hover:bg-ink-50/60"}`}
                 >
                   <div className="font-semibold">{m.id} Round</div>
-                  <div className={`mt-1 text-xs ${cfg.mode === m.id ? "text-aubergine-100" : "text-slate-500"}`}>{m.desc}</div>
+                  <div className={`mt-1 text-xs ${cfg.mode === m.id ? "text-ink-100" : "text-slate-500"}`}>{m.desc}</div>
                 </button>
               ))}
             </div>
@@ -66,7 +66,7 @@ export default function Interview() {
             <span className="label">2. Difficulty level</span>
             <div className="grid grid-cols-3 gap-3">
               {DIFFS.map((d) => (
-                <button key={d} onClick={() => setCfg({ ...cfg, difficulty: d })} className={`rounded-xl border py-2.5 text-sm font-medium ${cfg.difficulty === d ? "border-aubergine-900 bg-aubergine-900 text-white" : "border-aubergine-950/10"}`}>
+                <button key={d} onClick={() => setCfg({ ...cfg, difficulty: d })} className={`rounded-xl border py-2.5 text-sm font-medium ${cfg.difficulty === d ? "border-ink-900 bg-ink-900 text-white" : "border-ink-950/10"}`}>
                   {d} Level
                 </button>
               ))}
@@ -169,7 +169,7 @@ function Room({ cfg, session, onExit }) {
       <div className="space-y-4">
         <div className="card text-center">
           <div className="label">Interview complete · {cfg.mode} round</div>
-          <div className="text-5xl font-extrabold text-aubergine-900">{avg.toFixed(1)}/10</div>
+          <div className="text-5xl font-extrabold text-ink-900">{avg.toFixed(1)}/10</div>
           <button className="btn-primary mt-4" onClick={onExit}>
             Start a new interview
           </button>
@@ -177,18 +177,18 @@ function Room({ cfg, session, onExit }) {
         {results.map((r, k) => (
           <div key={k} className="card space-y-3">
             <div className="flex items-start justify-between gap-4">
-              <h3 className="font-semibold text-aubergine-900">
+              <h3 className="font-semibold text-ink-900">
                 Q{k + 1}. {r.question}
               </h3>
-              <span className="chip shrink-0 bg-aubergine-50 text-aubergine-700">{r.score}/10</span>
+              <span className="chip shrink-0 bg-ink-50 text-ink-700">{r.score}/10</span>
             </div>
             <p className="rounded-lg bg-white/50 p-3 text-sm text-slate-600 italic">{r.answer || "No answer"}</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <List title="Strengths" items={r.strengths} tone="text-emerald-700!" />
               <List title="Improve" items={r.improvements} tone="text-amber-700!" />
             </div>
-            <div className="rounded-lg border border-aubergine-100 bg-aubergine-50/50 p-3 text-sm">
-              <b className="text-aubergine-900">Model answer: </b>
+            <div className="rounded-lg border border-ink-100 bg-ink-50/50 p-3 text-sm">
+              <b className="text-ink-900">Model answer: </b>
               {r.modelAnswer}
             </div>
           </div>
@@ -202,7 +202,7 @@ function Room({ cfg, session, onExit }) {
       <div className="card space-y-4 lg:col-span-2">
         <MockNote show={session.mock} />
         <div className="flex items-center justify-between text-xs">
-          <span className="chip bg-aubergine-50 text-aubergine-700">
+          <span className="chip bg-ink-50 text-ink-700">
             {cfg.mode} Round · {q.primary ? `Question ${queue.slice(0, i + 1).filter((x) => x.primary).length}` : "Follow-up"}
           </span>
           <div className="flex items-center gap-3">
@@ -214,8 +214,8 @@ function Room({ cfg, session, onExit }) {
             </button>
           </div>
         </div>
-        <div className="rounded-2xl bg-gradient-to-br from-aubergine-950 to-aubergine-800 p-6 text-white">
-          <div className="mb-3 flex items-center justify-between text-xs font-bold text-marigold-300 uppercase">
+        <div className="rounded-2xl bg-gradient-to-br from-ink-950 to-ink-800 p-6 text-white">
+          <div className="mb-3 flex items-center justify-between text-xs font-bold text-aqua-300 uppercase">
             Strict AI interviewer ({cfg.difficulty})
             <button onClick={() => speak(q.question)} aria-label="Read question aloud">
               <Volume2 className="size-4" />
@@ -240,19 +240,19 @@ function Room({ cfg, session, onExit }) {
       </div>
 
       <div className="card h-fit space-y-3">
-        <h3 className="font-bold text-aubergine-900">Question timeline</h3>
+        <h3 className="font-bold text-ink-900">Question timeline</h3>
         {queue.map((x, k) => (
           <div
             key={k}
-            className={`rounded-xl p-3 text-xs ${k === i ? "bg-aubergine-600 text-white" : k < i ? "bg-emerald-50 text-emerald-800" : "bg-white/50 text-slate-500"}`}
+            className={`rounded-xl p-3 text-xs ${k === i ? "bg-ink-600 text-white" : k < i ? "bg-emerald-50 text-emerald-800" : "bg-white/50 text-slate-500"}`}
           >
             <div className="font-semibold">{x.primary ? "Question" : "↳ Follow-up"}</div>
             <div className="line-clamp-2">{x.question}</div>
             {results[k] && <div className="mt-1 font-bold">Score {results[k].score}/10</div>}
           </div>
         ))}
-        <div className="rounded-xl bg-aubergine-900 p-3 text-xs text-aubergine-100">
-          <div className="font-semibold text-marigold-300">Adaptive AI engine</div>
+        <div className="rounded-xl bg-ink-900 p-3 text-xs text-ink-100">
+          <div className="font-semibold text-aqua-300">Adaptive AI engine</div>
           Follow-ups fire when your answer lacks accuracy or detail.
         </div>
       </div>

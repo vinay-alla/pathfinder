@@ -5,7 +5,9 @@ import { useAuth } from "../lib/auth.jsx";
 import { loadOnboarding } from "../lib/onboarding.js";
 import { ErrorNote, LoadingButton } from "../components/ui.jsx";
 import Logo from "../components/Logo.jsx";
-import { Bloom, Caps, FlutedGlass, MotionFilters, MotionType, Rule } from "../components/editorial.jsx";
+import SocialSignIn from "../components/SocialSignIn.jsx";
+import { useFinishSignIn } from "../lib/useFinishSignIn.js";
+import { OAUTH_ERRORS } from "../lib/social.js";
 
 // Admin accounts are created by the operator (npm run create-user), so they can only sign in
 const SIGNIN_ROLES = ["student", "recruiter", "college", "mentor", "admin"];
@@ -18,7 +20,8 @@ export default function Login() {
   const [form, setForm] = useState({ name: "", email: "", password: "", signupCode: "" });
   const [openToRecruiters, setOpenToRecruiters] = useState(true);
   const [show, setShow] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => OAUTH_ERRORS[params.get("error")] || "");
+  const finishSocial = useFinishSignIn();
   const [loading, setLoading] = useState(false);
   const { user: current, login, register } = useAuth();
   const navigate = useNavigate();
@@ -46,12 +49,12 @@ export default function Login() {
   if (current && !loading) return <Navigate to="/app" replace />;
 
   return (
-    <div className="grid min-h-screen place-items-center bg-gradient-to-br from-aubergine-50 to-slate-100 p-4">
-      <div className="glass grid w-full max-w-4xl overflow-hidden rounded-[2rem] md:grid-cols-2">
+    <div className="grid min-h-screen place-items-center bg-gradient-to-br from-ink-50 to-slate-100 p-4">
+      <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl bg-white shadow-xl md:grid-cols-2">
         <form onSubmit={submit} className="space-y-4 p-8 md:p-10">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-extrabold text-aubergine-900">{mode === "signin" ? "Sign In" : "Create Account"}</h1>
+              <h1 className="text-2xl font-extrabold text-ink-900">{mode === "signin" ? "Sign In" : "Create Account"}</h1>
               <p className="text-xs text-slate-500">Select user role and enter credentials</p>
             </div>
             <div className="flex rounded-full bg-slate-100 p-1 text-xs font-semibold">
@@ -67,7 +70,7 @@ export default function Login() {
                     setError("");
                     if (m === "signup" && role === "admin") setRole("student");
                   }}
-                  className={`rounded-full px-3 py-1 ${mode === m ? "bg-aubergine-900 text-white" : "text-slate-500"}`}
+                  className={`rounded-full px-3 py-1 ${mode === m ? "bg-ink-900 text-white" : "text-slate-500"}`}
                 >
                   {l}
                 </button>
@@ -84,7 +87,7 @@ export default function Login() {
                   key={r}
                   onClick={() => setRole(r)}
                   className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold uppercase ${
-                    role === r ? "border-marigold-500 bg-aubergine-50 text-aubergine-700" : "border-aubergine-950/10 text-slate-500"
+                    role === r ? "border-aqua-500 bg-ink-50 text-ink-700" : "border-ink-950/10 text-slate-500"
                   }`}
                 >
                   {r}
@@ -95,6 +98,20 @@ export default function Login() {
               <p className="mt-2 text-[11px] text-slate-500">College and mentor portals aren't built yet; these accounts see the student portal for now.</p>
             )}
           </div>
+
+          {(mode === "signin" || role === "student") && (
+            <>
+              <SocialSignIn
+                mode={mode}
+                openToRecruiters={openToRecruiters}
+                onSession={(d) => finishSocial(d).catch((e) => setError(e.message))}
+                onError={setError}
+              />
+              <div className="flex items-center gap-3 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+                <span className="h-px flex-1 bg-slate-200" /> or with a password <span className="h-px flex-1 bg-slate-200" />
+              </div>
+            </>
+          )}
 
           {mode === "signup" && (
             <IconInput icon={User} label="Full name" placeholder="Your name" required {...field("name")} />
@@ -119,7 +136,7 @@ export default function Login() {
           {mode === "signup" && <p className="-mt-2 text-[11px] text-slate-500">At least 8 characters, with a letter and a number.</p>}
           {mode === "signin" && (
             <div className="-mt-2 text-right">
-              <Link to="/forgot-password" className="text-xs font-semibold text-aubergine-700 hover:text-aubergine-900">
+              <Link to="/forgot-password" className="text-xs font-semibold text-ink-700 hover:text-ink-900">
                 Forgot password?
               </Link>
             </div>
@@ -131,7 +148,7 @@ export default function Login() {
 
           {mode === "signup" && role === "student" && (
             <label className="flex items-start gap-2 rounded-xl bg-white/50 p-3 text-xs text-slate-600">
-              <input type="checkbox" className="mt-0.5 accent-aubergine-600" checked={openToRecruiters} onChange={(e) => setOpenToRecruiters(e.target.checked)} />
+              <input type="checkbox" className="mt-0.5 accent-ink-600" checked={openToRecruiters} onChange={(e) => setOpenToRecruiters(e.target.checked)} />
               <span>
                 Let recruiters on Pathfinder see my profile, scores and resume. You can change this anytime in Settings.
               </span>
@@ -148,14 +165,14 @@ export default function Login() {
             {mode === "signin" ? (
               <>
                 Don't have an account?{" "}
-                <Link to="/start" className="font-semibold text-aubergine-600">
+                <Link to="/start" className="font-semibold text-ink-600">
                   Create Account
                 </Link>
               </>
             ) : (
               <>
                 Already registered?{" "}
-                <button type="button" onClick={() => setMode("signin")} className="font-semibold text-aubergine-600">
+                <button type="button" onClick={() => setMode("signin")} className="font-semibold text-ink-600">
                   Sign in
                 </button>
               </>
@@ -163,37 +180,16 @@ export default function Login() {
           </p>
         </form>
 
-        <div className="relative isolate hidden flex-col justify-between overflow-hidden bg-ice-100 p-10 text-aubergine-900 md:flex">
-          <MotionFilters />
-          <Bloom className="bloom-drift absolute -right-16 -bottom-10 -z-10 h-[105%] w-auto max-w-none" />
-          <div aria-hidden className="motion-in pointer-events-none absolute inset-x-8 top-[22%] -z-10 text-[5.5rem] leading-[0.82] font-black tracking-[-0.055em] select-none">
-            <MotionType>Learn</MotionType>
+        <div className="relative hidden flex-col items-center justify-center gap-6 bg-gradient-to-br from-blue-100 via-white to-blue-50 p-10 md:flex">
+          <Logo subtitle={false} />
+          <div className="text-center font-serif text-2xl text-brand-600 italic">
+            Learn
             <br />
-            <span className="pl-10">
-              <MotionType>plan</MotionType>
-            </span>
+            Plan
             <br />
-            <span className="pl-24">
-              <MotionType>grow.</MotionType>
-            </span>
+            Grow
           </div>
-          <FlutedGlass columns={6} className="-z-10" />
-          <div className="flex items-start justify-between">
-            <Logo subtitle={false} />
-            <Caps className="text-right leading-[1.9]">
-              Small steps
-              <br />
-              big futures
-            </Caps>
-          </div>
-          <div>
-            <Rule className="mb-3" />
-            <Caps className="leading-[1.9]">
-              Your AI placement
-              <br />
-              co-pilot is waiting
-            </Caps>
-          </div>
+          <p className="max-w-xs text-center text-sm text-slate-500">Small steps, big futures. Your AI placement co-pilot is waiting.</p>
         </div>
       </div>
     </div>

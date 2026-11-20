@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { BarChart3, BookOpen, Mic, Trophy, Users } from "lucide-react";
+import { BarChart3, BookOpen, Languages, Mic, Trophy, Users } from "lucide-react";
 import { api } from "../../lib/api.js";
 import { PageHeader } from "../../components/ui.jsx";
 import SpeechPractice from "./communication/SpeechPractice.jsx";
 import GdSimulator from "./communication/GdSimulator.jsx";
 import Vocabulary from "./communication/Vocabulary.jsx";
 import Progress from "./communication/Progress.jsx";
+import LanguageStudio from "./communication/LanguageStudio.jsx";
 
 const TABS = [
   ["speech", "2-Min Speech Practice", Mic],
   ["gd", "GD Simulator", Users],
   ["vocab", "Daily Vocabulary", BookOpen],
+  ["languages", "Language Studio", Languages],
   ["progress", "Progress Analytics", BarChart3],
 ];
 
@@ -30,11 +32,11 @@ export default function Communication() {
         title="Group Discussion & Speech Lab"
         subtitle="Practise 2-minute speeches, take part in multi-AI group discussions, and track your fluency trends."
         right={
-          <div className="rounded-2xl bg-gradient-to-br from-aubergine-900 to-aubergine-700 px-5 py-3 text-white shadow">
-            <div className="text-[10px] font-semibold text-aubergine-200 uppercase">Overall communication score</div>
+          <div className="rounded-2xl bg-gradient-to-br from-ink-900 to-ink-700 px-5 py-3 text-white shadow">
+            <div className="text-[10px] font-semibold text-ink-200 uppercase">Overall communication score</div>
             <div className="flex items-center gap-2 text-2xl font-extrabold">
               <Trophy className="size-5 text-amber-300" /> {progress?.overall ?? 0}
-              <span className="text-sm font-medium text-aubergine-200">/ 100</span>
+              <span className="text-sm font-medium text-ink-200">/ 100</span>
             </div>
           </div>
         }
@@ -56,6 +58,7 @@ export default function Communication() {
         <GdSimulator onSaved={refresh} />
       </div>
       {tab === "vocab" && <Vocabulary onSaved={refresh} />}
+      {tab === "languages" && <LanguageStudio />}
       {tab === "progress" && progress && <Progress data={progress} />}
     </div>
   );
