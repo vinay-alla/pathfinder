@@ -1,16 +1,40 @@
-// Practice problems that run locally against real test cases (JavaScript).
-// Each test is [args, expected]. The first two are shown as examples.
+// Practice problems that run locally against real test cases, in JavaScript or Python.
+// Visible tests: [args, expected]; the first two are shown as examples. On Submit the solution
+// also runs hidden edge cases and, for some problems, a large stress input (see problemHidden.js).
+import { HIDDEN, STRESS } from "./problemHidden.js";
+
+/** twoSum -> two_sum, lengthOfLIS -> length_of_lis */
+export const pyName = (fn) => fn.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+
 const P = (id, title, topic, difficulty, fn, params, statement, tests, hints = []) => ({
   id,
   title,
   topic,
   difficulty,
   fn,
+  pyFn: pyName(fn),
   statement,
-  starter: `function ${fn}(${params}) {\n  // Write your solution here\n}\n`,
+  starter: `function ${fn}(${params}) {
+  // Write your solution here
+}
+`,
+  pyStarter: `def ${pyName(fn)}(${params}):
+    # Write your solution here
+    pass
+`,
   tests: tests.map(([args, expected]) => ({ args, expected })),
+  hidden: (HIDDEN[id] || []).map(([args, expected]) => ({ args, expected, hidden: true })),
+  stress: STRESS[id] || null,
   hints,
 });
+
+/** Test cases for a run: the two examples, or everything (visible + hidden + stress) on Submit. */
+export function testsFor(p, submit) {
+  if (!submit) return p.tests.slice(0, 2);
+  const all = [...p.tests, ...p.hidden];
+  if (p.stress) all.push({ args: p.stress.args(), expected: p.stress.expected, hidden: true, label: `Stress test: ${p.stress.label}` });
+  return all;
+}
 
 export const PROBLEMS = [
   // ---------------- Arrays & hashing

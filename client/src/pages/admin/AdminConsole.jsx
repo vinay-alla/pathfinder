@@ -36,7 +36,7 @@ function Overview({ s }) {
   ];
   const services = [
     ["Database", s.services.database, "Connected", "Down"],
-    ["Gemini AI", s.services.ai, "Live", "Sample responses"],
+    ["AI provider", s.services.ai, s.services.aiProvider || "Live", "Sample responses"],
     ["Email", s.services.email, "SMTP configured", "Console only"],
   ];
   const max = Math.max(1, ...s.signups.map((d) => d.signups));

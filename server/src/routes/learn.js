@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
-import { generateJSON } from "../services/gemini.js";
+import { generateJSON } from "../services/llm/index.js";
 import * as P from "../services/prompts.js";
 
 // Learn Module: every roadmap stage is a module and every topic is a lesson,

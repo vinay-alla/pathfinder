@@ -7,7 +7,7 @@ import helmet from "helmet";
 import compression from "compression";
 import rateLimit from "express-rate-limit";
 import mongoose from "mongoose";
-import { aiEnabled } from "./services/gemini.js";
+import { aiEnabled } from "./services/llm/index.js";
 import authRoutes from "./routes/auth.js";
 import socialRoutes from "./routes/social.js";
 import aiRoutes from "./routes/ai.js";
@@ -55,7 +55,7 @@ export function createApp({ rateLimits = true } = {}) {
   app.use(express.json({ limit: "1mb" }));
 
   if (rateLimits) {
-    // Brute-force protection on sign-in/sign-up, and a cap on AI calls to protect the Gemini quota
+    // Brute-force protection on sign-in/sign-up, and a cap on AI calls to protect the AI provider quota
     app.use(["/api/auth/login", "/api/auth/register", "/api/auth/forgot", "/api/auth/reset", "/api/auth/google", "/api/auth/apple", "/api/auth/email-link"], limiter(15, 30, "Too many attempts. Please wait a few minutes and try again."));
     app.use(["/api/ai", "/api/communication", "/api/projects/recommend", "/api/resume/rewrite", "/api/resume/score", "/api/learn"], limiter(1, 40, "You're going a bit fast. Please wait a minute."));
     app.use("/api", limiter(1, 300, "Too many requests. Please slow down."));
@@ -85,6 +85,12 @@ export function createApp({ rateLimits = true } = {}) {
     // The practice code runner evaluates the student's code, so it gets its own locked-down policy
     app.use("/code-runner.worker.js", (_req, res, next) => {
       res.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self' 'unsafe-eval'");
+      next();
+    });
+    // Python runs in Pyodide (WebAssembly), loaded from one pinned CDN path and nowhere else
+    const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
+    app.use("/python-runner.worker.js", (_req, res, next) => {
+      res.setHeader("Content-Security-Policy", `default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' ${PYODIDE}; connect-src ${PYODIDE}`);
       next();
     });
     app.use(

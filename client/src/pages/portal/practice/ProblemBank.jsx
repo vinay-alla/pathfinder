@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { CheckCircle2, ChevronLeft, Circle, Lightbulb, Play, RotateCcw, Search, Shuffle, XCircle } from "lucide-react";
-import { PROBLEMS, PROBLEM_TOPICS } from "../../../lib/problemBank.js";
-import { runTests } from "../../../lib/runCode.js";
+import { PROBLEMS, PROBLEM_TOPICS, testsFor } from "../../../lib/problemBank.js";
+import { preloadPython, runTests, TIME_LIMIT_MS } from "../../../lib/runCode.js";
 import { DIFF_CHIP } from "../../../lib/constants.js";
 import { LoadingButton } from "../../../components/ui.jsx";
 
@@ -20,11 +20,22 @@ const save = (s) => {
     /* progress just won't persist */
   }
 };
-const chip = (d) => DIFF_CHIP?.[d] || { Easy: "bg-emerald-50 text-emerald-700", Medium: "bg-amber-50 text-amber-700", Hard: "bg-red-50 text-red-600" }[d];
+const chip = (d) =>
+  DIFF_CHIP?.[d] ||
+  {
+    Easy: "bg-emerald-50 text-emerald-700",
+    Medium: "bg-amber-50 text-amber-700",
+    Hard: "bg-red-50 text-red-600",
+  }[d];
 
 export default function ProblemBank() {
   const [progress, setProgress] = useState(load);
-  const [filter, setFilter] = useState({ q: "", topic: "All", difficulty: "All", status: "All" });
+  const [filter, setFilter] = useState({
+    q: "",
+    topic: "All",
+    difficulty: "All",
+    status: "All",
+  });
   const [openId, setOpenId] = useState(null);
   const update = (fn) =>
     setProgress((p) => {
@@ -40,9 +51,9 @@ export default function ProblemBank() {
           (filter.topic === "All" || p.topic === filter.topic) &&
           (filter.difficulty === "All" || p.difficulty === filter.difficulty) &&
           (filter.status === "All" || (filter.status === "Solved") === Boolean(progress.solved[p.id])) &&
-          p.title.toLowerCase().includes(filter.q.toLowerCase())
+          p.title.toLowerCase().includes(filter.q.toLowerCase()),
       ),
-    [filter, progress.solved]
+    [filter, progress.solved],
   );
 
   if (openId) {
@@ -51,10 +62,15 @@ export default function ProblemBank() {
       <Solver
         key={p.id}
         p={p}
-        savedCode={progress.code[p.id]}
+        savedCode={progress.code}
         solved={Boolean(progress.solved[p.id])}
         onBack={() => setOpenId(null)}
-        onSave={(code, passed) => update((s) => ({ code: { ...s.code, [p.id]: code }, solved: passed ? { ...s.solved, [p.id]: Date.now() } : s.solved }))}
+        onSave={(key, code, passed) =>
+          update((s) => ({
+            code: { ...s.code, [key]: code },
+            solved: passed ? { ...s.solved, [p.id]: Date.now() } : s.solved,
+          }))
+        }
       />
     );
   }
@@ -66,7 +82,11 @@ export default function ProblemBank() {
       <div className="grid gap-3 sm:grid-cols-4">
         <Tile label="Solved" value={`${solvedCount} / ${PROBLEMS.length}`} />
         {["Easy", "Medium", "Hard"].map((d) => (
-          <Tile key={d} label={d} value={`${PROBLEMS.filter((p) => p.difficulty === d && progress.solved[p.id]).length} / ${PROBLEMS.filter((p) => p.difficulty === d).length}`} />
+          <Tile
+            key={d}
+            label={d}
+            value={`${PROBLEMS.filter((p) => p.difficulty === d && progress.solved[p.id]).length} / ${PROBLEMS.filter((p) => p.difficulty === d).length}`}
+          />
         ))}
       </div>
       <div className="card space-y-4">
@@ -93,7 +113,10 @@ export default function ProblemBank() {
             <Shuffle className="size-4" /> Random unsolved
           </button>
         </div>
-        <p className="text-xs text-slate-500">Solutions run in JavaScript inside your browser against hidden and sample test cases.</p>
+        <p className="text-xs text-slate-500">
+          Solve in JavaScript or Python. Code runs in a sandbox in your browser; Submit adds hidden edge cases and, for some problems, a large stress input with
+          a time limit.
+        </p>
         <div className="divide-y divide-slate-100">
           {list.map((p) => (
             <button key={p.id} onClick={() => setOpenId(p.id)} className="flex w-full items-center gap-3 px-1 py-3 text-left hover:bg-slate-50">
@@ -122,20 +145,37 @@ function Tile({ label, value }) {
 }
 
 function Solver({ p, savedCode, solved, onBack, onSave }) {
-  const [code, setCode] = useState(savedCode || p.starter);
+  const [lang, setLang] = useState(() => (savedCode[`${p.id}:py`] && !savedCode[p.id] ? "python" : "javascript"));
+  const keyFor = (l) => (l === "python" ? `${p.id}:py` : p.id);
+  const starterFor = (l) => (l === "python" ? p.pyStarter : p.starter);
+  const [code, setCode] = useState(() => savedCode[keyFor(lang)] || starterFor(lang));
   const [hints, setHints] = useState(0);
   const [run, setRun] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const execute = async (all) => {
     setBusy(true);
-    const tests = all ? p.tests : p.tests.slice(0, 2);
-    const r = await runTests({ code, fn: p.fn, tests });
+    const r = await runTests({
+      code,
+      fn: lang === "python" ? p.pyFn : p.fn,
+      tests: testsFor(p, all),
+      language: lang,
+    });
     const passed = all && !r.error && r.results.every((t) => t.pass);
     setRun({ ...r, all, passed });
-    onSave(code, passed);
+    onSave(keyFor(lang), code, passed);
     setBusy(false);
   };
+
+  const switchLang = (l) => {
+    if (l === lang) return;
+    onSave(keyFor(lang), code, false);
+    if (l === "python") preloadPython();
+    setLang(l);
+    setCode(savedCode[keyFor(l)] || starterFor(l));
+    setRun(null);
+  };
+  const submitCount = p.tests.length + p.hidden.length + (p.stress ? 1 : 0);
 
   return (
     <div className="space-y-4">
@@ -177,8 +217,24 @@ function Solver({ p, savedCode, solved, onBack, onSave }) {
         <div className="space-y-4">
           <div className="overflow-hidden rounded-2xl bg-navy-950 shadow">
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-xs text-blue-200">
-              <span>JavaScript</span>
-              <button className="flex items-center gap-1 hover:text-white" onClick={() => setCode(p.starter)}>
+              <div role="radiogroup" aria-label="Language" className="flex gap-1">
+                {[
+                  ["javascript", "JavaScript"],
+                  ["python", "Python"],
+                ].map(([l, label]) => (
+                  <button
+                    key={l}
+                    role="radio"
+                    aria-checked={lang === l}
+                    onClick={() => switchLang(l)}
+                    className={`rounded-md px-2 py-0.5 ${lang === l ? "bg-white/15 font-semibold text-white" : "hover:text-white"}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <span className="hidden text-blue-300/70 sm:inline">Time limit {TIME_LIMIT_MS[lang] / 1000}s</span>
+              <button className="flex items-center gap-1 hover:text-white" onClick={() => setCode(starterFor(lang))}>
                 <RotateCcw className="size-3" /> Reset
               </button>
             </div>
@@ -199,11 +255,16 @@ function Solver({ p, savedCode, solved, onBack, onSave }) {
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <LoadingButton loading={busy} loadingText="Running..." className="btn-ghost" onClick={() => execute(false)}>
+            <LoadingButton
+              loading={busy}
+              loadingText={lang === "python" ? "Starting Python..." : "Running..."}
+              className="btn-ghost"
+              onClick={() => execute(false)}
+            >
               <Play className="size-4" /> Run examples
             </LoadingButton>
             <LoadingButton loading={busy} loadingText="Running..." className="btn-accent" onClick={() => execute(true)}>
-              <CheckCircle2 className="size-4" /> Submit ({p.tests.length} tests)
+              <CheckCircle2 className="size-4" /> Submit ({submitCount} tests)
             </LoadingButton>
           </div>
           {run && <RunResult r={run} />}
@@ -230,14 +291,25 @@ function RunResult({ r }) {
       {r.results.map((t, i) => (
         <div key={i} className="flex items-start gap-2 font-mono text-xs">
           {t.pass ? <CheckCircle2 className="size-4 shrink-0 text-emerald-500" /> : <XCircle className="size-4 shrink-0 text-red-500" />}
-          <div>
-            <div>Input: {t.input}</div>
-            {!t.pass && (
-              <div className="text-slate-600">
-                Expected {t.expected}, got <span className="text-red-600">{t.output}</span>
+          {t.hidden ? (
+            <div>
+              <div>
+                {/^Stress/.test(t.input) ? t.input : "Hidden test"}
+                {typeof t.ms === "number" && <span className="text-slate-400"> · {t.ms} ms</span>}
               </div>
-            )}
-          </div>
+              {/* Hidden inputs stay hidden; only say what kind of failure it was */}
+              {!t.pass && <div className="text-red-600">{/^(Memory|\w*Error)/.test(t.output) ? t.output : "Wrong answer"}</div>}
+            </div>
+          ) : (
+            <div>
+              <div>Input: {t.input}</div>
+              {!t.pass && (
+                <div className="text-slate-600">
+                  Expected {t.expected}, got <span className="text-red-600">{t.output}</span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       ))}
       {r.logs?.length > 0 && <pre className="rounded-lg bg-slate-50 p-2 text-xs text-slate-600">{r.logs.join("\n")}</pre>}

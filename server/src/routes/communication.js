@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
-import { generateJSON } from "../services/gemini.js";
+import { generateJSON } from "../services/llm/index.js";
 import * as C from "../services/communication.js";
 
 const router = Router();

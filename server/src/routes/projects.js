@@ -2,7 +2,7 @@ import { Router } from "express";
 import mongoose from "mongoose";
 import { requireAuth } from "../middleware/auth.js";
 import Project from "../models/Project.js";
-import { generateJSON } from "../services/gemini.js";
+import { generateJSON } from "../services/llm/index.js";
 import { DOMAINS, STACKS, recommendPrompt } from "../services/projects.js";
 import { CATALOG } from "../services/projectCatalog.js";
 import { emptyResume } from "../services/ats.js";

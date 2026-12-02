@@ -10,7 +10,8 @@
     "seed": "node --env-file-if-exists=.env src/seed.js",
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
     "create-user": "node --env-file-if-exists=.env src/create-user.js",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "eval:interview": "node --env-file-if-exists=.env evals/interview-consistency.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

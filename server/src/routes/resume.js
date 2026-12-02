@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
-import { generateJSON } from "../services/gemini.js";
+import { generateJSON } from "../services/llm/index.js";
 import * as P from "../services/prompts.js";
 import { ROLE_KEYWORDS, emptyResume, scoreResume } from "../services/ats.js";
 import { COMPANY_NAMES, companyReadiness } from "../services/companies.js";

@@ -3,13 +3,16 @@
 // Stop the API server first when using the embedded database.
 //
 //   npm run seed
+import { pathToFileURL } from "node:url";
 import bcrypt from "bcryptjs";
 import { connectDB, disconnectDB } from "./db.js";
 import User from "./models/User.js";
+import Job from "./models/Job.js";
+import Pipeline from "./models/Pipeline.js";
 import { ROLE_KEYWORDS, scoreResume } from "./services/ats.js";
 
-const DOMAIN = "demo.pathfinder.local";
-const PASSWORD = "demo1234";
+export const DOMAIN = "demo.pathfinder.local";
+export const PASSWORD = "demo1234";
 
 const STUDENTS = [
   ["Priya Patel", "AI / Machine Learning Engineer", "IIT Hyderabad", ["Python", "PyTorch", "FastAPI", "RAG", "LLM", "Machine Learning", "Docker", "NLP", "Deep Learning"], "RAG-Based Knowledge Assistant", [92, 95, 88, 90]],
@@ -77,18 +80,22 @@ const daysAgo = (n) => {
   return d.toISOString().slice(0, 10);
 };
 
-async function main() {
-  await connectDB();
-
-  const removed = await User.deleteMany({ email: { $regex: `@${DOMAIN.replace(/\./g, "\\.")}$` } });
-  console.log(`Removed ${removed.deletedCount} old demo accounts`);
+/** Replaces the demo accounts (and their jobs/pipeline) in the connected database. */
+export async function seedDemo({ log = console.log } = {}) {
+  const demoEmail = { $regex: `@${DOMAIN.replace(/\./g, "\\.")}$` };
+  const old = (await User.find({ email: demoEmail }, "_id")).map((u) => u._id);
+  await Pipeline.deleteMany({ $or: [{ recruiter: { $in: old } }, { candidate: { $in: old } }] });
+  await Job.deleteMany({ recruiter: { $in: old } });
+  const removed = await User.deleteMany({ email: demoEmail });
+  log(`Removed ${removed.deletedCount} old demo accounts`);
 
   const passwordHash = await bcrypt.hash(PASSWORD, 10);
+  const students = {};
   for (const [name, role, school, skills, project, [readiness, coding, interview, mcq]] of STUDENTS) {
     const email = `${name.split(" ")[0].toLowerCase()}@${DOMAIN}`;
     const resume = buildResume(name, email, role, school, skills, project, readiness < 70);
     const ats = scoreResume(resume, ROLE_KEYWORDS[role]);
-    await User.create({
+    students[email] = await User.create({
       name,
       email,
       passwordHash,
@@ -109,22 +116,54 @@ async function main() {
       ],
       activeDays: [daysAgo(2), daysAgo(1), daysAgo(0)],
     });
-    console.log(`  student  ${email}  (ATS ${ats.score})`);
+    log(`  student  ${email}  (ATS ${ats.score})`);
   }
 
   const recruiterEmail = `recruiter@${DOMAIN}`;
-  await User.create({ name: "Demo Recruiter", email: recruiterEmail, passwordHash, role: "recruiter", company: "Demo Tech Pvt Ltd", onboarded: true });
-  console.log(`  recruiter ${recruiterEmail}`);
+  const recruiter = await User.create({ name: "Demo Recruiter", email: recruiterEmail, passwordHash, role: "recruiter", company: "Demo Tech Pvt Ltd", onboarded: true });
+  log(`  recruiter ${recruiterEmail}`);
+
+  // A job and a hiring funnel in progress, so the recruiter portal isn't empty
+  await Job.create({ recruiter: recruiter._id, title: "Graduate Full Stack Engineer", role: "Full Stack Developer", skills: ["React", "Node.js", "MongoDB"], location: "Bengaluru" });
+  const inDays = (n, hour) => {
+    const d = new Date(Date.now() + n * 86400000);
+    d.setHours(hour, 0, 0, 0);
+    return d;
+  };
+  const funnel = [
+    ["priya", "hired", ["shortlisted", "interview", "hired"], {}],
+    ["aarav", "interview", ["shortlisted", "interview"], { interviewAt: inDays(2, 11), interviewMode: "Online" }],
+    ["ananya", "interview", ["shortlisted", "interview"], { interviewAt: inDays(4, 15), interviewMode: "Onsite" }],
+    ["karthik", "shortlisted", ["shortlisted"], { notes: "Strong backend fundamentals; ask about caching." }],
+    ["divya", "shortlisted", ["shortlisted"], {}],
+    ["meera", "rejected", ["rejected"], {}],
+  ];
+  for (const [first, status, steps, extra] of funnel) {
+    await Pipeline.create({
+      recruiter: recruiter._id,
+      candidate: students[`${first}@${DOMAIN}`]._id,
+      status,
+      history: ["new", ...steps].map((s) => ({ status: s })),
+      ...extra,
+    });
+  }
+  log(`  pipeline  ${funnel.length} candidates, 1 job`);
+
   const adminEmail = `admin@${DOMAIN}`;
   await User.create({ name: "Demo Admin", email: adminEmail, passwordHash, role: "admin", onboarded: true });
-  console.log(`  admin     ${adminEmail}`);
-  console.log(`\nAll demo accounts use the password: ${PASSWORD}`);
-
-  await disconnectDB();
+  log(`  admin     ${adminEmail}`);
+  log(`\nAll demo accounts use the password: ${PASSWORD}`);
 }
 
-main().catch(async (err) => {
-  console.error(err);
-  await disconnectDB();
-  process.exit(1);
-});
+// `npm run seed`
+if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
+  try {
+    await connectDB();
+    await seedDemo();
+  } catch (err) {
+    console.error(err);
+    process.exitCode = 1;
+  } finally {
+    await disconnectDB();
+  }
+}

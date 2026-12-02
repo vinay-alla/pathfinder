@@ -4,6 +4,8 @@ import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 
 delete process.env.GEMINI_API_KEY; // always exercise the built-in sample AI
+delete process.env.ANTHROPIC_API_KEY;
+process.env.LLM_PROVIDER = "none";
 delete process.env.MONGODB_URI;
 process.env.JWT_SECRET = "test-secret-that-is-long-enough-for-production-checks";
 process.env.RECRUITER_SIGNUP_CODE = "test-code";

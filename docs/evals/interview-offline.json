@@ -1,0 +1,308 @@
+{
+  "date": "2026-12-02T08:42:34.783Z",
+  "summary": {
+    "provider": "offline samples",
+    "live": false,
+    "runs": 3,
+    "answers": 20,
+    "meanSpread": 0,
+    "maxSpread": 0,
+    "identicalAcrossRuns": 20,
+    "meanSd": 0,
+    "orderingAccuracy": 1,
+    "tierMeans": {
+      "strong": 9,
+      "decent": 3.2,
+      "weak": 2,
+      "offTopic": 2
+    },
+    "llm": {
+      "calls": 0,
+      "ok": 0,
+      "retries": 0,
+      "invalid": 0,
+      "errors": 0,
+      "fallbacks": 0
+    }
+  },
+  "rows": [
+    {
+      "q": 1,
+      "tier": "strong",
+      "scores": [
+        8,
+        8,
+        8
+      ],
+      "mean": 8,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 1,
+      "tier": "decent",
+      "scores": [
+        4,
+        4,
+        4
+      ],
+      "mean": 4,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 1,
+      "tier": "weak",
+      "scores": [
+        2,
+        2,
+        2
+      ],
+      "mean": 2,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 1,
+      "tier": "offTopic",
+      "scores": [
+        2,
+        2,
+        2
+      ],
+      "mean": 2,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 2,
+      "tier": "strong",
+      "scores": [
+        10,
+        10,
+        10
+      ],
+      "mean": 10,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 2,
+      "tier": "decent",
+      "scores": [
+        3,
+        3,
+        3
+      ],
+      "mean": 3,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 2,
+      "tier": "weak",
+      "scores": [
+        2,
+        2,
+        2
+      ],
+      "mean": 2,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 2,
+      "tier": "offTopic",
+      "scores": [
+        2,
+        2,
+        2
+      ],
+      "mean": 2,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 3,
+      "tier": "strong",
+      "scores": [
+        10,
+        10,
+        10
+      ],
+      "mean": 10,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 3,
+      "tier": "decent",
+      "scores": [
+        3,
+        3,
+        3
+      ],
+      "mean": 3,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 3,
+      "tier": "weak",
+      "scores": [
+        2,
+        2,
+        2
+      ],
+      "mean": 2,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 3,
+      "tier": "offTopic",
+      "scores": [
+        2,
+        2,
+        2
+      ],
+      "mean": 2,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 4,
+      "tier": "strong",
+      "scores": [
+        8,
+        8,
+        8
+      ],
+      "mean": 8,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 4,
+      "tier": "decent",
+      "scores": [
+        3,
+        3,
+        3
+      ],
+      "mean": 3,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 4,
+      "tier": "weak",
+      "scores": [
+        2,
+        2,
+        2
+      ],
+      "mean": 2,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 4,
+      "tier": "offTopic",
+      "scores": [
+        2,
+        2,
+        2
+      ],
+      "mean": 2,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 5,
+      "tier": "strong",
+      "scores": [
+        9,
+        9,
+        9
+      ],
+      "mean": 9,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 5,
+      "tier": "decent",
+      "scores": [
+        3,
+        3,
+        3
+      ],
+      "mean": 3,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 5,
+      "tier": "weak",
+      "scores": [
+        2,
+        2,
+        2
+      ],
+      "mean": 2,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    },
+    {
+      "q": 5,
+      "tier": "offTopic",
+      "scores": [
+        2,
+        2,
+        2
+      ],
+      "mean": 2,
+      "spread": 0,
+      "sd": 0,
+      "mocks": 3
+    }
+  ],
+  "checks": [
+    [
+      "max spread <= 2",
+      true
+    ],
+    [
+      "mean spread <= 1",
+      true
+    ],
+    [
+      "tier ordering >= 90%",
+      true
+    ],
+    [
+      "no fallbacks to the sample",
+      true
+    ]
+  ]
+}

@@ -12,6 +12,8 @@
     "build": "npm ci --prefix client --include=dev && npm run build --prefix client && npm ci --prefix server --omit=dev",
     "start": "npm start --prefix server",
     "lint": "npm run lint --prefix server && npm run lint --prefix client",
-    "check": "npm run lint && npm test && npm run build --prefix client"
+    "check": "npm run lint && npm test && npm test --prefix client && npm run build --prefix client",
+    "e2e": "npm run build --prefix client && npm run e2e --prefix client",
+    "eval:interview": "npm run eval:interview --prefix server"
   }
 }

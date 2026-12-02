@@ -1,5 +1,5 @@
 import { connectDB, disconnectDB } from "./db.js";
-import { aiEnabled } from "./services/gemini.js";
+import { providerLabel } from "./services/llm/index.js";
 import { createApp } from "./app.js";
 
 const production = process.env.NODE_ENV === "production";
@@ -30,7 +30,7 @@ try {
 
 const server = app.listen(port, () => {
   console.log(`Pathfinder running on http://localhost:${port}`);
-  console.log(aiEnabled() ? "Gemini AI enabled" : "No GEMINI_API_KEY, using sample AI responses");
+  console.log(`AI provider: ${providerLabel()}`);
 });
 
 let closing = false;
