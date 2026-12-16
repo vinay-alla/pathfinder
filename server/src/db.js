@@ -7,6 +7,8 @@ import mongoose from "mongoose";
 const DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.data");
 
 const EMBEDDED_PORT = Number(process.env.EMBEDDED_MONGO_PORT) || 27027;
+// Pinned: newer MongoDB builds don't start on Windows 10, and server/.data was created with 7.0
+const binary = { version: "7.0.24" };
 
 let memoryServer;
 let memoryIsEphemeral = false;
@@ -43,7 +45,7 @@ export async function connectDB({ ephemeral = false } = {}) {
   if (ephemeral) {
     // Tests: a throwaway in-memory database on a random port
     const { MongoMemoryServer } = await import("mongodb-memory-server");
-    memoryServer = await MongoMemoryServer.create();
+    memoryServer = await MongoMemoryServer.create({ binary });
     memoryIsEphemeral = true;
     uri = memoryServer.getUri("pathfinder-test");
   } else if (!uri) {
@@ -53,6 +55,7 @@ export async function connectDB({ ephemeral = false } = {}) {
     const dbPath = DATA_DIR;
     fs.mkdirSync(dbPath, { recursive: true });
     memoryServer = await MongoMemoryServer.create({
+      binary,
       // syncdelay 5: checkpoint every 5s (default 60s) so a hard kill loses at most a few seconds
       instance: { dbPath, storageEngine: "wiredTiger", port: EMBEDDED_PORT, args: ["--syncdelay", "5"] },
     });

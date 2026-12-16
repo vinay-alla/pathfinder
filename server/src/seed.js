@@ -86,7 +86,7 @@ const daysAgo = (n) => {
 };
 
 /** Replaces the demo accounts (and everything tied to them) in the connected database. */
-export async function seedDemo({ log = console.log } = {}) {
+export async function seedDemo({ log = console.log, admin = true } = {}) {
   const demo = { email: { $regex: `@${DOMAIN.replace(/\./g, "\\.")}$` } };
   const oldIds = (await User.find(demo).select("_id")).map((u) => u._id);
   const anyOf = (...fields) => ({ $or: fields.map((f) => ({ [f]: { $in: oldIds } })) });
@@ -203,9 +203,11 @@ export async function seedDemo({ log = console.log } = {}) {
   ]);
   log(`  mentor    ${mentorEmail}  (2 mentees, 1 pending invitation)`);
 
-  const adminEmail = `admin@${DOMAIN}`;
-  await User.create({ name: "Demo Admin", email: adminEmail, passwordHash, role: "admin", onboarded: true });
-  log(`  admin     ${adminEmail}`);
+  if (admin) {
+    const adminEmail = `admin@${DOMAIN}`;
+    await User.create({ name: "Demo Admin", email: adminEmail, passwordHash, role: "admin", onboarded: true });
+    log(`  admin     ${adminEmail}`);
+  } else log("  admin     skipped: the demo password is public. Use `npm run create-user` for a real admin.");
   log(`\nAll demo accounts use the password: ${PASSWORD}`);
 }
 
@@ -213,7 +215,8 @@ export async function seedDemo({ log = console.log } = {}) {
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
   try {
     await connectDB();
-    await seedDemo();
+    // Never put an admin with a published password into a real (non-embedded) database
+    await seedDemo({ admin: !process.env.MONGODB_URI });
   } catch (err) {
     console.error(err);
     process.exitCode = 1;

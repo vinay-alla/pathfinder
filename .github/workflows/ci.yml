@@ -33,7 +33,7 @@ jobs:
       - run: npm test
 
   client:
-    name: Client · lint + build
+    name: Client · lint + unit tests + build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -51,8 +51,9 @@ jobs:
       - run: npm run build
 
   e2e:
-    name: End-to-end � Playwright
-    runs-on: ubuntu-latest
+    name: End-to-end · Playwright
+    # Pinned: Playwright must support the OS, and ubuntu-latest moves ahead of it
+    runs-on: ubuntu-24.04
     needs: [server, client]
     steps:
       - uses: actions/checkout@v4

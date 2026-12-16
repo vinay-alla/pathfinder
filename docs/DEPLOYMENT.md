@@ -59,6 +59,10 @@ docker run -p 5000:5000 -e NODE_ENV=production -e MONGODB_URI="mongodb+srv://...
 
 "Email me a sign-in link" works without any keys: in development the link is shown on screen; in production it is emailed (needs `SMTP_URL` and `APP_URL`).
 
+## Demo data (optional)
+
+To fill a public demo with sample students, a recruiter, a hiring pipeline, a college and a mentor, set `MONGODB_URI` in `server/.env` to your Atlas string and run `npm run seed --prefix server`. The demo password is public, so the seed skips the demo admin on any non-embedded database. Don't seed a database that holds real users: recruiters and students would see the fake profiles, and a real student who linked to the demo college would share their progress with anyone who knows the public password.
+
 ## First admin / recruiter accounts
 
 Admins can't sign up from the website. Create them (or recruiters) from your machine, pointing at the production database:
