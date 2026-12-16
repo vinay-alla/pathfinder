@@ -4,6 +4,8 @@ import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 
 delete process.env.GEMINI_API_KEY; // always exercise the built-in sample AI
+delete process.env.ANTHROPIC_API_KEY;
+process.env.LLM_PROVIDER = "none";
 delete process.env.MONGODB_URI;
 process.env.JWT_SECRET = "test-secret-that-is-long-enough-for-production-checks";
 process.env.RECRUITER_SIGNUP_CODE = "test-code";
@@ -521,5 +523,107 @@ describe("mentor portal", () => {
     assert.equal((await get(`/mentor/mentees/${studentId}`, { token: M })).status, 404);
     assert.equal((await post(`/mentor/mentees/${studentId}/goals`, { title: "Late goal" }, M)).status, 404);
     assert.equal((await get("/network", { token: S })).body.feedback.length, 2);
+  });
+});
+
+describe("sign-in providers", () => {
+  test("only email links are on without provider keys", async () => {
+    const r = await get("/auth/providers");
+    assert.deepEqual(r.body, { google: null, apple: null, github: false, email: true });
+    assert.equal((await post("/auth/google", { credential: "x" })).status, 503);
+    assert.equal((await post("/auth/apple", { idToken: "x" })).status, 503);
+  });
+  test("email link creates a passwordless student once, then is spent", async () => {
+    assert.equal((await post("/auth/email-link", { email: "bad" })).status, 400);
+    assert.equal((await post("/auth/email-link", { email: "link@test.dev" })).body.needsName, true, "new accounts need a name");
+    const sent = await post("/auth/email-link", { email: "Link@Test.dev", name: "Link User", profile: { targetRole: "Data Analyst", onboarded: true } });
+    assert.equal(sent.status, 200);
+    const token = new URL(sent.body.devLoginUrl).searchParams.get("token");
+    const ok = await post("/auth/email-link/verify", { token });
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.isNew, true);
+    assert.equal(ok.body.user.email, "link@test.dev");
+    assert.equal(ok.body.user.targetRole, "Data Analyst");
+    assert.equal(ok.body.user.hasPassword, false);
+    assert.equal(ok.body.user.passwordHash, undefined);
+    assert.equal((await post("/auth/email-link/verify", { token })).status, 400, "links are single-use");
+
+    // Password sign-in explains how to get in; Settings can add a first password without a current one
+    const pw = await post("/auth/login", { email: "link@test.dev", password: "Whatever1" });
+    assert.equal(pw.status, 400);
+    assert.match(pw.body.error, /email link/);
+    assert.equal((await post("/account/password", { newPassword: "N3wPassword" }, ok.body.token)).status, 200);
+    assert.equal((await post("/auth/login", { email: "link@test.dev", password: "N3wPassword" })).status, 200);
+  });
+  test("existing users get a link without re-entering a name", async () => {
+    const r = await post("/auth/email-link", { email: student.email });
+    assert.equal(r.status, 200);
+    const v = await post("/auth/email-link/verify", { token: new URL(r.body.devLoginUrl).searchParams.get("token") });
+    assert.equal(v.body.isNew, false);
+    assert.equal(v.body.user.email, student.email);
+  });
+});
+
+describe("DSA sheet", () => {
+  test("lists problems and tracks status, bookmarks and notes", async () => {
+    const r = await get("/dsa", { token: S });
+    assert.equal(r.status, 200);
+    assert.ok(r.body.problems.length >= 120);
+    assert.ok(r.body.problems.every((p) => p.url.startsWith("https://leetcode.com/problems/")));
+    assert.equal((await patch("/dsa/two-sum", { status: "solved", notes: "hash map" }, S)).body.progress.status, "solved");
+    assert.equal((await patch("/dsa/two-sum", { bookmarked: true }, S)).body.progress.notes, "hash map");
+    assert.equal((await patch("/dsa/two-sum", { status: "done" }, S)).status, 400);
+    assert.equal((await patch("/dsa/not-a-problem", { status: "solved" }, S)).status, 404);
+    assert.equal((await get("/dsa", { token: S })).body.progress["two-sum"].bookmarked, true);
+  });
+});
+
+describe("company readiness & ATS marks", () => {
+  test("readiness is out of 100 with parts, gates and fixes", async () => {
+    const list = await get("/resume/companies", { token: S });
+    assert.ok(list.body.companies.includes("Google"));
+    const r = await post("/resume/readiness", { company: "Google" }, S);
+    assert.equal(r.status, 200);
+    assert.ok(r.body.score >= 0 && r.body.score <= 100);
+    assert.equal(r.body.parts.reduce((s, p) => s + p.weight, 0), 100);
+    assert.equal(r.body.score, r.body.parts.reduce((s, p) => s + p.points, 0));
+    assert.ok(["Ready to apply", "Almost there", "Not ready yet"].includes(r.body.verdict));
+    assert.equal(r.body.dsaSolved, 1, "counts the solved DSA problem");
+    const other = await post("/resume/readiness", { company: "Some Startup" }, S);
+    assert.equal(other.body.company.name, "Some Startup");
+  });
+  test("ATS scan returns a grade and points that add up", async () => {
+    const r = await post("/resume/score", { role: "Frontend Developer" }, S);
+    assert.equal(r.status, 200);
+    assert.ok(r.body.grade.letter);
+    assert.equal(r.body.score, r.body.breakdown.reduce((s, b) => s + b.points, 0));
+  });
+});
+
+describe("project catalog & GitHub", () => {
+  test("catalog projects can be started", async () => {
+    const c = await get("/projects/catalog", { token: S });
+    assert.ok(c.body.projects.length >= 20);
+    const r = await post("/projects", { project: c.body.projects[0] }, S);
+    assert.equal(r.status, 201);
+    assert.ok(r.body.project.milestones.length >= 3);
+  });
+  test("GitHub username is validated", async () => {
+    assert.equal((await put("/projects/github", { username: "bad name!" }, S)).status, 400);
+    assert.equal((await get("/projects/github/repos?user=-bad-", { token: S })).status, 400);
+    assert.equal((await put("/projects/github", { username: "octocat" }, S)).body.user.githubUsername, "octocat");
+  });
+});
+
+describe("embedded database", () => {
+  test("refuses a port that something else is already using", async () => {
+    const { createServer } = await import("node:net");
+    const { assertPortFree } = await import("../src/db.js");
+    const other = createServer().listen(0, "127.0.0.1");
+    await new Promise((r) => other.once("listening", r));
+    const { port } = other.address();
+    await assert.rejects(assertPortFree(port, 0), /already in use/);
+    await new Promise((r) => other.close(r));
+    await assertPortFree(port, 0);
   });
 });

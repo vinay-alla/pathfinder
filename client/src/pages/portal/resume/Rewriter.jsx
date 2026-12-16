@@ -30,7 +30,7 @@ export default function Rewriter({ resume, role, onReplace }) {
       <div className="card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-bold text-aubergine-900">Your resume bullets</h2>
+            <h2 className="font-bold text-ink-900">Your resume bullets</h2>
             <p className="text-xs text-slate-500">Measurable bullet transformations based on your actual resume.</p>
           </div>
           <span className={`chip ${weak.length ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}`}>
@@ -71,13 +71,13 @@ function BulletRow({ b, role, onReplace }) {
   };
 
   return (
-    <div className={`rounded-xl border p-4 ${issues.length ? "border-amber-200" : "border-aubergine-950/10"}`}>
+    <div className={`rounded-xl border p-4 ${issues.length ? "border-amber-200" : "border-ink-950/10"}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="text-[10px] font-semibold text-slate-500 uppercase">
             {b.section === "experience" ? "Experience" : "Project"} · {b.context}
           </div>
-          <p className="mt-1 text-sm text-aubergine-900">{b.text}</p>
+          <p className="mt-1 text-sm text-ink-900">{b.text}</p>
           <div className="mt-2 flex flex-wrap gap-1">
             {issues.length ? (
               issues.map((i) => (
@@ -93,7 +93,7 @@ function BulletRow({ b, role, onReplace }) {
           </div>
         </div>
         <LoadingButton loading={loading} loadingText="Rewriting..." className="btn-ghost text-xs" onClick={run}>
-          <Wand2 className="size-4 text-aubergine-600" /> AI rewrite
+          <Wand2 className="size-4 text-ink-600" /> AI rewrite
         </LoadingButton>
       </div>
       <ErrorNote error={error} />
@@ -102,7 +102,7 @@ function BulletRow({ b, role, onReplace }) {
           <MockNote show={result.mock} />
           {result.why && <p className="text-xs text-slate-500">{result.why}</p>}
           {result.rewrites.map((r, i) => (
-            <div key={i} className="flex items-start justify-between gap-3 rounded-lg bg-aubergine-50/60 p-3 text-sm">
+            <div key={i} className="flex items-start justify-between gap-3 rounded-lg bg-ink-50/60 p-3 text-sm">
               <span>{r}</span>
               <button
                 className="btn-primary shrink-0 px-3 py-1.5 text-xs"
@@ -142,12 +142,12 @@ function FreeForm({ role }) {
   };
 
   return (
-    <div className="rounded-2xl bg-gradient-to-br from-aubergine-950 to-aubergine-700 p-6 text-white shadow">
+    <div className="rounded-2xl bg-gradient-to-br from-ink-950 to-ink-700 p-6 text-white shadow">
       <div className="flex items-center gap-2">
-        <Sparkles className="size-5 text-marigold-300" />
+        <Sparkles className="size-5 text-aqua-300" />
         <h2 className="text-lg font-bold">AI Rewriter & Impact Suggester</h2>
       </div>
-      <p className="mt-1 text-sm text-aubergine-100">Paste any bullet to turn it into an ATS-ready achievement statement.</p>
+      <p className="mt-1 text-sm text-ink-100">Paste any bullet to turn it into an ATS-ready achievement statement.</p>
       <div className="mt-4 flex flex-col gap-3 sm:flex-row">
         <input
           className="input flex-1 text-slate-800"
@@ -156,7 +156,7 @@ function FreeForm({ role }) {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && text.trim() && run()}
         />
-        <LoadingButton loading={loading} loadingText="Rewriting..." className="btn bg-marigold-400 text-aubergine-950 hover:bg-marigold-300" onClick={run} disabled={!text.trim()}>
+        <LoadingButton loading={loading} loadingText="Rewriting..." className="btn bg-aqua-400 text-ink-950 hover:bg-aqua-300" onClick={run} disabled={!text.trim()}>
           <Wand2 className="size-4" /> Rewrite
         </LoadingButton>
       </div>

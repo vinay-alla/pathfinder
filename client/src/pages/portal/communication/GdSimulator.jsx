@@ -8,9 +8,9 @@ import Spinner from "../../../components/Spinner.jsx";
 import { FeedbackBox } from "./SpeechPractice.jsx";
 
 const COLORS = {
-  blue: "bg-aubergine-800",
-  violet: "bg-aubergine-500",
-  orange: "bg-marigold-600",
+  blue: "bg-ink-800",
+  violet: "bg-ink-500",
+  orange: "bg-aqua-600",
   emerald: "bg-slate-500",
 };
 const MIN_TURNS = 3;
@@ -95,7 +95,7 @@ export default function GdSimulator({ onSaved }) {
           <div className="flex items-center gap-2">
             <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold text-white ${COLORS[p.color]}`}>{p.name[0]}</span>
             <div className="min-w-0">
-              <div className="truncate text-sm font-semibold text-aubergine-900">{p.name}</div>
+              <div className="truncate text-sm font-semibold text-ink-900">{p.name}</div>
               <div className="truncate text-[11px] text-slate-500">{p.title}</div>
             </div>
           </div>
@@ -110,8 +110,8 @@ export default function GdSimulator({ onSaved }) {
       <div className="space-y-6">
         <div className="card space-y-4">
           <div className="flex items-center gap-2">
-            <Users className="size-5 text-aubergine-600" />
-            <h2 className="font-bold text-aubergine-900">Group discussion simulator</h2>
+            <Users className="size-5 text-ink-600" />
+            <h2 className="font-bold text-ink-900">Group discussion simulator</h2>
           </div>
           <p className="text-sm text-slate-500">
             Debate with 4 AI participants who hold different opinions. Speak at least {MIN_TURNS} times, respond to others by name, then end the GD for a
@@ -124,7 +124,7 @@ export default function GdSimulator({ onSaved }) {
           </label>
           <div className="flex flex-wrap gap-2">
             {meta.topics.map((t) => (
-              <button key={t} onClick={() => setTopicInput(t)} className={`rounded-full border px-3 py-1.5 text-xs ${topicInput === t ? "border-marigold-500 bg-aubergine-50 text-aubergine-700" : "border-aubergine-950/10 hover:bg-aubergine-50/60"}`}>
+              <button key={t} onClick={() => setTopicInput(t)} className={`rounded-full border px-3 py-1.5 text-xs ${topicInput === t ? "border-aqua-500 bg-ink-50 text-ink-700" : "border-ink-950/10 hover:bg-ink-50/60"}`}>
                 {t}
               </button>
             ))}
@@ -144,7 +144,7 @@ export default function GdSimulator({ onSaved }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <span className="label">GD topic</span>
-            <h2 className="text-lg font-bold text-aubergine-900">{gd.topic}</h2>
+            <h2 className="text-lg font-bold text-ink-900">{gd.topic}</h2>
           </div>
           <span className="chip bg-emerald-50 text-emerald-700">
             <span className="mr-1.5 size-2 rounded-full bg-emerald-500" /> All personas active
@@ -157,16 +157,16 @@ export default function GdSimulator({ onSaved }) {
         <div className="max-h-[28rem] space-y-3 overflow-y-auto pr-1">
           {gd.messages.map((m, i) =>
             m.role === "user" ? (
-              <div key={i} className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-aubergine-600 px-4 py-3 text-sm text-white">
+              <div key={i} className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-ink-600 px-4 py-3 text-sm text-white">
                 <div className="mb-0.5 text-[10px] font-bold uppercase opacity-80">You</div>
                 {m.text}
               </div>
             ) : (
               <div key={i} className="flex max-w-[85%] gap-3">
                 <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold text-white ${COLORS[persona(m.persona)?.color] || "bg-slate-400"}`}>{m.name[0]}</span>
-                <div className="rounded-2xl rounded-tl-sm border border-aubergine-950/10 bg-white/50 px-4 py-3 text-sm">
+                <div className="rounded-2xl rounded-tl-sm border border-ink-950/10 bg-white/50 px-4 py-3 text-sm">
                   <div className="mb-0.5 flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-aubergine-900">{m.name}</span>
+                    <span className="font-semibold text-ink-900">{m.name}</span>
                     <span className="chip bg-white text-[10px] text-slate-500">{persona(m.persona)?.title}</span>
                   </div>
                   {m.text}
@@ -202,7 +202,7 @@ export default function GdSimulator({ onSaved }) {
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && !busy && send()}
               />
-              <button className="btn bg-aubergine-600 text-white hover:bg-aubergine-700" onClick={send} disabled={busy || !draft.trim()}>
+              <button className="btn bg-ink-600 text-white hover:bg-ink-700" onClick={send} disabled={busy || !draft.trim()}>
                 <Send className="size-4" /> Send
               </button>
             </div>
@@ -229,7 +229,7 @@ export default function GdSimulator({ onSaved }) {
         <div className="card space-y-5">
           <MockNote show={result.mock} />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-lg font-bold text-aubergine-900">GD performance</h3>
+            <h3 className="text-lg font-bold text-ink-900">GD performance</h3>
             <span className="chip bg-emerald-50 py-1 text-sm text-emerald-700">Overall: {result.overall} / 100</span>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -243,15 +243,15 @@ export default function GdSimulator({ onSaved }) {
               <div key={l}>
                 <div className="mb-1 flex justify-between text-sm">
                   <span className="text-slate-600">{l}</span>
-                  <span className="font-semibold text-aubergine-900">{v}</span>
+                  <span className="font-semibold text-ink-900">{v}</span>
                 </div>
                 <ProgressBar value={v} />
               </div>
             ))}
           </div>
           {result.bestPoint && (
-            <div className="rounded-xl border border-aubergine-100 bg-aubergine-50/60 p-4 text-sm">
-              <div className="mb-1 text-xs font-bold text-aubergine-700 uppercase">Your strongest point</div>"{result.bestPoint}"
+            <div className="rounded-xl border border-ink-100 bg-ink-50/60 p-4 text-sm">
+              <div className="mb-1 text-xs font-bold text-ink-700 uppercase">Your strongest point</div>"{result.bestPoint}"
             </div>
           )}
           <div className="grid gap-4 md:grid-cols-2">

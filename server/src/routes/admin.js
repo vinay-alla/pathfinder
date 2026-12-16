@@ -7,7 +7,7 @@ import Pipeline from "../models/Pipeline.js";
 import Job from "../models/Job.js";
 import Mentorship from "../models/Mentorship.js";
 import { deleteUserData } from "../services/accounts.js";
-import { aiEnabled } from "../services/gemini.js";
+import { aiEnabled, llmStats, providerLabel } from "../services/llm/index.js";
 import { mailEnabled } from "../services/mailer.js";
 
 const router = Router();
@@ -48,7 +48,7 @@ router.get("/stats", async (_req, res) => {
     projects: { total: projects, completed },
     pipeline: Object.fromEntries(pipes.map((p) => [p._id, p.n])),
     jobs,
-    services: { ai: aiEnabled(), email: mailEnabled(), database: mongoose.connection.readyState === 1 },
+    services: { ai: aiEnabled(), aiProvider: providerLabel(), aiStats: llmStats(), email: mailEnabled(), database: mongoose.connection.readyState === 1 },
   });
 });
 

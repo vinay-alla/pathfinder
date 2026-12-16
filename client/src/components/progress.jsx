@@ -11,7 +11,7 @@ export function StatTile({ label, value, icon: Icon, tone = "text-slate-500", hi
       <div className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase ${tone}`}>
         {Icon && <Icon className="size-3.5" />} {label}
       </div>
-      <div className="mt-2 text-3xl font-extrabold text-aubergine-900">{value}</div>
+      <div className="mt-2 text-3xl font-extrabold text-ink-900">{value}</div>
       {hint && <div className="mt-1 text-xs text-slate-500">{hint}</div>}
     </div>
   );
@@ -22,7 +22,7 @@ export function BarCard({ title, subtitle, rows, unit, max: fixedMax, suffix = "
   const max = fixedMax || Math.max(1, ...rows.map((r) => r.value));
   return (
     <div className="card">
-      <h3 className="font-bold text-aubergine-900">{title}</h3>
+      <h3 className="font-bold text-ink-900">{title}</h3>
       {subtitle && <p className="mb-4 text-xs text-slate-500">{subtitle}</p>}
       {rows.length === 0 ? (
         <p className="py-6 text-center text-sm text-slate-500">No data yet</p>
@@ -33,11 +33,11 @@ export function BarCard({ title, subtitle, rows, unit, max: fixedMax, suffix = "
               <span className="truncate text-slate-600">{r.label}</span>
               <div className="h-3 w-full rounded-full bg-slate-100">
                 <div
-                  className={`h-full rounded-full transition-all ${r.color || "bg-aubergine-600 group-hover:bg-aubergine-700"}`}
+                  className={`h-full rounded-full transition-all ${r.color || "bg-ink-600 group-hover:bg-ink-700"}`}
                   style={{ width: r.value > 0 ? `max(${(r.value / max) * 100}%, 6px)` : 0 }}
                 />
               </div>
-              <span className="text-right font-semibold text-aubergine-900">
+              <span className="text-right font-semibold text-ink-900">
                 {r.value}
                 {suffix}
               </span>
@@ -56,7 +56,7 @@ export function MetricBars({ metrics }) {
         <div key={k}>
           <div className="mb-1 flex justify-between text-sm">
             <span>{l}</span>
-            <span className="font-semibold text-aubergine-900">{metrics[k]}%</span>
+            <span className="font-semibold text-ink-900">{metrics[k]}%</span>
           </div>
           <ProgressBar value={metrics[k]} />
         </div>
@@ -93,7 +93,7 @@ export function RoadmapStages({ stages }) {
               {s.done}/{s.total} topics
             </span>
           </div>
-          <ProgressBar value={s.progress} color={s.progress === 100 ? "bg-emerald-500" : "bg-marigold-500"} />
+          <ProgressBar value={s.progress} color={s.progress === 100 ? "bg-emerald-500" : "bg-aqua-500"} />
         </li>
       ))}
     </ol>
@@ -111,7 +111,7 @@ export function ActivityList({ items }) {
             {a.title}
           </span>
           <span className="flex shrink-0 items-center gap-3">
-            {a.score !== undefined && a.score !== null && <span className="font-semibold text-aubergine-900">{a.score}</span>}
+            {a.score !== undefined && a.score !== null && <span className="font-semibold text-ink-900">{a.score}</span>}
             {a.at && <span className="text-xs text-slate-500">{fmtDay(a.at)}</span>}
           </span>
         </li>

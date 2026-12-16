@@ -75,19 +75,19 @@ export default function CollegeStudents() {
                 <th className="px-3 py-3 font-semibold">Signals</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-aubergine-950/10">
+            <tbody className="divide-y divide-ink-950/10">
               {students.map((s) => (
                 <tr key={s.id} className="hover:bg-white/50">
                   <td className="px-5 py-3">
                     <Link to={`/app/students/${s.id}`} className="flex items-center gap-3">
                       <Avatar name={s.name} size="size-9 text-sm" />
                       <span className="min-w-0">
-                        <span className="block truncate font-semibold text-aubergine-950 hover:underline">{s.name}</span>
+                        <span className="block truncate font-semibold text-ink-950 hover:underline">{s.name}</span>
                         <span className="block truncate text-xs text-slate-500">{s.targetRole}</span>
                       </span>
                     </Link>
                   </td>
-                  <td className="px-3 py-3 text-lg font-extrabold text-aubergine-900">{s.employability}</td>
+                  <td className="px-3 py-3 text-lg font-extrabold text-ink-900">{s.employability}</td>
                   <td className="px-3 py-3">{s.metrics.resumeScore}</td>
                   <td className="px-3 py-3">{s.metrics.communicationScore}</td>
                   <td className="px-3 py-3">{s.metrics.roadmapProgress}%</td>

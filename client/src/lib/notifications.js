@@ -3,11 +3,11 @@ import { api, post } from "./api.js";
 
 export const STATUS_STYLE = {
   shortlisted: { label: "Shortlisted", chip: "bg-emerald-50 text-emerald-700", emoji: "✨" },
-  interview: { label: "Interview", chip: "bg-marigold-50 text-marigold-800", emoji: "📅" },
-  hired: { label: "Selected", chip: "bg-aubergine-50 text-aubergine-700", emoji: "🎉" },
+  interview: { label: "Interview", chip: "bg-aqua-50 text-aqua-800", emoji: "📅" },
+  hired: { label: "Selected", chip: "bg-ink-50 text-ink-700", emoji: "🎉" },
   rejected: { label: "Closed", chip: "bg-slate-100 text-slate-600", emoji: "🤝" },
-  feedback: { label: "Feedback", chip: "bg-aubergine-50 text-aubergine-700", emoji: "💬" },
-  goal: { label: "Goal", chip: "bg-marigold-50 text-marigold-800", emoji: "🎯" },
+  feedback: { label: "Feedback", chip: "bg-ink-50 text-ink-700", emoji: "💬" },
+  goal: { label: "Goal", chip: "bg-aqua-50 text-aqua-800", emoji: "🎯" },
 };
 
 export const fmtWhen = (d) =>

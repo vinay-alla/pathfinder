@@ -4,9 +4,11 @@
 // Stop the API server first when using the embedded database.
 //
 //   npm run seed
+import { pathToFileURL } from "node:url";
 import bcrypt from "bcryptjs";
 import { connectDB, disconnectDB } from "./db.js";
 import User from "./models/User.js";
+import Job from "./models/Job.js";
 import Pipeline from "./models/Pipeline.js";
 import Project from "./models/Project.js";
 import Mentorship from "./models/Mentorship.js";
@@ -14,8 +16,8 @@ import Goal from "./models/Goal.js";
 import Feedback from "./models/Feedback.js";
 import { ROLE_KEYWORDS, scoreResume } from "./services/ats.js";
 
-const DOMAIN = "demo.pathfinder.local";
-const PASSWORD = "demo1234";
+export const DOMAIN = "demo.pathfinder.local";
+export const PASSWORD = "demo1234";
 
 const STUDENTS = [
   ["Priya Patel", "AI / Machine Learning Engineer", "IIT Hyderabad", ["Python", "PyTorch", "FastAPI", "RAG", "LLM", "Machine Learning", "Docker", "NLP", "Deep Learning"], "RAG-Based Knowledge Assistant", [92, 95, 88, 90]],
@@ -83,21 +85,21 @@ const daysAgo = (n) => {
   return d.toISOString().slice(0, 10);
 };
 
-async function main() {
-  await connectDB();
-
+/** Replaces the demo accounts (and everything tied to them) in the connected database. */
+export async function seedDemo({ log = console.log } = {}) {
   const demo = { email: { $regex: `@${DOMAIN.replace(/\./g, "\\.")}$` } };
   const oldIds = (await User.find(demo).select("_id")).map((u) => u._id);
   const anyOf = (...fields) => ({ $or: fields.map((f) => ({ [f]: { $in: oldIds } })) });
   await Promise.all([
     Pipeline.deleteMany(anyOf("recruiter", "candidate")),
+    Job.deleteMany(anyOf("recruiter")),
     Project.deleteMany(anyOf("user")),
     Mentorship.deleteMany(anyOf("mentor", "student")),
     Goal.deleteMany(anyOf("mentor", "student")),
     Feedback.deleteMany(anyOf("mentor", "student")),
   ]);
   const removed = await User.deleteMany(demo);
-  console.log(`Removed ${removed.deletedCount} old demo accounts`);
+  log(`Removed ${removed.deletedCount} old demo accounts`);
 
   const passwordHash = await bcrypt.hash(PASSWORD, 10);
   const students = {}; // first name -> user
@@ -107,7 +109,9 @@ async function main() {
     const resume = buildResume(name, email, role, school, skills, project, readiness < 70);
     const ats = scoreResume(resume, ROLE_KEYWORDS[role]);
     // Arjun has gone quiet for a few weeks, so the college and mentor portals flag him
-    const activeDays = first === "Arjun" ? [daysAgo(21), daysAgo(20), daysAgo(19)] : [daysAgo(2), daysAgo(1), daysAgo(0)];
+    const quietDays = first === "Arjun" ? 19 : 0;
+    const activeDays = [2, 1, 0].map((n) => daysAgo(quietDays + n));
+    const createdAt = new Date(Date.now() - quietDays * 864e5);
     students[first] = await User.create({
       name,
       email,
@@ -122,39 +126,46 @@ async function main() {
       resumeAts: { ...ats, role, keywordSource: "role", suggestions: [], createdAt: new Date() },
       skillGap: { readiness, role, strongSkills: skills.slice(0, 4), missingSkills: [], summary: "Demo profile" },
       activities: [
-        { kind: "coding", title: "Arrays challenge", score: coding, detail: { status: coding >= 80 ? "correct" : "partial" } },
-        { kind: "mcq", title: "Core concepts MCQ", score: mcq },
-        { kind: "interview", title: "Technical mock interview", score: interview },
-        { kind: "resume", title: `ATS check: ${role}`, score: ats.score },
-        { kind: "speech", title: "Tell me about yourself", score: Math.round((interview + mcq) / 2), detail: { wpm: 128 } },
+        { kind: "coding", title: "Arrays challenge", score: coding, detail: { status: coding >= 80 ? "correct" : "partial" }, createdAt },
+        { kind: "mcq", title: "Core concepts MCQ", score: mcq, createdAt },
+        { kind: "interview", title: "Technical mock interview", score: interview, createdAt },
+        { kind: "resume", title: `ATS check: ${role}`, score: ats.score, createdAt },
+        { kind: "speech", title: "Tell me about yourself", score: Math.round((interview + mcq) / 2), detail: { wpm: 128 }, createdAt },
       ],
       activeDays,
     });
-    console.log(`  student  ${email}  (ATS ${ats.score})`);
+    log(`  student  ${email}  (ATS ${ats.score})`);
   }
 
   const recruiterEmail = `recruiter@${DOMAIN}`;
   const recruiter = await User.create({ name: "Demo Recruiter", email: recruiterEmail, passwordHash, role: "recruiter", company: "Demo Tech Pvt Ltd", onboarded: true });
-  console.log(`  recruiter ${recruiterEmail}`);
-  // Some hiring activity, which also feeds the college's placement outcomes
-  const inDays = (n) => new Date(Date.now() + n * 864e5);
-  const pipeline = [
-    ["Priya", "hired"],
-    ["Divya", "interview", inDays(3)],
-    ["Meera", "shortlisted"],
-    ["Aarav", "shortlisted"],
-    ["Vikram", "rejected"],
+  log(`  recruiter ${recruiterEmail}`);
+
+  // A job and a hiring funnel in progress, so the recruiter portal isn't empty
+  await Job.create({ recruiter: recruiter._id, title: "Graduate Full Stack Engineer", role: "Full Stack Developer", skills: ["React", "Node.js", "MongoDB"], location: "Bengaluru" });
+  const inDays = (n, hour) => {
+    const d = new Date(Date.now() + n * 86400000);
+    d.setHours(hour, 0, 0, 0);
+    return d;
+  };
+  const funnel = [
+    ["Priya", "hired", ["shortlisted", "interview", "hired"], {}],
+    ["Aarav", "interview", ["shortlisted", "interview"], { interviewAt: inDays(2, 11), interviewMode: "Online" }],
+    ["Ananya", "interview", ["shortlisted", "interview"], { interviewAt: inDays(4, 15), interviewMode: "Onsite" }],
+    ["Karthik", "shortlisted", ["shortlisted"], { notes: "Strong backend fundamentals; ask about caching." }],
+    ["Divya", "shortlisted", ["shortlisted"], {}],
+    ["Meera", "rejected", ["rejected"], {}],
   ];
-  for (const [first, status, interviewAt] of pipeline) {
+  for (const [first, status, steps, extra] of funnel) {
     await Pipeline.create({
       recruiter: recruiter._id,
       candidate: students[first]._id,
       status,
-      interviewAt,
-      interviewMode: interviewAt ? "Online" : "",
-      history: [{ status: "new" }, { status }],
+      history: ["new", ...steps].map((s) => ({ status: s })),
+      ...extra,
     });
   }
+  log(`  pipeline  ${funnel.length} candidates, 1 job`);
 
   // A verified placement cell; four IIT Hyderabad students confirmed the link
   const collegeEmail = `college@${DOMAIN}`;
@@ -168,7 +179,7 @@ async function main() {
     onboarded: true,
   });
   for (const first of ["Priya", "Meera", "Arjun", "Divya"]) await User.updateOne({ _id: students[first]._id }, { college: college._id, collegeLinkedAt: new Date() });
-  console.log(`  college   ${collegeEmail}  (IIT Hyderabad, 4 students linked)`);
+  log(`  college   ${collegeEmail}  (IIT Hyderabad, 4 students linked)`);
 
   // A mentor with two active mentees (one assigned by an admin) and one pending invitation
   const mentorEmail = `mentor@${DOMAIN}`;
@@ -180,27 +191,33 @@ async function main() {
     { mentor: mentor._id, student: students.Ananya._id, status: "pending", invitedBy: "student" },
   ]);
   await Goal.create([
-    { mentor: mentor._id, student: students.Aarav._id, title: "Add TypeScript tests to the placement tracker", detail: "Aim for 70% coverage on the API layer.", dueAt: inDays(10) },
-    { mentor: mentor._id, student: students.Aarav._id, title: "Two system design mock interviews", dueAt: inDays(21) },
-    { mentor: mentor._id, student: students.Arjun._id, title: "Get back on the roadmap: finish one stage", detail: "30 minutes a day is enough.", dueAt: inDays(-2) },
-    { mentor: mentor._id, student: students.Arjun._id, title: "Rewrite resume bullets with numbers", dueAt: inDays(7), done: true, doneAt: now },
+    { mentor: mentor._id, student: students.Aarav._id, title: "Add TypeScript tests to the placement tracker", detail: "Aim for 70% coverage on the API layer.", dueAt: inDays(10, 18) },
+    { mentor: mentor._id, student: students.Aarav._id, title: "Two system design mock interviews", dueAt: inDays(21, 18) },
+    { mentor: mentor._id, student: students.Arjun._id, title: "Get back on the roadmap: finish one stage", detail: "30 minutes a day is enough.", dueAt: inDays(-2, 18) },
+    { mentor: mentor._id, student: students.Arjun._id, title: "Rewrite resume bullets with numbers", dueAt: inDays(7, 18), done: true, doneAt: now },
   ]);
   await Feedback.create([
     { mentor: mentor._id, student: students.Aarav._id, target: "resume", body: "Strong resume. Lead with the 30% time saving from your internship; it's your best line." },
     { mentor: mentor._id, student: students.Aarav._id, target: "speech", refTitle: "Tell me about yourself", body: "Good pace. Close with why you want this role rather than trailing off." },
     { mentor: mentor._id, student: students.Arjun._id, target: "general", body: "You've been away for a few weeks. Pick one small task this week and let's restart from there." },
   ]);
-  console.log(`  mentor    ${mentorEmail}  (2 mentees, 1 pending invitation)`);
+  log(`  mentor    ${mentorEmail}  (2 mentees, 1 pending invitation)`);
+
   const adminEmail = `admin@${DOMAIN}`;
   await User.create({ name: "Demo Admin", email: adminEmail, passwordHash, role: "admin", onboarded: true });
-  console.log(`  admin     ${adminEmail}`);
-  console.log(`\nAll demo accounts use the password: ${PASSWORD}`);
-
-  await disconnectDB();
+  log(`  admin     ${adminEmail}`);
+  log(`\nAll demo accounts use the password: ${PASSWORD}`);
 }
 
-main().catch(async (err) => {
-  console.error(err);
-  await disconnectDB();
-  process.exit(1);
-});
+// `npm run seed`
+if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
+  try {
+    await connectDB();
+    await seedDemo();
+  } catch (err) {
+    console.error(err);
+    process.exitCode = 1;
+  } finally {
+    await disconnectDB();
+  }
+}

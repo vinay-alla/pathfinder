@@ -37,12 +37,12 @@ export default function CollegeStudent() {
       <div className="card flex flex-wrap items-center gap-5">
         <Avatar name={s.name} size="size-16 text-xl" />
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-extrabold text-aubergine-900">{s.name}</h1>
-          <div className="text-sm text-aubergine-600">
+          <h1 className="text-2xl font-extrabold text-ink-900">{s.name}</h1>
+          <div className="text-sm text-ink-600">
             {s.targetRole} · <span className="capitalize">{s.level}</span>
           </div>
           <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-slate-500">
-            <a href={`mailto:${s.email}`} className="flex items-center gap-1 hover:text-aubergine-600">
+            <a href={`mailto:${s.email}`} className="flex items-center gap-1 hover:text-ink-600">
               <Mail className="size-3.5" /> {s.email}
             </a>
             <span>{s.lastActive ? `Last active ${s.lastActive}` : "Never active"}</span>
@@ -64,15 +64,15 @@ export default function CollegeStudent() {
             <p className="mt-2 text-xs text-slate-500">{s.verifiedProjects} verified projects</p>
           </div>
           <div className="card">
-            <h3 className="mb-3 font-bold text-aubergine-900">Module scores</h3>
+            <h3 className="mb-3 font-bold text-ink-900">Module scores</h3>
             <MetricBars metrics={s.metrics} />
           </div>
         </div>
 
         <div className="space-y-6 lg:col-span-2">
           <div className="card">
-            <h3 className="mb-3 flex items-center gap-2 font-bold text-aubergine-900">
-              <Briefcase className="size-4 text-aubergine-600" /> Placement activity
+            <h3 className="mb-3 flex items-center gap-2 font-bold text-ink-900">
+              <Briefcase className="size-4 text-ink-600" /> Placement activity
             </h3>
             {s.placements.length === 0 ? (
               <p className="text-sm text-slate-500">No recruiter has moved this student forward yet.</p>
@@ -80,7 +80,7 @@ export default function CollegeStudent() {
               <ul className="divide-y divide-slate-100">
                 {s.placements.map((p, i) => (
                   <li key={i} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                    <span className="font-medium text-aubergine-950">{p.company}</span>
+                    <span className="font-medium text-ink-950">{p.company}</span>
                     <span className="flex items-center gap-3">
                       <StatusBadge status={p.status} />
                       <span className="text-xs text-slate-500">{fmtDay(p.at)}</span>
@@ -91,15 +91,15 @@ export default function CollegeStudent() {
             )}
           </div>
           <div className="card">
-            <h3 className="mb-3 font-bold text-aubergine-900">Roadmap progress</h3>
+            <h3 className="mb-3 font-bold text-ink-900">Roadmap progress</h3>
             <RoadmapStages stages={s.roadmap} />
           </div>
           <div className="card">
-            <h3 className="mb-3 font-bold text-aubergine-900">Skills</h3>
+            <h3 className="mb-3 font-bold text-ink-900">Skills</h3>
             <div className="flex flex-wrap gap-1.5">
               {s.skills.length ? (
                 s.skills.map((k) => (
-                  <span key={k} className={`chip ${s.skillsVerified.includes(k) ? "bg-emerald-50 text-emerald-700" : "bg-aubergine-50 text-aubergine-700"}`}>
+                  <span key={k} className={`chip ${s.skillsVerified.includes(k) ? "bg-emerald-50 text-emerald-700" : "bg-ink-50 text-ink-700"}`}>
                     {k}
                   </span>
                 ))
@@ -110,7 +110,7 @@ export default function CollegeStudent() {
             {s.skillsVerified.length > 0 && <p className="mt-2 text-[11px] text-slate-500">Green skills are backed by a completed project.</p>}
           </div>
           <div className="card">
-            <h3 className="mb-3 font-bold text-aubergine-900">Recent activity</h3>
+            <h3 className="mb-3 font-bold text-ink-900">Recent activity</h3>
             <ActivityList items={s.recent} />
           </div>
         </div>

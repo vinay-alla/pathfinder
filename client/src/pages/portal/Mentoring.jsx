@@ -33,8 +33,8 @@ export default function Mentoring() {
 
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="card lg:col-span-2">
-          <h2 className="mb-3 flex items-center gap-2 font-bold text-aubergine-900">
-            <Target className="size-5 text-aubergine-600" /> Goals from your mentors
+          <h2 className="mb-3 flex items-center gap-2 font-bold text-ink-900">
+            <Target className="size-5 text-ink-600" /> Goals from your mentors
           </h2>
           {d.goals.length === 0 ? (
             <p className="text-sm text-slate-500">No goals yet. When a mentor sets one, it appears here with its due date.</p>
@@ -48,19 +48,19 @@ export default function Mentoring() {
         </div>
 
         <div className="card lg:col-span-3">
-          <h2 className="mb-3 flex items-center gap-2 font-bold text-aubergine-900">
-            <MessageSquareText className="size-5 text-aubergine-600" /> Feedback
+          <h2 className="mb-3 flex items-center gap-2 font-bold text-ink-900">
+            <MessageSquareText className="size-5 text-ink-600" /> Feedback
           </h2>
           {d.feedback.length === 0 ? (
             <p className="text-sm text-slate-500">Your mentors' notes on your resume, projects and speaking practice will appear here.</p>
           ) : (
             <ul className="space-y-3">
               {d.feedback.map((f) => (
-                <li key={f.id} className="rounded-2xl border border-aubergine-950/10 bg-white/50 p-4 text-sm">
+                <li key={f.id} className="rounded-2xl border border-ink-950/10 bg-white/50 p-4 text-sm">
                   <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                     <span className="flex flex-wrap items-center gap-1.5">
-                      <b className="text-aubergine-950">{f.mentor}</b>
-                      <span className="chip bg-aubergine-50 text-aubergine-700">{TARGET_LABEL[f.target]}</span>
+                      <b className="text-ink-950">{f.mentor}</b>
+                      <span className="chip bg-ink-50 text-ink-700">{TARGET_LABEL[f.target]}</span>
                       {f.refTitle && <span className="text-xs text-slate-500">{f.refTitle}</span>}
                     </span>
                     <span className="text-xs text-slate-500">{fmtDay(f.at)}</span>
@@ -87,9 +87,9 @@ function GoalItem({ goal: g, onChange }) {
   };
   return (
     <li className="flex items-start gap-3 rounded-xl p-2 hover:bg-white/60">
-      <input type="checkbox" className="mt-1 size-4 accent-aubergine-600" checked={g.done} disabled={busy} onChange={toggle} aria-label={`Mark "${g.title}" ${g.done ? "not done" : "done"}`} />
+      <input type="checkbox" className="mt-1 size-4 accent-ink-600" checked={g.done} disabled={busy} onChange={toggle} aria-label={`Mark "${g.title}" ${g.done ? "not done" : "done"}`} />
       <div className="min-w-0 flex-1 text-sm">
-        <div className={`font-semibold ${g.done ? "text-slate-500 line-through" : "text-aubergine-950"}`}>{g.title}</div>
+        <div className={`font-semibold ${g.done ? "text-slate-500 line-through" : "text-ink-950"}`}>{g.title}</div>
         {g.detail && <p className="text-xs text-slate-500">{g.detail}</p>}
         <div className={`mt-0.5 flex items-center gap-1 text-xs ${late ? "font-semibold text-red-600" : "text-slate-500"}`}>
           <CalendarClock className="size-3" />
@@ -124,15 +124,15 @@ function CollegeCard({ data, onChange }) {
 
   return (
     <div className="card space-y-4">
-      <h2 className="flex items-center gap-2 font-bold text-aubergine-900">
-        <Building2 className="size-5 text-aubergine-600" /> College placement cell
+      <h2 className="flex items-center gap-2 font-bold text-ink-900">
+        <Building2 className="size-5 text-ink-600" /> College placement cell
       </h2>
       {data.college ? (
         <>
           <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
             <Link2 className="size-5 shrink-0 text-emerald-700" />
             <div className="min-w-0 flex-1 text-sm">
-              <div className="font-semibold text-aubergine-950">{data.college.name}</div>
+              <div className="font-semibold text-ink-950">{data.college.name}</div>
               <div className="text-xs text-emerald-700">Sharing your progress since {fmtDay(data.college.linkedAt)}</div>
             </div>
           </div>
@@ -162,9 +162,9 @@ function CollegeCard({ data, onChange }) {
               ))}
             </select>
           </label>
-          {suggested && <p className="text-xs text-aubergine-600">Suggested because your resume lists “{data.resumeSchool}”.</p>}
+          {suggested && <p className="text-xs text-ink-600">Suggested because your resume lists “{data.resumeSchool}”.</p>}
           <label className="flex cursor-pointer items-start gap-3 text-sm text-slate-600">
-            <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-aubergine-600" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+            <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-ink-600" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
             <span>I study at this college and agree to share my Pathfinder scores, progress and placement outcomes with its placement cell. I can stop sharing at any time.</span>
           </label>
           <LoadingButton loading={busy} loadingText="Linking..." disabled={!collegeId || !agree} onClick={() => save(collegeId)}>
@@ -208,8 +208,8 @@ function MentorsCard({ mentors, onChange }) {
 
   return (
     <div className="card space-y-4">
-      <h2 className="flex items-center gap-2 font-bold text-aubergine-900">
-        <HeartHandshake className="size-5 text-aubergine-600" /> Mentors
+      <h2 className="flex items-center gap-2 font-bold text-ink-900">
+        <HeartHandshake className="size-5 text-ink-600" /> Mentors
       </h2>
       {mentors.length === 0 ? (
         <p className="text-sm text-slate-500">No mentors yet. Invite a senior, alumnus or faculty member who has a Pathfinder mentor account.</p>
@@ -218,13 +218,13 @@ function MentorsCard({ mentors, onChange }) {
           {mentors.map((m) => (
             <li key={m.id} className="flex items-center gap-3 py-2.5 text-sm">
               <div className="min-w-0 flex-1">
-                <div className="font-semibold text-aubergine-950">
+                <div className="font-semibold text-ink-950">
                   {m.mentor.name}
                   {m.mentor.company && <span className="font-normal text-slate-500"> · {m.mentor.company}</span>}
                 </div>
                 <div className="truncate text-xs text-slate-500">{m.mentor.email}</div>
               </div>
-              <span className={`chip ${m.status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-marigold-50 text-marigold-800"}`}>
+              <span className={`chip ${m.status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-aqua-50 text-aqua-800"}`}>
                 {m.status === "active" ? (m.invitedBy === "admin" ? "Assigned" : "Active") : "Invited"}
               </span>
               <button className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600" onClick={() => remove(m)} aria-label={m.status === "pending" ? `Cancel invitation to ${m.mentor.name}` : `End mentorship with ${m.mentor.name}`}>

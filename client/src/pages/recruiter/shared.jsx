@@ -16,7 +16,7 @@ export function Avatar({ name, size = "size-11" }) {
     .slice(0, 2)
     .join("")
     .toUpperCase();
-  return <div className={`grid ${size} shrink-0 place-items-center rounded-full bg-gradient-to-br from-marigold-300 to-marigold-500 font-bold text-aubergine-950`}>{initials}</div>;
+  return <div className={`grid ${size} shrink-0 place-items-center rounded-full bg-gradient-to-br from-aqua-300 to-aqua-500 font-bold text-ink-950`}>{initials}</div>;
 }
 
 // Default slot: tomorrow 10:00 local time, formatted for <input type="datetime-local">
@@ -49,15 +49,15 @@ export function ScheduleModal({ candidate, onClose, onDone }) {
   return (
     <Modal label={`Schedule interview with ${candidate.name}`} onClose={onClose} className="glass-strong w-full max-w-md space-y-4 rounded-[2rem] p-6">
         <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 font-bold text-aubergine-900">
-            <CalendarClock className="size-5 text-aubergine-600" /> Schedule interview
+          <h2 className="flex items-center gap-2 font-bold text-ink-900">
+            <CalendarClock className="size-5 text-ink-600" /> Schedule interview
           </h2>
-          <button onClick={onClose} className="rounded-lg p-1 hover:bg-aubergine-50" aria-label="Close">
+          <button onClick={onClose} className="rounded-lg p-1 hover:bg-ink-50" aria-label="Close">
             <X className="size-4" />
           </button>
         </div>
         <p className="text-sm text-slate-500">
-          with <b className="text-aubergine-900">{candidate.name}</b> · {candidate.targetRole}
+          with <b className="text-ink-900">{candidate.name}</b> · {candidate.targetRole}
         </p>
         <label className="block">
           <span className="label">Date & time</span>
@@ -67,7 +67,7 @@ export function ScheduleModal({ candidate, onClose, onDone }) {
           <span className="label">Mode</span>
           <div className="grid grid-cols-3 gap-2">
             {["Online", "Onsite", "Phone"].map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={`rounded-xl border py-2 text-sm ${mode === m ? "border-aubergine-900 bg-aubergine-900 text-white" : "border-aubergine-950/10"}`}>
+              <button key={m} onClick={() => setMode(m)} className={`rounded-xl border py-2 text-sm ${mode === m ? "border-ink-900 bg-ink-900 text-white" : "border-ink-950/10"}`}>
                 {m}
               </button>
             ))}

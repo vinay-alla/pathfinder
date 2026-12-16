@@ -76,18 +76,18 @@ export default function RecruiterDashboard() {
       {/* Jobs */}
       <div className="card">
         <div className="mb-3 flex items-center gap-2">
-          <Briefcase className="size-5 text-aubergine-600" />
-          <h2 className="font-bold text-aubergine-900">Open roles</h2>
+          <Briefcase className="size-5 text-ink-600" />
+          <h2 className="font-bold text-ink-900">Open roles</h2>
         </div>
         {jobs.length === 0 ? (
           <p className="text-sm text-slate-500">Post a job to rank candidates by how well they match its required skills.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => setJobId("")} className={`rounded-xl border px-3 py-2 text-sm ${!jobId ? "border-aubergine-900 bg-aubergine-900 text-white" : "border-aubergine-950/10"}`}>
+            <button onClick={() => setJobId("")} className={`rounded-xl border px-3 py-2 text-sm ${!jobId ? "border-ink-900 bg-ink-900 text-white" : "border-ink-950/10"}`}>
               All candidates
             </button>
             {jobs.map((j) => (
-              <div key={j._id} className={`flex items-center rounded-xl border text-sm ${jobId === j._id ? "border-aubergine-900 bg-aubergine-900 text-white" : "border-aubergine-950/10"}`}>
+              <div key={j._id} className={`flex items-center rounded-xl border text-sm ${jobId === j._id ? "border-ink-900 bg-ink-900 text-white" : "border-ink-950/10"}`}>
                 <button
                   className="px-3 py-2"
                   onClick={() => {
@@ -116,12 +116,12 @@ export default function RecruiterDashboard() {
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
             Required:
             {job.skills.map((s) => (
-              <span key={s} className="chip bg-aubergine-50 text-aubergine-700">
+              <span key={s} className="chip bg-ink-50 text-ink-700">
                 {s}
               </span>
             ))}
             {data?.recommended !== null && data?.recommended !== undefined && (
-              <span className="ml-2 flex items-center gap-1 font-semibold text-aubergine-600">
+              <span className="ml-2 flex items-center gap-1 font-semibold text-ink-600">
                 <Sparkles className="size-3.5" /> {data.recommended} AI-recommended candidates match this role
               </span>
             )}
@@ -132,8 +132,8 @@ export default function RecruiterDashboard() {
       {/* Ranking */}
       <div className="card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 font-bold text-aubergine-900">
-            <Filter className="size-5 text-aubergine-600" /> All Candidates & Smart Ranking
+          <h2 className="flex items-center gap-2 font-bold text-ink-900">
+            <Filter className="size-5 text-ink-600" /> All Candidates & Smart Ranking
           </h2>
           <div className="flex items-center gap-2 text-sm">
             <Trophy className="size-4 text-amber-500" />
@@ -198,8 +198,8 @@ function CandidateCard({ c, showMatch, onAct, onSchedule }) {
       <div className="mt-2 flex items-start gap-3">
         <Avatar name={c.name} />
         <div className="min-w-0 flex-1">
-          <div className="truncate font-bold text-aubergine-900">{c.name}</div>
-          <div className="truncate text-xs text-aubergine-600">{c.targetRole}</div>
+          <div className="truncate font-bold text-ink-900">{c.name}</div>
+          <div className="truncate text-xs text-ink-600">{c.targetRole}</div>
           <div className="truncate text-[11px] text-slate-500">{c.college}</div>
         </div>
         <StatusBadge status={c.status} />
@@ -222,7 +222,7 @@ function CandidateCard({ c, showMatch, onAct, onSchedule }) {
         {tiles.map(([l, v]) => (
           <div key={l} className="rounded-lg bg-white/50 py-2 text-center">
             <div className="text-[9px] font-semibold text-slate-500 uppercase">{l}</div>
-            <div className="text-sm font-bold text-aubergine-900">{v}%</div>
+            <div className="text-sm font-bold text-ink-900">{v}%</div>
           </div>
         ))}
       </div>
@@ -230,7 +230,7 @@ function CandidateCard({ c, showMatch, onAct, onSchedule }) {
         <b>Top project:</b> {c.topProject || "None yet"}
       </p>
       {c.status === "interview" && c.interviewAt && (
-        <p className="mt-1 flex items-center gap-1 text-xs text-aubergine-600">
+        <p className="mt-1 flex items-center gap-1 text-xs text-ink-600">
           <CalendarClock className="size-3.5" /> {fmtDate(c.interviewAt)} · {c.interviewMode}
         </p>
       )}
@@ -241,7 +241,7 @@ function CandidateCard({ c, showMatch, onAct, onSchedule }) {
         <button className="btn bg-emerald-600 py-2 text-xs text-white hover:bg-emerald-700" disabled={c.status === "shortlisted"} onClick={() => onAct(c, "shortlisted")}>
           <UserCheck className="size-3.5" /> {c.status === "shortlisted" ? "Shortlisted" : "Shortlist"}
         </button>
-        <button className="btn bg-aubergine-600 py-2 text-xs text-white hover:bg-aubergine-700" onClick={onSchedule}>
+        <button className="btn bg-ink-600 py-2 text-xs text-white hover:bg-ink-700" onClick={onSchedule}>
           <CalendarClock className="size-3.5" /> {c.status === "interview" ? "Reschedule" : "Schedule"}
         </button>
         <button className="btn border border-red-200 bg-red-50 py-2 text-xs text-red-600 hover:bg-red-100" disabled={c.status === "rejected"} onClick={() => onAct(c, "rejected")}>
@@ -273,7 +273,7 @@ function JobForm({ onCreated }) {
 
   return (
     <div className="card space-y-4">
-      <h2 className="font-bold text-aubergine-900">Post a job</h2>
+      <h2 className="font-bold text-ink-900">Post a job</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
           <span className="label">Job title</span>

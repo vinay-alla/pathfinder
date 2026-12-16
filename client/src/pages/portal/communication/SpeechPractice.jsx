@@ -92,8 +92,8 @@ export default function SpeechPractice({ onSaved }) {
       <div className="card space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            {topic && <span className="chip bg-aubergine-50 text-aubergine-700 uppercase">{topic.category}</span>}
-            <h2 className="mt-2 text-xl font-bold text-aubergine-900">{topic ? topic.topic : "Loading topic..."}</h2>
+            {topic && <span className="chip bg-ink-50 text-ink-700 uppercase">{topic.category}</span>}
+            <h2 className="mt-2 text-xl font-bold text-ink-900">{topic ? topic.topic : "Loading topic..."}</h2>
           </div>
           <LoadingButton loading={loadingTopic} loadingText="Generating..." className="btn-ghost" onClick={newTopic} disabled={running || analyzing}>
             <RefreshCw className="size-4" /> Generate random topic
@@ -106,8 +106,8 @@ export default function SpeechPractice({ onSaved }) {
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
               {topic.hints.map((h, i) => (
-                <div key={i} className="rounded-xl border border-aubergine-950/10 bg-white/40 p-3 text-sm">
-                  <div className="text-[10px] font-bold text-aubergine-600 uppercase">Hint #{i + 1}</div>
+                <div key={i} className="rounded-xl border border-ink-950/10 bg-white/40 p-3 text-sm">
+                  <div className="text-[10px] font-bold text-ink-600 uppercase">Hint #{i + 1}</div>
                   {h}
                 </div>
               ))}
@@ -115,11 +115,11 @@ export default function SpeechPractice({ onSaved }) {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-aubergine-950 px-5 py-4 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-ink-950 px-5 py-4 text-white">
           <div className="flex items-center gap-3">
-            <Timer className={`size-6 ${running ? "text-red-400" : "text-marigold-300"}`} />
+            <Timer className={`size-6 ${running ? "text-red-400" : "text-aqua-300"}`} />
             <div>
-              <div className="text-[10px] font-semibold text-aubergine-200 uppercase">Remaining time</div>
+              <div className="text-[10px] font-semibold text-ink-200 uppercase">Remaining time</div>
               <div className={`font-mono text-2xl font-bold ${left <= 15 && running ? "text-red-400" : ""}`}>
                 {mm}:{ss}
               </div>
@@ -181,14 +181,14 @@ function SpeechResult({ r }) {
     <div className="card space-y-5">
       <MockNote show={r.mock} />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-bold text-aubergine-900">Speech analysis results</h3>
+        <h3 className="text-lg font-bold text-ink-900">Speech analysis results</h3>
         <span className="chip bg-emerald-50 py-1 text-sm text-emerald-700">Overall score: {r.overall} / 100</span>
       </div>
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {tiles.map(([l, v, unit]) => (
-          <div key={l} className="rounded-xl border border-aubergine-950/10 p-4">
+          <div key={l} className="rounded-xl border border-ink-950/10 p-4">
             <div className="text-[10px] font-semibold text-slate-500 uppercase">{l}</div>
-            <div className="mt-1 text-2xl font-extrabold text-aubergine-900">
+            <div className="mt-1 text-2xl font-extrabold text-ink-900">
               {v}
               {v !== "–" && unit}
             </div>
@@ -202,7 +202,7 @@ function SpeechResult({ r }) {
       <div className="grid gap-4 md:grid-cols-3">
         <FeedbackBox title="Strengths" items={r.strengths} icon={CheckCircle2} cls="border-emerald-200 bg-emerald-50/60 text-emerald-800" />
         <FeedbackBox title="Weaknesses" items={r.weaknesses} icon={AlertTriangle} cls="border-amber-200 bg-amber-50/60 text-amber-800" />
-        <FeedbackBox title="Improvement suggestions" items={r.suggestions} icon={Lightbulb} cls="border-aubergine-200 bg-aubergine-50/60 text-aubergine-800" />
+        <FeedbackBox title="Improvement suggestions" items={r.suggestions} icon={Lightbulb} cls="border-ink-200 bg-ink-50/60 text-ink-800" />
       </div>
     </div>
   );

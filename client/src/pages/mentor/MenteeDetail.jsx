@@ -60,12 +60,12 @@ export default function MenteeDetail() {
       <div className="card flex flex-wrap items-center gap-5">
         <Avatar name={m.name} size="size-16 text-xl" />
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-extrabold text-aubergine-900">{m.name}</h1>
-          <div className="text-sm text-aubergine-600">
+          <h1 className="text-2xl font-extrabold text-ink-900">{m.name}</h1>
+          <div className="text-sm text-ink-600">
             {m.targetRole} · <span className="capitalize">{m.level}</span>
           </div>
           <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-slate-500">
-            <a href={`mailto:${m.email}`} className="flex items-center gap-1 hover:text-aubergine-600">
+            <a href={`mailto:${m.email}`} className="flex items-center gap-1 hover:text-ink-600">
               <Mail className="size-3.5" /> {m.email}
             </a>
             <span>{m.lastActive ? `Last active ${m.lastActive}` : "Never active"}</span>
@@ -94,11 +94,11 @@ export default function MenteeDetail() {
             <Ring value={m.employability} size={140} label="/ 100" />
           </div>
           <div className="card">
-            <h3 className="mb-3 font-bold text-aubergine-900">Module scores</h3>
+            <h3 className="mb-3 font-bold text-ink-900">Module scores</h3>
             <MetricBars metrics={m.metrics} />
           </div>
           <div className="card">
-            <h3 className="mb-3 font-bold text-aubergine-900">Roadmap</h3>
+            <h3 className="mb-3 font-bold text-ink-900">Roadmap</h3>
             <RoadmapStages stages={m.roadmap} />
           </div>
         </div>
@@ -106,8 +106,8 @@ export default function MenteeDetail() {
         <div className="space-y-6 lg:col-span-2">
           <div className="card">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="flex items-center gap-2 font-bold text-aubergine-900">
-                <Target className="size-4 text-aubergine-600" /> Goals
+              <h3 className="flex items-center gap-2 font-bold text-ink-900">
+                <Target className="size-4 text-ink-600" /> Goals
               </h3>
               <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setGoalOpen(true)}>
                 <Plus className="size-3.5" /> Add goal
@@ -121,9 +121,9 @@ export default function MenteeDetail() {
                   const late = !g.done && g.dueAt && new Date(g.dueAt) < new Date();
                   return (
                     <li key={g._id} className="flex items-start gap-3 py-3">
-                      <input type="checkbox" className="mt-1 size-4 accent-aubergine-600" checked={g.done} onChange={() => toggleGoal(g)} aria-label={`Mark "${g.title}" ${g.done ? "not done" : "done"}`} />
+                      <input type="checkbox" className="mt-1 size-4 accent-ink-600" checked={g.done} onChange={() => toggleGoal(g)} aria-label={`Mark "${g.title}" ${g.done ? "not done" : "done"}`} />
                       <div className="min-w-0 flex-1 text-sm">
-                        <div className={`font-semibold ${g.done ? "text-slate-500 line-through" : "text-aubergine-950"}`}>{g.title}</div>
+                        <div className={`font-semibold ${g.done ? "text-slate-500 line-through" : "text-ink-950"}`}>{g.title}</div>
                         {g.detail && <p className="text-xs text-slate-500">{g.detail}</p>}
                         <div className={`mt-0.5 flex items-center gap-1 text-xs ${late ? "font-semibold text-red-600" : "text-slate-500"}`}>
                           <CalendarClock className="size-3" />
@@ -142,17 +142,17 @@ export default function MenteeDetail() {
 
           <div className="card">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 font-bold text-aubergine-900">
-                <FileText className="size-4 text-aubergine-600" /> Resume
+              <h3 className="flex items-center gap-2 font-bold text-ink-900">
+                <FileText className="size-4 text-ink-600" /> Resume
               </h3>
               <div className="flex items-center gap-2">
-                {m.ats && <span className="chip bg-aubergine-50 text-aubergine-700">ATS {m.ats.score} · {m.ats.role}</span>}
+                {m.ats && <span className="chip bg-ink-50 text-ink-700">ATS {m.ats.score} · {m.ats.role}</span>}
                 {m.resume && feedbackButton("resume", "", m.ats ? `ATS ${m.ats.score}` : "")}
               </div>
             </div>
             {m.resume ? (
               <>
-                <button className="text-sm font-semibold text-aubergine-600 hover:text-aubergine-900" onClick={() => setShowResume((v) => !v)} aria-expanded={showResume}>
+                <button className="text-sm font-semibold text-ink-600 hover:text-ink-900" onClick={() => setShowResume((v) => !v)} aria-expanded={showResume}>
                   {showResume ? "Hide resume" : "Show resume"}
                 </button>
                 {showResume && (
@@ -167,8 +167,8 @@ export default function MenteeDetail() {
           </div>
 
           <div className="card">
-            <h3 className="mb-3 flex items-center gap-2 font-bold text-aubergine-900">
-              <FolderGit2 className="size-4 text-aubergine-600" /> Projects
+            <h3 className="mb-3 flex items-center gap-2 font-bold text-ink-900">
+              <FolderGit2 className="size-4 text-ink-600" /> Projects
             </h3>
             {m.projects.length === 0 ? (
               <p className="text-sm text-slate-500">No projects started yet.</p>
@@ -177,19 +177,19 @@ export default function MenteeDetail() {
                 {m.projects.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
                     <div className="min-w-0 flex-1">
-                      <div className="font-semibold text-aubergine-950">{p.title}</div>
+                      <div className="font-semibold text-ink-950">{p.title}</div>
                       <div className="flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
                         <span className={p.status === "completed" ? "font-semibold text-emerald-700" : ""}>{p.status === "completed" ? "Completed" : "In progress"}</span>
                         <span>
                           {p.milestonesDone}/{p.milestonesTotal} milestones
                         </span>
                         {p.repoUrl && (
-                          <a href={p.repoUrl} target="_blank" rel="noreferrer" className="flex items-center gap-0.5 hover:text-aubergine-600">
+                          <a href={p.repoUrl} target="_blank" rel="noreferrer" className="flex items-center gap-0.5 hover:text-ink-600">
                             Repo <ExternalLink className="size-3" />
                           </a>
                         )}
                         {p.demoUrl && (
-                          <a href={p.demoUrl} target="_blank" rel="noreferrer" className="flex items-center gap-0.5 hover:text-aubergine-600">
+                          <a href={p.demoUrl} target="_blank" rel="noreferrer" className="flex items-center gap-0.5 hover:text-ink-600">
                             Demo <ExternalLink className="size-3" />
                           </a>
                         )}
@@ -203,8 +203,8 @@ export default function MenteeDetail() {
           </div>
 
           <div className="card">
-            <h3 className="mb-3 flex items-center gap-2 font-bold text-aubergine-900">
-              <Mic className="size-4 text-aubergine-600" /> Speaking practice
+            <h3 className="mb-3 flex items-center gap-2 font-bold text-ink-900">
+              <Mic className="size-4 text-ink-600" /> Speaking practice
             </h3>
             {m.speech.length === 0 ? (
               <p className="text-sm text-slate-500">No speech, group discussion or mock interview sessions yet.</p>
@@ -213,13 +213,13 @@ export default function MenteeDetail() {
                 {m.speech.map((s) => (
                   <li key={s.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
                     <div className="min-w-0 flex-1">
-                      <div className="font-semibold text-aubergine-950">{s.title}</div>
+                      <div className="font-semibold text-ink-950">{s.title}</div>
                       <div className="text-xs text-slate-500">
                         {KIND_LABEL[s.kind]} · {fmtDay(s.at)}
                         {s.wpm ? ` · ${s.wpm} wpm` : ""}
                       </div>
                     </div>
-                    <span className="text-lg font-extrabold text-aubergine-900">{s.score ?? "–"}</span>
+                    <span className="text-lg font-extrabold text-ink-900">{s.score ?? "–"}</span>
                     {feedbackButton("speech", s.id, s.title)}
                   </li>
                 ))}
@@ -228,18 +228,18 @@ export default function MenteeDetail() {
           </div>
 
           <div className="card">
-            <h3 className="mb-3 flex items-center gap-2 font-bold text-aubergine-900">
-              <MessageSquarePlus className="size-4 text-aubergine-600" /> Feedback you've given
+            <h3 className="mb-3 flex items-center gap-2 font-bold text-ink-900">
+              <MessageSquarePlus className="size-4 text-ink-600" /> Feedback you've given
             </h3>
             {d.feedback.length === 0 ? (
               <p className="text-sm text-slate-500">Nothing yet. Your mentee sees every note you write here.</p>
             ) : (
               <ul className="space-y-3">
                 {d.feedback.map((f) => (
-                  <li key={f._id} className="rounded-2xl border border-aubergine-950/10 bg-white/50 p-3 text-sm">
+                  <li key={f._id} className="rounded-2xl border border-ink-950/10 bg-white/50 p-3 text-sm">
                     <div className="mb-1 flex items-center justify-between gap-2">
                       <span className="flex flex-wrap items-center gap-1.5">
-                        <span className="chip bg-aubergine-50 text-aubergine-700">{TARGET_LABEL[f.target]}</span>
+                        <span className="chip bg-ink-50 text-ink-700">{TARGET_LABEL[f.target]}</span>
                         {f.refTitle && <span className="text-xs font-medium text-slate-600">{f.refTitle}</span>}
                       </span>
                       <span className="flex items-center gap-1 text-xs text-slate-500">
@@ -268,10 +268,10 @@ export default function MenteeDetail() {
 function ModalHeader({ icon: Icon, title, onClose }) {
   return (
     <div className="flex items-center justify-between">
-      <h2 className="flex items-center gap-2 font-bold text-aubergine-900">
-        <Icon className="size-5 text-aubergine-600" /> {title}
+      <h2 className="flex items-center gap-2 font-bold text-ink-900">
+        <Icon className="size-5 text-ink-600" /> {title}
       </h2>
-      <button onClick={onClose} className="rounded-lg p-1 hover:bg-aubergine-50" aria-label="Close">
+      <button onClick={onClose} className="rounded-lg p-1 hover:bg-ink-50" aria-label="Close">
         <X className="size-4" />
       </button>
     </div>
@@ -297,7 +297,7 @@ function FeedbackModal({ mentee, about, onClose, onDone }) {
     <Modal label={`Feedback for ${mentee.name}`} onClose={onClose} className="glass-strong w-full max-w-lg space-y-4 rounded-[2rem] p-6">
       <ModalHeader icon={MessageSquarePlus} title="Write feedback" onClose={onClose} />
       <p className="text-sm text-slate-500">
-        For <b className="text-aubergine-900">{mentee.name}</b> · {TARGET_LABEL[about.target]}
+        For <b className="text-ink-900">{mentee.name}</b> · {TARGET_LABEL[about.target]}
         {about.refTitle && ` · ${about.refTitle}`}
       </p>
       <label className="block">
@@ -373,7 +373,7 @@ function EndMentorship({ mentee, onClose, onDone }) {
     <Modal label={`End mentorship with ${mentee.name}`} onClose={onClose} className="glass-strong w-full max-w-md space-y-4 rounded-[2rem] p-6">
       <ModalHeader icon={UserMinus} title="End mentorship?" onClose={onClose} />
       <p className="text-sm text-slate-600">
-        You'll lose access to <b className="text-aubergine-950">{mentee.name}</b>'s progress. Goals and feedback you've already given stay with the student.
+        You'll lose access to <b className="text-ink-950">{mentee.name}</b>'s progress. Goals and feedback you've already given stay with the student.
       </p>
       <div className="flex justify-end gap-2">
         <button className="btn-ghost" onClick={onClose}>

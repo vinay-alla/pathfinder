@@ -42,21 +42,21 @@ export default function MentorDashboard() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile label="Mentees" value={d.mentees.length} icon={Users} />
-        <StatTile label="Open goals" value={openGoals} icon={Target} tone="text-aubergine-600" />
+        <StatTile label="Open goals" value={openGoals} icon={Target} tone="text-ink-600" />
         <StatTile label="Overdue goals" value={overdue} icon={CalendarClock} tone={overdue ? "text-red-600" : "text-slate-500"} />
       </div>
 
       {d.invitations.length > 0 && (
         <div className="card">
-          <h3 className="mb-3 flex items-center gap-2 font-bold text-aubergine-900">
-            <Inbox className="size-4 text-marigold-600" /> Mentorship requests
+          <h3 className="mb-3 flex items-center gap-2 font-bold text-ink-900">
+            <Inbox className="size-4 text-aqua-600" /> Mentorship requests
           </h3>
           <ul className="divide-y divide-slate-100">
             {d.invitations.map((inv) => (
               <li key={inv.id} className="flex flex-wrap items-center gap-3 py-3">
                 <Avatar name={inv.student.name} size="size-10 text-sm" />
                 <div className="min-w-0 flex-1 text-sm">
-                  <div className="font-semibold text-aubergine-950">{inv.student.name}</div>
+                  <div className="font-semibold text-ink-950">{inv.student.name}</div>
                   <div className="text-xs text-slate-500">
                     {inv.student.targetRole || "No target role yet"} · {inv.student.email} · asked {fmtDay(inv.at)}
                   </div>
@@ -78,10 +78,10 @@ export default function MentorDashboard() {
 
       {d.mentees.length === 0 ? (
         <div className="card flex flex-col items-center gap-3 py-12 text-center">
-          <div className="grid size-12 place-items-center rounded-2xl bg-aubergine-50 text-aubergine-600">
+          <div className="grid size-12 place-items-center rounded-2xl bg-ink-50 text-ink-600">
             <Users className="size-6" />
           </div>
-          <h3 className="font-bold text-aubergine-900">No mentees yet</h3>
+          <h3 className="font-bold text-ink-900">No mentees yet</h3>
           <p className="max-w-md text-sm text-slate-500">
             Students invite you from <b>Mentors &amp; College</b> in their portal using your email, or a Pathfinder admin can assign them to you.
           </p>
@@ -94,11 +94,11 @@ export default function MentorDashboard() {
                 <div className="flex items-center gap-3">
                   <Avatar name={m.name} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-semibold text-aubergine-950">{m.name}</div>
+                    <div className="truncate font-semibold text-ink-950">{m.name}</div>
                     <div className="truncate text-xs text-slate-500">{m.targetRole}</div>
                   </div>
                   <div className="text-right">
-                    <div className="text-2xl font-extrabold text-aubergine-900">{m.employability}</div>
+                    <div className="text-2xl font-extrabold text-ink-900">{m.employability}</div>
                     <div className="text-[10px] text-slate-500 uppercase">employability</div>
                   </div>
                 </div>
@@ -107,7 +107,7 @@ export default function MentorDashboard() {
                     <span>Roadmap</span>
                     <span>{m.metrics.roadmapProgress}%</span>
                   </div>
-                  <ProgressBar value={m.metrics.roadmapProgress} color="bg-marigold-500" />
+                  <ProgressBar value={m.metrics.roadmapProgress} color="bg-aqua-500" />
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                   <span>
@@ -121,8 +121,8 @@ export default function MentorDashboard() {
             ))}
           </div>
           <div className="card h-fit">
-            <h3 className="mb-3 flex items-center gap-2 font-bold text-aubergine-900">
-              <CalendarClock className="size-4 text-aubergine-600" /> Upcoming goals
+            <h3 className="mb-3 flex items-center gap-2 font-bold text-ink-900">
+              <CalendarClock className="size-4 text-ink-600" /> Upcoming goals
             </h3>
             {d.upcoming.length === 0 ? (
               <p className="text-sm text-slate-500">No goals with due dates. Open a mentee to set one.</p>
@@ -133,7 +133,7 @@ export default function MentorDashboard() {
                   return (
                     <li key={g.id}>
                       <Link to={`/app/mentees/${g.student}`} className="block rounded-xl p-2 hover:bg-white/60">
-                        <div className="text-sm font-semibold text-aubergine-950">{g.title}</div>
+                        <div className="text-sm font-semibold text-ink-950">{g.title}</div>
                         <div className={`text-xs ${late ? "font-semibold text-red-600" : "text-slate-500"}`}>
                           {g.studentName} · {late ? "was due" : "due"} {fmtDay(g.dueAt)}
                         </div>

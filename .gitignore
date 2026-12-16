@@ -6,3 +6,6 @@ dist/
 server/.data/
 *.log
 .claude/
+client/test-results/
+client/playwright-report/
+client/e2e/.out/

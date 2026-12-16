@@ -17,8 +17,12 @@ services:
         generateValue: true
       - key: MONGODB_URI
         sync: false # mongodb+srv://... from MongoDB Atlas
+      - key: LLM_PROVIDER
+        sync: false # optional; gemini | anthropic | none (empty = whichever key is set)
       - key: GEMINI_API_KEY
-        sync: false # optional; leave empty for sample AI
+        sync: false # optional; leave both AI keys empty for sample AI
+      - key: ANTHROPIC_API_KEY
+        sync: false # optional
       - key: RECRUITER_SIGNUP_CODE
         sync: false # optional; leave empty to close recruiter sign-up
       - key: APP_URL
@@ -27,3 +31,11 @@ services:
         sync: false # optional; smtps://user:pass@smtp.provider.com:465 for password reset emails
       - key: MAIL_FROM
         sync: false # optional; e.g. Pathfinder <no-reply@yourdomain.com>
+      - key: GOOGLE_CLIENT_ID
+        sync: false # optional; turns on that sign-in button
+      - key: APPLE_CLIENT_ID
+        sync: false # optional; turns on that sign-in button
+      - key: GITHUB_CLIENT_ID
+        sync: false # optional; turns on that sign-in button
+      - key: GITHUB_CLIENT_SECRET
+        sync: false # optional; turns on that sign-in button

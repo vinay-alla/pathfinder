@@ -19,7 +19,7 @@ Return JSON exactly in this shape:
 Weight skills by what ${company || "top tech companies"} asks for in ${role} interviews. 5-8 missing skills, 6 industryDemand items.`,
   fallback: () => ({
     readiness: 42,
-    summary: `Sample analysis for ${role}. Add a GEMINI_API_KEY to get a real, personalized analysis based on your resume.`,
+    summary: `Sample analysis for ${role}. Add an AI key to get a real, personalized analysis based on your resume.`,
     strongSkills: ["HTML", "CSS", "JavaScript basics"],
     missingSkills: [
       { skill: "React.js", priority: "high", why: "Core requirement in most frontend job posts" },
@@ -150,7 +150,7 @@ Return JSON: { "status": "correct|partial|incorrect", "score": number 0-100, "ti
     score: code.trim().length > 40 ? 60 : 10,
     timeComplexity: "Unknown",
     spaceComplexity: "Unknown",
-    feedback: "Sample feedback. Add a GEMINI_API_KEY for real code review.",
+    feedback: "Sample feedback. Add an AI key for real code review.",
     improvements: ["Handle edge cases such as empty input", "Explain your approach in comments"],
   }),
 });
@@ -207,7 +207,7 @@ Return JSON: { "score": number 0-10, "strengths": ["..."], "improvements": ["...
     score: Math.min(10, Math.max(2, Math.round(answer.trim().split(/\s+/).length / 12))),
     strengths: ["You attempted a structured answer"],
     improvements: ["Use the STAR format (Situation, Task, Action, Result)", "Add a measurable outcome"],
-    modelAnswer: "Sample answer. Add a GEMINI_API_KEY for real, tailored feedback.",
+    modelAnswer: "Sample answer. Add an AI key for real, tailored feedback.",
     followUp: "",
   }),
 });
@@ -251,7 +251,7 @@ Return JSON: { "rewrites": ["3 distinct options"], "why": "one line on what was 
         `Engineered ${lower} using [tech stack], reducing manual effort by [X hours/week].`,
         `Built and shipped ${lower}, increasing [key metric] by [X%].`,
       ],
-      why: "Sample rewrite. Add a GEMINI_API_KEY for tailored suggestions.",
+      why: "Sample rewrite. Add an AI key for tailored suggestions.",
     };
   },
 });
@@ -273,7 +273,7 @@ Return JSON:
   "quiz": [ { "question": "", "options": ["4 options"], "answerIndex": 0-3, "explanation": "" } ] (exactly 3, testing understanding, not trivia)
 }`,
   fallback: () => ({
-    overview: `This lesson covers "${topic}" as part of ${stage}. Add a GEMINI_API_KEY to get a full AI-written lesson with examples and a quiz; for now, study it with the linked resources.`,
+    overview: `This lesson covers "${topic}" as part of ${stage}. Add an AI key to get a full AI-written lesson with examples and a quiz; for now, study it with the linked resources.`,
     minutes: 30,
     sections: [
       { heading: "How to study this topic", body: `Start with the official documentation or the first linked resource and read the introduction to ${topic}.\n\nThen build a tiny example yourself. Typing code out and changing it is far more effective than only reading.` },

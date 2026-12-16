@@ -5,7 +5,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 
 export default [
-  { ignores: ["dist"] },
+  { ignores: ["dist", "playwright-report", "test-results", "e2e/.out"] },
   {
     files: ["**/*.{js,jsx}"],
     languageOptions: {
@@ -25,5 +25,10 @@ export default [
       // Clickable overlays close on Escape too; labels wrap their controls
       "jsx-a11y/no-autofocus": "off",
     },
+  },
+  // Tests, e2e scripts and tool configs run in Node
+  {
+    files: ["test/**", "e2e/**", "*.config.js"],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },
 ];

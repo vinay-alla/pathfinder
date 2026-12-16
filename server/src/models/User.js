@@ -24,7 +24,7 @@ const stageSchema = new mongoose.Schema(
 
 const activitySchema = new mongoose.Schema(
   {
-    kind: { type: String, enum: ["coding", "mcq", "interview", "skillgap", "roadmap", "resume", "speech", "gd", "vocab", "project", "lesson"] },
+    kind: { type: String, enum: ["coding", "mcq", "interview", "skillgap", "roadmap", "resume", "speech", "gd", "vocab", "project", "lesson", "dsa"] },
     title: String,
     score: Number,
     detail: mongoose.Schema.Types.Mixed,
@@ -36,7 +36,9 @@ const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    passwordHash: { type: String, required: true },
+    passwordHash: { type: String }, // absent for accounts that only use Google/Apple/GitHub/email-link sign-in
+    providers: { google: String, apple: String, github: String }, // provider user ids
+    githubUsername: { type: String, default: "" },
     role: {
       type: String,
       enum: ["student", "recruiter", "college", "mentor", "admin"],
@@ -49,6 +51,8 @@ const userSchema = new mongoose.Schema(
     targetRole: { type: String, default: "" },
     dreamCompany: { type: String, default: "" },
     studyHours: { type: Number, default: 2 },
+    expectedPackage: { min: Number, max: Number }, // CTC in lakhs per annum
+    studyWindow: { start: String, end: String, days: [String] }, // e.g. 19:00 to 21:00 on weekdays
     onboarded: { type: Boolean, default: false },
     // Students choose whether recruiters can find them (asked at sign-up, changeable in Settings)
     openToRecruiters: { type: Boolean, default: false },
@@ -71,6 +75,7 @@ const userSchema = new mongoose.Schema(
     roadmap: { stages: [stageSchema], generatedAt: Date },
     resume: mongoose.Schema.Types.Mixed, // see services/ats.js for the shape
     resumeAts: mongoose.Schema.Types.Mixed, // last ATS report
+    dsa: { type: mongoose.Schema.Types.Mixed, default: {} }, // { [problemId]: { status, bookmarked, notes, updatedAt, solvedAt } }
     vocabDaily: mongoose.Schema.Types.Mixed, // { date, words } cached daily word set
     // Skill Vault: one entry per (skill, project) backed by project evidence
     skillVault: [
@@ -96,7 +101,9 @@ const userSchema = new mongoose.Schema(
 
 userSchema.methods.toPublic = function () {
   const o = this.toObject();
+  o.hasPassword = Boolean(o.passwordHash);
   delete o.passwordHash;
+  delete o.providers;
   delete o.tokenVersion;
   delete o.resetTokenHash;
   delete o.resetTokenExpires;

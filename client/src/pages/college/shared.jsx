@@ -24,7 +24,7 @@ export function AwaitingVerification({ user }) {
       <PageHeader tag="Placement cell" title="Awaiting verification" />
       <div className="card space-y-4">
         <div className="flex items-start gap-4">
-          <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-marigold-50 text-marigold-700">
+          <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-aqua-50 text-aqua-700">
             <Hourglass className="size-6" />
           </div>
           <div className="space-y-2 text-sm text-slate-600">
@@ -33,7 +33,7 @@ export function AwaitingVerification({ user }) {
               appears here automatically.
             </p>
             <p>
-              <b className="text-aubergine-900">Institution name:</b> {user.company || <span className="text-red-600">not set</span>}
+              <b className="text-ink-900">Institution name:</b> {user.company || <span className="text-red-600">not set</span>}
             </p>
             <p className="text-xs text-slate-500">
               Set your institution's full name in Settings first; students search for it when they link their profile, and it is locked after verification.
@@ -57,10 +57,10 @@ export function AwaitingVerification({ user }) {
 export function NoStudentsYet({ name }) {
   return (
     <div className="card flex flex-col items-center gap-3 py-12 text-center">
-      <div className="grid size-12 place-items-center rounded-2xl bg-aubergine-50 text-aubergine-600">
+      <div className="grid size-12 place-items-center rounded-2xl bg-ink-50 text-ink-600">
         <Link2 className="size-6" />
       </div>
-      <h3 className="font-bold text-aubergine-900">No students linked yet</h3>
+      <h3 className="font-bold text-ink-900">No students linked yet</h3>
       <p className="max-w-md text-sm text-slate-500">
         Ask your students to open <b>Mentors &amp; College</b> in their Pathfinder portal and confirm <b>{name}</b>. Only students who confirm the link appear here.
       </p>

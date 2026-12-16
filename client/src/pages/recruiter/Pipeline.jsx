@@ -65,10 +65,10 @@ export default function Pipeline() {
                 if (dragging) move(dragging, s);
                 setDragging(null);
               }}
-              className={`min-h-64 min-w-56 rounded-2xl border-2 p-3 transition ${over === s ? "border-marigold-500 bg-aubergine-50/60" : "border-transparent bg-white/25"}`}
+              className={`min-h-64 min-w-56 rounded-2xl border-2 p-3 transition ${over === s ? "border-aqua-500 bg-ink-50/60" : "border-transparent bg-white/25"}`}
             >
               <div className="mb-3 flex items-center justify-between px-1">
-                <span className="flex items-center gap-2 text-sm font-bold text-aubergine-900">
+                <span className="flex items-center gap-2 text-sm font-bold text-ink-900">
                   <span className={`size-2.5 rounded-full ${meta.bar}`} /> {meta.label}
                 </span>
                 <span className="chip bg-white text-slate-500">{list.length}</span>
@@ -86,20 +86,20 @@ export default function Pipeline() {
                       <GripVertical className="mt-1 size-4 shrink-0 text-slate-300" />
                       <Avatar name={c.name} size="size-8 text-xs" />
                       <div className="min-w-0 flex-1">
-                        <Link to={`/app/candidates/${c.id}`} className="block truncate text-sm font-semibold text-aubergine-900 hover:text-aubergine-600">
+                        <Link to={`/app/candidates/${c.id}`} className="block truncate text-sm font-semibold text-ink-900 hover:text-ink-600">
                           {c.name}
                         </Link>
                         <div className="truncate text-[11px] text-slate-500">{c.targetRole}</div>
                       </div>
-                      <span className="text-xs font-bold text-aubergine-900">{c.employability}</span>
+                      <span className="text-xs font-bold text-ink-900">{c.employability}</span>
                     </div>
                     {s === "interview" && c.interviewAt && (
-                      <div className="mt-2 flex items-center gap-1 text-[11px] text-aubergine-600">
+                      <div className="mt-2 flex items-center gap-1 text-[11px] text-ink-600">
                         <CalendarClock className="size-3" /> {fmtDate(c.interviewAt)} · {c.interviewMode}
                       </div>
                     )}
                     <select
-                      className="mt-2 w-full rounded-lg border border-aubergine-950/10 bg-white/50 px-2 py-1 text-xs"
+                      className="mt-2 w-full rounded-lg border border-ink-950/10 bg-white/50 px-2 py-1 text-xs"
                       value={c.status}
                       onChange={(e) => move(c, e.target.value)}
                       aria-label={`Move ${c.name}`}

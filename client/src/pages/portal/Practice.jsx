@@ -1,30 +1,41 @@
 import { useState } from "react";
 import { useCountdown } from "../../lib/useCountdown.js";
-import { ChevronLeft, Clock, Code2, Lightbulb, ListChecks, Play, Sparkles } from "lucide-react";
+import { BookOpenCheck, ChevronLeft, Clock, Code2, Database, Lightbulb, ListChecks, Play, Sparkles } from "lucide-react";
 import { post } from "../../lib/api.js";
 import { DIFFICULTIES, LANGUAGES, TOPICS } from "../../lib/constants.js";
 import { ErrorNote, LoadingButton, MockNote, PageHeader, Select } from "../../components/ui.jsx";
+import ProblemBank from "./practice/ProblemBank.jsx";
+import TopicQuiz from "./practice/TopicQuiz.jsx";
+
+const TABS = [
+  ["bank", "Problem Bank", Database],
+  ["coding", "AI Coding", Code2],
+  ["quiz", "Topic Quiz", BookOpenCheck],
+  ["mcq", "AI MCQ Test", ListChecks],
+];
 
 export default function Practice() {
-  const [tab, setTab] = useState("coding");
+  const [tab, setTab] = useState("bank");
   return (
     <div className="space-y-6">
       <PageHeader
         tag="Practice Lab 2.0"
         title="AI Practice & Assessment Lab"
-        subtitle="Intelligent coding playground & multi-question assessment engine"
+        subtitle="Solve real problems with test cases, take topic quizzes, or generate AI challenges"
         right={
-          <div className="glass flex gap-1 rounded-full p-1">
-            <button className={`pill-tab ${tab === "coding" ? "pill-tab-active" : ""}`} onClick={() => setTab("coding")}>
-              <Code2 className="size-4" /> Coding Playground
-            </button>
-            <button className={`pill-tab ${tab === "mcq" ? "pill-tab-active" : ""}`} onClick={() => setTab("mcq")}>
-              <ListChecks className="size-4" /> MCQ Assessment
-            </button>
+          <div className="glass flex flex-wrap gap-1 rounded-full p-1" role="tablist">
+            {TABS.map(([id, label, Icon]) => (
+              <button key={id} role="tab" aria-selected={tab === id} className={`pill-tab ${tab === id ? "pill-tab-active" : ""}`} onClick={() => setTab(id)}>
+                <Icon className="size-4" /> {label}
+              </button>
+            ))}
           </div>
         }
       />
-      {tab === "coding" ? <Coding /> : <Mcq />}
+      {tab === "bank" && <ProblemBank />}
+      {tab === "coding" && <Coding />}
+      {tab === "quiz" && <TopicQuiz />}
+      {tab === "mcq" && <Mcq />}
     </div>
   );
 }
@@ -33,7 +44,7 @@ function Controls({ opts, setOpts, countOptions, onGenerate, loading, label }) {
   const set = (k) => (v) => setOpts({ ...opts, [k]: v });
   return (
     <div className="card space-y-4">
-      <h2 className="font-bold text-aubergine-900">Playground controls</h2>
+      <h2 className="font-bold text-ink-900">Playground controls</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Select label="Topic" value={opts.topic} onChange={set("topic")} options={TOPICS} />
         <label className="block">
@@ -105,7 +116,7 @@ function Coding() {
         </button>
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="card space-y-4">
-            <h2 className="text-xl font-bold text-aubergine-900">{p.title}</h2>
+            <h2 className="text-xl font-bold text-ink-900">{p.title}</h2>
             <p className="text-sm whitespace-pre-wrap text-slate-600">{p.statement}</p>
             {p.examples?.map((ex, i) => (
               <div key={i} className="rounded-xl bg-white/50 p-3 font-mono text-xs">
@@ -132,13 +143,13 @@ function Coding() {
             </div>
           </div>
           <div className="space-y-4">
-            <div className="overflow-hidden rounded-2xl bg-aubergine-950 shadow">
-              <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-xs text-aubergine-200">
+            <div className="overflow-hidden rounded-2xl bg-ink-950 shadow">
+              <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-xs text-ink-200">
                 <span>{set.language}</span>
                 <span>solution</span>
               </div>
               <textarea
-                className="h-80 w-full resize-y bg-transparent p-4 font-mono text-sm text-aubergine-50 outline-none"
+                className="h-80 w-full resize-y bg-transparent p-4 font-mono text-sm text-ink-50 outline-none"
                 spellCheck="false"
                 value={st.code}
                 onChange={(e) => update(active, { code: e.target.value })}
@@ -174,7 +185,7 @@ function Coding() {
       {set && (
         <div className="card space-y-5">
           <MockNote show={set.mock} />
-          <h2 className="text-xl font-bold text-aubergine-900">Coding Session Scorecard</h2>
+          <h2 className="text-xl font-bold text-ink-900">Coding Session Scorecard</h2>
           <div className="grid gap-3 sm:grid-cols-4">
             <ScoreTile label="Overall accuracy" value={`${accuracy}%`} />
             <ScoreTile label="Problems solved" value={`${solved} / ${set.problems.length}`} tone="text-emerald-600" />
@@ -185,10 +196,10 @@ function Coding() {
             {set.problems.map((p, i) => {
               const r = states[i]?.result;
               return (
-                <button key={i} onClick={() => setActive(i)} className="flex w-full items-center gap-4 rounded-xl border border-aubergine-950/10 p-4 text-left hover:border-marigold-500">
+                <button key={i} onClick={() => setActive(i)} className="flex w-full items-center gap-4 rounded-xl border border-ink-950/10 p-4 text-left hover:border-aqua-500">
                   <span className="grid size-7 place-items-center rounded-full bg-slate-100 text-xs font-bold">{i + 1}</span>
                   <div className="flex-1">
-                    <div className="font-semibold text-aubergine-900">{p.title}</div>
+                    <div className="font-semibold text-ink-900">{p.title}</div>
                     <div className="text-xs text-slate-500">
                       Topic: {set.topic} · Hints: {states[i]?.hints}/{p.hints?.length || 0}
                     </div>
@@ -209,7 +220,7 @@ function Verdict({ r }) {
     <div className="card space-y-3">
       <div className="flex items-center justify-between">
         <StatusChip status={r.status} />
-        <span className="text-2xl font-extrabold text-aubergine-900">{r.score}/100</span>
+        <span className="text-2xl font-extrabold text-ink-900">{r.score}/100</span>
       </div>
       <div className="flex gap-2 text-xs">
         <span className="chip bg-slate-100">Time: {r.timeComplexity}</span>
@@ -234,7 +245,7 @@ function StatusChip({ status }) {
   return <span className={`chip uppercase ${map[status] || "bg-slate-100 text-slate-500"}`}>{status || "Unattempted"}</span>;
 }
 
-function ScoreTile({ label, value, tone = "text-aubergine-900" }) {
+function ScoreTile({ label, value, tone = "text-ink-900" }) {
   return (
     <div className="rounded-xl bg-white/50 p-4 text-center">
       <div className="text-[10px] font-semibold text-slate-500 uppercase">{label}</div>
@@ -299,14 +310,14 @@ function Mcq() {
       <div className="card space-y-5">
         <div className="text-center">
           <div className="label">Assessment complete</div>
-          <div className="text-5xl font-extrabold text-aubergine-900">{Math.round((correct / test.questions.length) * 100)}%</div>
+          <div className="text-5xl font-extrabold text-ink-900">{Math.round((correct / test.questions.length) * 100)}%</div>
           <div className="text-sm text-slate-500">
             {correct} of {test.questions.length} correct
           </div>
         </div>
         {test.questions.map((qq, i) => (
           <div key={i} className={`rounded-xl border p-4 ${answers[i] === qq.answerIndex ? "border-emerald-200 bg-emerald-50/50" : "border-red-200 bg-red-50/50"}`}>
-            <div className="font-medium text-aubergine-900">
+            <div className="font-medium text-ink-900">
               {i + 1}. {qq.question}
             </div>
             <div className="mt-1 text-sm">
@@ -323,7 +334,7 @@ function Mcq() {
     <div className="card space-y-5">
       <MockNote show={test.mock} />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="chip bg-aubergine-50 text-aubergine-700">
+        <span className="chip bg-ink-50 text-ink-700">
           Question {idx + 1} of {test.questions.length}
         </span>
         <div className="flex flex-wrap gap-1">
@@ -332,7 +343,7 @@ function Mcq() {
               key={i}
               onClick={() => setIdx(i)}
               className={`size-7 rounded-full text-xs font-semibold ${
-                i === idx ? "bg-aubergine-900 text-white" : answers[i] !== null ? "bg-aubergine-100 text-aubergine-700" : "bg-slate-100 text-slate-500"
+                i === idx ? "bg-ink-900 text-white" : answers[i] !== null ? "bg-ink-100 text-ink-700" : "bg-slate-100 text-slate-500"
               }`}
             >
               {i + 1}
@@ -343,14 +354,14 @@ function Mcq() {
           <Clock className="size-3" /> {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, "0")}
         </span>
       </div>
-      <h3 className="text-lg font-semibold text-aubergine-900">{q.question}</h3>
-      {q.code && <pre className="overflow-x-auto rounded-xl bg-aubergine-950 p-4 font-mono text-sm text-aubergine-50">{q.code}</pre>}
+      <h3 className="text-lg font-semibold text-ink-900">{q.question}</h3>
+      {q.code && <pre className="overflow-x-auto rounded-xl bg-ink-950 p-4 font-mono text-sm text-ink-50">{q.code}</pre>}
       <div className="grid gap-3 sm:grid-cols-2">
         {q.options.map((o, i) => (
           <button
             key={i}
             onClick={() => setAnswers((a) => a.map((x, j) => (j === idx ? i : x)))}
-            className={`rounded-xl border px-4 py-3 text-left text-sm ${answers[idx] === i ? "border-marigold-500 bg-aubergine-50 ring-2 ring-marigold-400/30" : "border-aubergine-950/10 hover:bg-aubergine-50/60"}`}
+            className={`rounded-xl border px-4 py-3 text-left text-sm ${answers[idx] === i ? "border-aqua-500 bg-ink-50 ring-2 ring-aqua-400/30" : "border-ink-950/10 hover:bg-ink-50/60"}`}
           >
             {o}
           </button>

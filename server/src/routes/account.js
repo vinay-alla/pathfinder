@@ -33,7 +33,7 @@ router.put("/settings", async (req, res) => {
 
 router.post("/password", async (req, res) => {
   const { currentPassword, newPassword } = req.body || {};
-  if (typeof currentPassword !== "string" || !(await bcrypt.compare(currentPassword, req.user.passwordHash)))
+  if (req.user.passwordHash && (typeof currentPassword !== "string" || !(await bcrypt.compare(currentPassword, req.user.passwordHash))))
     return res.status(400).json({ error: "Your current password is incorrect" });
   const pwError = checkPassword(newPassword);
   if (pwError) return res.status(400).json({ error: pwError });
@@ -134,9 +134,11 @@ router.get("/export", async (req, res) => {
 });
 
 router.delete("/", async (req, res) => {
-  const { password } = req.body || {};
-  if (typeof password !== "string" || !(await bcrypt.compare(password, req.user.passwordHash)))
-    return res.status(400).json({ error: "Password is incorrect" });
+  const { password, confirmEmail } = req.body || {};
+  const confirmed = req.user.passwordHash
+    ? typeof password === "string" && (await bcrypt.compare(password, req.user.passwordHash))
+    : typeof confirmEmail === "string" && confirmEmail.trim().toLowerCase() === req.user.email;
+  if (!confirmed) return res.status(400).json({ error: req.user.passwordHash ? "Password is incorrect" : "Type your email exactly to confirm" });
   const id = req.user._id;
   if (req.user.role === "admin" && !(await User.countDocuments({ role: "admin", disabled: { $ne: true }, _id: { $ne: id } })))
     return res.status(400).json({ error: "You're the only admin. Make someone else an admin before deleting your account." });

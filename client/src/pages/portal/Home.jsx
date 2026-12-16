@@ -4,8 +4,10 @@ import { ArrowRight, Award, BookOpen, Bot, Briefcase, CalendarClock, ClipboardCh
 import { api } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
 import { ErrorNote, ProgressBar } from "../../components/ui.jsx";
-import { Bloom, Caps, FlutedGlass, Rule } from "../../components/editorial.jsx";
+import { Caps } from "../../components/editorial.jsx";
 import { STATUS_STYLE, fmtWhen } from "../../lib/notifications.js";
+import { buildJourney } from "../../lib/journey.js";
+import JourneyPath from "../../components/JourneyPath.jsx";
 import Spinner from "../../components/Spinner.jsx";
 
 function greeting() {
@@ -42,42 +44,42 @@ export default function Home() {
   return (
     <div className="space-y-6">
       {/* Hero */}
-      <div className="relative isolate flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-2xl bg-aubergine-950 p-7 text-white shadow-lg md:p-9">
-        <Bloom grain={false} className="absolute -top-16 right-[8%] -z-10 h-[230%] w-auto max-w-none opacity-60" />
-        <FlutedGlass columns={9} tone="dark" className="-z-10" />
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-br from-navy-950 via-navy-900 to-brand-600 p-7 text-white shadow-lg">
         <div>
-          <Caps className="text-marigold-300">Personalized home hub</Caps>
-          <Rule className="mt-2 text-marigold-300" />
-          <h1 className="mt-4 text-3xl font-black tracking-[-0.04em] md:text-5xl">
+          <span className="chip bg-white/10 text-blue-100">PERSONALIZED HOME HUB</span>
+          <h1 className="mt-3 text-3xl font-extrabold md:text-4xl">
             {greeting()}, {user.name.split(" ")[0]}! 👋
           </h1>
-          <p className="mt-2 text-sm text-aubergine-100">
+          <p className="mt-2 text-sm text-blue-100">
             Role target: <b className="text-white">{user.targetRole || "Not set"}</b> · Employability index:{" "}
             <span className="chip bg-emerald-400/20 text-emerald-200">{d.employability}%</span>
           </p>
         </div>
-        <Link to="/app/skill-gap" className="btn-accent">
+        <Link to="/app/skill-gap" className="btn bg-brand-500 text-white hover:bg-brand-600">
           Analyze my skills <ArrowRight className="size-4" />
         </Link>
       </div>
+
+      {/* Placement journey: where the student is and what to do next */}
+      <JourneyCard journey={buildJourney(d, opps)} />
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Streak */}
         <div className="card">
           <div className="flex items-center justify-between">
             <span className="label">Learning streak</span>
-            <span className="grid size-8 place-items-center rounded-lg bg-marigold-100 text-marigold-700">
+            <span className="grid size-8 place-items-center rounded-lg bg-aqua-100 text-aqua-700">
               <Flame className="size-4" />
             </span>
           </div>
-          <div className="mt-1 text-4xl font-extrabold text-aubergine-900">
+          <div className="mt-1 text-4xl font-extrabold text-ink-900">
             {d.streak} <span className="text-xl">Days</span>
           </div>
           <p className="mt-1 text-xs text-slate-500">Keep learning daily to maintain recruiter priority placement boost!</p>
           <div className="mt-4 flex justify-between">
             {d.week.map((w) => (
               <div key={w.day} className="text-center">
-                <div className={`grid size-8 place-items-center rounded-full text-[10px] font-bold ${w.active ? "bg-marigold-500 text-aubergine-950" : "bg-slate-100 text-slate-500"}`}>
+                <div className={`grid size-8 place-items-center rounded-full text-[10px] font-bold ${w.active ? "bg-aqua-500 text-ink-950" : "bg-slate-100 text-slate-500"}`}>
                   {new Date(w.day + "T00:00").toLocaleDateString("en", { weekday: "narrow" })}
                 </div>
               </div>
@@ -89,8 +91,8 @@ export default function Home() {
         <div className="card lg:col-span-2">
           <div className="flex items-start justify-between">
             <div>
-              <span className="label text-aubergine-600!">Active career roadmap</span>
-              <h2 className="text-lg font-bold text-aubergine-900">{user.targetRole ? `${user.targetRole} Track` : "No roadmap yet"}</h2>
+              <span className="label text-ink-600!">Active career roadmap</span>
+              <h2 className="text-lg font-bold text-ink-900">{user.targetRole ? `${user.targetRole} Track` : "No roadmap yet"}</h2>
             </div>
             <Link to="/app/roadmap" className="btn-ghost py-1.5 text-xs">
               {d.roadmap.totalStages ? "View roadmap" : "Generate"} <ArrowRight className="size-3.5" />
@@ -100,9 +102,9 @@ export default function Home() {
             <>
               <div className="mt-5 flex justify-between text-xs">
                 <span className="text-slate-500">
-                  Active: <b className="text-aubergine-900">{d.roadmap.currentStage}</b>
+                  Active: <b className="text-ink-900">{d.roadmap.currentStage}</b>
                 </span>
-                <span className="font-semibold text-aubergine-600">{d.roadmap.progress}% overall</span>
+                <span className="font-semibold text-ink-600">{d.roadmap.progress}% overall</span>
               </div>
               <div className="mt-2">
                 <ProgressBar value={d.roadmap.progress} />
@@ -119,19 +121,19 @@ export default function Home() {
 
       {/* Metrics */}
       <div>
-        <h3 className="label mb-3 text-aubergine-600!">Live employability metrics</h3>
+        <h3 className="label mb-3 text-ink-600!">Live employability metrics</h3>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {metrics.map(({ label, value, icon: Icon }) => (
             <div key={label} className="card">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-slate-500 uppercase">{label}</span>
-                <span className="grid size-8 place-items-center rounded-lg bg-aubergine-100 text-aubergine-700">
+                <span className="grid size-8 place-items-center rounded-lg bg-ink-100 text-ink-700">
                   <Icon className="size-4" />
                 </span>
               </div>
-              <div className="mt-3 text-2xl font-extrabold text-aubergine-900">{value}%</div>
+              <div className="mt-3 text-2xl font-extrabold text-ink-900">{value}%</div>
               <div className="mt-2">
-                <ProgressBar value={value} color="bg-marigold-500" />
+                <ProgressBar value={value} color="bg-aqua-500" />
               </div>
             </div>
           ))}
@@ -142,7 +144,7 @@ export default function Home() {
       {opps.length > 0 && (
         <div className="card">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-aubergine-600 uppercase">
+            <h3 className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-ink-600 uppercase">
               <Briefcase className="size-4" /> Your opportunities
             </h3>
             <span className="text-xs text-slate-500">{opps.length} recruiter update{opps.length > 1 ? "s" : ""}</span>
@@ -152,15 +154,15 @@ export default function Home() {
               .sort((a, b) => (b.status === "interview") - (a.status === "interview"))
               .slice(0, 4)
               .map((o) => (
-                <li key={o.id} className="flex items-start gap-3 rounded-2xl border border-aubergine-950/10 bg-white/50 p-4">
+                <li key={o.id} className="flex items-start gap-3 rounded-2xl border border-ink-950/10 bg-white/50 p-4">
                   <span className={`chip shrink-0 ${STATUS_STYLE[o.status].chip}`}>{STATUS_STYLE[o.status].label}</span>
                   <div className="min-w-0 text-sm">
-                    <p className="font-semibold text-aubergine-950">
+                    <p className="font-semibold text-ink-950">
                       {o.recruiter}
                       {o.company && <span className="font-normal text-slate-500"> · {o.company}</span>}
                     </p>
                     {o.interviewAt ? (
-                      <p className="mt-1 flex items-center gap-1 text-xs font-medium text-marigold-800">
+                      <p className="mt-1 flex items-center gap-1 text-xs font-medium text-aqua-800">
                         <CalendarClock className="size-3.5" /> {fmtWhen(o.interviewAt)} · {o.interviewMode}
                       </p>
                     ) : (
@@ -177,10 +179,10 @@ export default function Home() {
       {learn?.modules.length > 0 && (
         <div className="card">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-aubergine-600 uppercase">
+            <h3 className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-ink-600 uppercase">
               <BookOpen className="size-4" /> Synced learning modules
             </h3>
-            <Link to="/app/learn" className="text-xs font-semibold text-aubergine-600 hover:underline">
+            <Link to="/app/learn" className="text-xs font-semibold text-ink-600 hover:underline">
               View all modules →
             </Link>
           </div>
@@ -188,16 +190,16 @@ export default function Home() {
             {learn.modules.slice(0, 4).map((m) => {
               const next = m.lessons.find((l) => !l.done) || m.lessons[0];
               return (
-                <div key={m.index} className="flex flex-col rounded-xl border border-aubergine-950/10 p-4">
+                <div key={m.index} className="flex flex-col rounded-xl border border-ink-950/10 p-4">
                   <div className="flex items-center justify-between text-[10px]">
                     <span className="chip bg-slate-100 text-slate-600">{m.level}</span>
                     <span className="text-slate-500">{m.weeks === 1 ? "~1 week" : `~${m.weeks} weeks`}</span>
                   </div>
-                  <div className="mt-2 line-clamp-2 text-sm font-semibold text-aubergine-900">{m.title}</div>
+                  <div className="mt-2 line-clamp-2 text-sm font-semibold text-ink-900">{m.title}</div>
                   <div className="mt-auto pt-3">
                     <div className="mb-1 flex justify-between text-xs text-slate-500">
                       <span>Progress</span>
-                      <span className="font-semibold text-aubergine-600">{m.progress}%</span>
+                      <span className="font-semibold text-ink-600">{m.progress}%</span>
                     </div>
                     <ProgressBar value={m.progress} />
                     <Link to={`/app/learn/${m.index}/${next.index}`} className="btn-ghost mt-3 w-full py-2 text-xs">
@@ -219,7 +221,7 @@ export default function Home() {
               <Trophy className="size-5" />
             </span>
             <div>
-              <h3 className="font-bold text-aubergine-900">Achievements & Badges</h3>
+              <h3 className="font-bold text-ink-900">Achievements & Badges</h3>
               <p className="text-xs text-slate-500">Earn career milestone badges as you progress</p>
             </div>
           </div>
@@ -229,14 +231,14 @@ export default function Home() {
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {d.badges.map((b) => (
-            <div key={b.id} className={`rounded-xl border p-4 ${b.unlocked ? "border-marigold-500 bg-aubergine-50/50" : "border-aubergine-950/10"}`}>
+            <div key={b.id} className={`rounded-xl border p-4 ${b.unlocked ? "border-aqua-500 bg-ink-50/50" : "border-ink-950/10"}`}>
               <div className="flex items-center justify-between">
-                <Award className={`size-7 ${b.unlocked ? "text-aubergine-600" : "text-slate-300"}`} />
-                <span className={`chip ${b.unlocked ? "bg-aubergine-600 text-white" : "bg-slate-100 text-slate-500"}`}>
+                <Award className={`size-7 ${b.unlocked ? "text-ink-600" : "text-slate-300"}`} />
+                <span className={`chip ${b.unlocked ? "bg-ink-600 text-white" : "bg-slate-100 text-slate-500"}`}>
                   {b.unlocked ? "UNLOCKED" : "IN PROGRESS"}
                 </span>
               </div>
-              <div className="mt-3 font-semibold text-aubergine-900">{b.title}</div>
+              <div className="mt-3 font-semibold text-ink-900">{b.title}</div>
               <div className="text-xs text-slate-500">{b.desc}</div>
               {!b.unlocked && b.progress !== undefined && (
                 <div className="mt-3">
@@ -257,9 +259,9 @@ export default function Home() {
           ["Roadmap", `${d.roadmap.stagesDone}/${d.roadmap.totalStages}`, "Stages done", Map],
         ].map(([label, n, sub, Icon]) => (
           <div key={label} className="card">
-            <Icon className="size-5 text-aubergine-600" />
+            <Icon className="size-5 text-ink-600" />
             <div className="mt-3 text-[11px] font-semibold text-slate-500 uppercase">{label}</div>
-            <div className="text-2xl font-extrabold text-aubergine-900">{n}</div>
+            <div className="text-2xl font-extrabold text-ink-900">{n}</div>
             <div className="text-xs text-emerald-600">{sub}</div>
           </div>
         ))}
@@ -267,7 +269,7 @@ export default function Home() {
 
       {d.recent.length > 0 && (
         <div className="card">
-          <h3 className="mb-3 font-bold text-aubergine-900">Recent activity</h3>
+          <h3 className="mb-3 font-bold text-ink-900">Recent activity</h3>
           <ul className="divide-y divide-slate-100">
             {d.recent.map((a) => (
               <li key={a._id} className="flex items-center justify-between py-2.5 text-sm">
@@ -275,12 +277,47 @@ export default function Home() {
                   <span className="chip mr-2 bg-slate-100 text-slate-500 uppercase">{a.kind}</span>
                   {a.title}
                 </span>
-                {a.score !== undefined && a.score !== null && <span className="font-semibold text-aubergine-900">{a.score}</span>}
+                {a.score !== undefined && a.score !== null && <span className="font-semibold text-ink-900">{a.score}</span>}
               </li>
             ))}
           </ul>
         </div>
       )}
     </div>
+  );
+}
+
+function JourneyCard({ journey }) {
+  const next = journey.steps[journey.current];
+  return (
+    <section aria-labelledby="journey-title" className="card space-y-5 p-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Caps className="text-slate-500">Your placement journey</Caps>
+          <h2 id="journey-title" className="mt-1 text-2xl font-black tracking-[-0.03em] text-ink-950">
+            {journey.finished ? "You made it. Congratulations!" : `${journey.completed} of ${journey.steps.length} milestones`}
+          </h2>
+        </div>
+        <div className="w-full max-w-56">
+          <ProgressBar value={(journey.completed / journey.steps.length) * 100} color="bg-aqua-500" />
+        </div>
+      </div>
+
+      <JourneyPath journey={journey} />
+
+      {!journey.finished && (
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-cloud-200 pt-5">
+          <div className="min-w-0">
+            <Caps className="text-slate-500">Next step</Caps>
+            <p className="mt-1 text-sm text-slate-600">
+              <b className="text-ink-950">{next.title}.</b> {next.hint}
+            </p>
+          </div>
+          <Link to={next.to} className="btn-accent shrink-0">
+            {next.progress > 0 ? "Continue" : "Start"} <ArrowRight className="size-4" />
+          </Link>
+        </div>
+      )}
+    </section>
   );
 }

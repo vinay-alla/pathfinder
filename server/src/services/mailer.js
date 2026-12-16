@@ -29,11 +29,11 @@ Open this link within 30 minutes to choose a new one:
 ${url}
 
 If you didn't ask for this, you can ignore this email; your password won't change.`;
-  const html = `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:auto;color:#1e0c1c">
+  const html = `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:auto;color:#0b1533">
   <h2 style="margin:0 0 12px">Reset your Pathfinder password</h2>
   <p>Hi ${escapeHtml(name)},</p>
   <p>Someone (hopefully you) asked to reset your password. This link works for 30 minutes:</p>
-  <p><a href="${escapeHtml(url)}" style="display:inline-block;background:#eaa017;color:#1e0c1c;padding:12px 20px;border-radius:999px;font-weight:600;text-decoration:none">Choose a new password</a></p>
+  <p><a href="${escapeHtml(url)}" style="display:inline-block;background:#2563eb;color:#ffffff;padding:12px 20px;border-radius:999px;font-weight:600;text-decoration:none">Choose a new password</a></p>
   <p style="color:#64748b;font-size:13px">If you didn't ask for this, ignore this email; your password won't change.</p>
 </div>`;
   return { subject: "Reset your Pathfinder password", text, html };

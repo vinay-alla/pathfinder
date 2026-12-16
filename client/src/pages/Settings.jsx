@@ -8,7 +8,7 @@ import { ErrorNote, LoadingButton, PageHeader } from "../components/ui.jsx";
 function Section({ icon: Icon, title, children, danger }) {
   return (
     <div className={`card space-y-4 ${danger ? "border-red-200" : ""}`}>
-      <h2 className={`flex items-center gap-2 font-bold ${danger ? "text-red-600" : "text-aubergine-900"}`}>
+      <h2 className={`flex items-center gap-2 font-bold ${danger ? "text-red-600" : "text-ink-900"}`}>
         <Icon className="size-5" /> {title}
       </h2>
       {children}
@@ -32,6 +32,8 @@ export default function Settings() {
     college: ["Institution name (students choose this when linking)", "e.g. VIT Vellore"],
   }[user.role];
   const companyLocked = user.role === "college" && user.verified;
+  // Google/Apple/GitHub/email-link accounts may not have a password yet
+  const hasPassword = user.hasPassword !== false;
 
   // Profile
   const [name, setName] = useState(user.name);
@@ -59,6 +61,7 @@ export default function Settings() {
     try {
       const r = await api("/account/password", { method: "POST", body: { currentPassword: pw.currentPassword, newPassword: pw.newPassword } });
       setToken(r.token);
+      if (!hasPassword) setUser({ ...user, hasPassword: true });
       setPw({ currentPassword: "", newPassword: "", confirm: "" });
       setPwState({ busy: false, saved: true, error: "" });
     } catch (err) {
@@ -89,7 +92,7 @@ export default function Settings() {
     if (!confirm("Permanently delete your account and all your data? This can't be undone.")) return;
     setDelState({ busy: true, error: "" });
     try {
-      await api("/account", { method: "DELETE", body: { password: delPw } });
+      await api("/account", { method: "DELETE", body: hasPassword ? { password: delPw } : { confirmEmail: delPw } });
       logout();
       navigate("/");
     } catch (e) {
@@ -144,12 +147,12 @@ export default function Settings() {
         <Section icon={Eye} title="Recruiter visibility">
           <label className="flex cursor-pointer items-start justify-between gap-4">
             <span className="text-sm text-slate-600">
-              <b className="block text-aubergine-900">Let recruiters find me</b>
+              <b className="block text-ink-900">Let recruiters find me</b>
               Recruiters on Pathfinder can see your name, email, target role, scores, resume and Skill Vault, and can shortlist you or schedule interviews.
             </span>
             <input
               type="checkbox"
-              className="mt-1 size-5 shrink-0 accent-aubergine-600"
+              className="mt-1 size-5 shrink-0 accent-ink-600"
               checked={!!user.openToRecruiters}
               onChange={(e) => saveProfile({ openToRecruiters: e.target.checked })}
             />
@@ -160,14 +163,15 @@ export default function Settings() {
         </Section>
       )}
 
-      <Section icon={KeyRound} title="Change password">
+      <Section icon={KeyRound} title={hasPassword ? "Change password" : "Set a password"}>
         <form onSubmit={changePassword} className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-3">
+          {!hasPassword && <p className="text-sm text-slate-600">You sign in with Google, Apple, GitHub or an email link. Add a password to also sign in with your email and password.</p>}
+          <div className={`grid gap-3 ${hasPassword ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
             {[
-              ["currentPassword", "Current password", "current-password"],
+              hasPassword && ["currentPassword", "Current password", "current-password"],
               ["newPassword", "New password", "new-password"],
               ["confirm", "Confirm new password", "new-password"],
-            ].map(([k, l, ac]) => (
+            ].filter(Boolean).map(([k, l, ac]) => (
               <label key={k} className="block">
                 <span className="label">{l}</span>
                 <input className="input" type="password" autoComplete={ac} value={pw[k]} onChange={(e) => setPw({ ...pw, [k]: e.target.value })} required />
@@ -177,9 +181,9 @@ export default function Settings() {
           <p className="text-[11px] text-slate-500">At least 8 characters, with a letter and a number. Other devices will be signed out.</p>
           <div className="flex items-center gap-3">
             <LoadingButton loading={pwState.busy} loadingText="Updating..." type="submit">
-              Update password
+              {hasPassword ? "Update password" : "Set password"}
             </LoadingButton>
-            <Saved show={pwState.saved} text="Password updated" />
+            <Saved show={pwState.saved} text="Password saved" />
           </div>
           <ErrorNote error={pwState.error} />
         </form>
@@ -203,7 +207,11 @@ export default function Settings() {
           }.
         </p>
         <div className="flex flex-col gap-3 sm:flex-row">
-          <input className="input sm:max-w-xs" type="password" placeholder="Enter your password to confirm" value={delPw} onChange={(e) => setDelPw(e.target.value)} />
+          <input
+            className="input sm:max-w-xs"
+            type={hasPassword ? "password" : "email"}
+            aria-label={hasPassword ? "Your password" : "Your email"}
+            placeholder={hasPassword ? "Enter your password to confirm" : "Type your email to confirm"} value={delPw} onChange={(e) => setDelPw(e.target.value)} />
           <LoadingButton loading={delState.busy} loadingText="Deleting..." className="btn bg-red-600 text-white hover:bg-red-700" disabled={!delPw} onClick={deleteAccount}>
             <Trash2 className="size-4" /> Delete my account
           </LoadingButton>

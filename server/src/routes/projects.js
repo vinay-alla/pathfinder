@@ -2,8 +2,9 @@ import { Router } from "express";
 import mongoose from "mongoose";
 import { requireAuth } from "../middleware/auth.js";
 import Project from "../models/Project.js";
-import { generateJSON } from "../services/gemini.js";
+import { generateJSON } from "../services/llm/index.js";
 import { DOMAINS, STACKS, recommendPrompt } from "../services/projects.js";
+import { CATALOG } from "../services/projectCatalog.js";
 import { emptyResume } from "../services/ats.js";
 
 const router = Router();
@@ -79,6 +80,55 @@ router.post("/recommend", async (req, res) => {
   res.json({ recommendations: recs.slice(0, 4), mock: !!r._mock });
 });
 
+// ---- Catalog ---------------------------------------------------------------------------
+router.get("/catalog", (_req, res) => res.json({ projects: CATALOG }));
+
+// ---- GitHub: link a username and list public repositories ---------------------------------
+const GH_USER = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
+const repoCache = new Map(); // username -> { at, repos }; keeps us well inside GitHub's anonymous rate limit
+
+router.put("/github", async (req, res) => {
+  const username = str(req.body.username, 39).trim();
+  if (username && !GH_USER.test(username)) return res.status(400).json({ error: "That isn't a valid GitHub username" });
+  req.user.githubUsername = username;
+  await req.user.save();
+  res.json({ user: req.user.toPublic() });
+});
+
+router.get("/github/repos", async (req, res) => {
+  const username = str(req.query.user, 39).trim() || req.user.githubUsername;
+  if (!username) return res.status(400).json({ error: "Add your GitHub username first" });
+  if (!GH_USER.test(username)) return res.status(400).json({ error: "That isn't a valid GitHub username" });
+  const key = username.toLowerCase();
+  const hit = repoCache.get(key);
+  if (hit && Date.now() - hit.at < 10 * 60 * 1000) return res.json({ username, repos: hit.repos });
+  try {
+    const r = await fetch(`https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=50`, {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "Pathfinder", ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (r.status === 404) return res.status(404).json({ error: `GitHub user "${username}" wasn't found` });
+    if (r.status === 403 || r.status === 429) return res.status(503).json({ error: "GitHub is rate-limiting requests. Try again in a few minutes." });
+    if (!r.ok) return res.status(502).json({ error: "Couldn't reach GitHub. Try again." });
+    const repos = (await r.json()).map((x) => ({
+      name: x.name,
+      url: x.html_url,
+      description: x.description || "",
+      language: x.language || "",
+      stars: x.stargazers_count,
+      fork: x.fork,
+      topics: x.topics || [],
+      homepage: x.homepage || "",
+      updatedAt: x.pushed_at || x.updated_at,
+    }));
+    repoCache.set(key, { at: Date.now(), repos });
+    if (repoCache.size > 500) repoCache.delete(repoCache.keys().next().value);
+    res.json({ username, repos });
+  } catch {
+    res.status(502).json({ error: "Couldn't reach GitHub. Try again." });
+  }
+});
+
 // ---- Library -------------------------------------------------------------------------
 router.get("/", async (req, res) => {
   res.json({ projects: await Project.find({ user: req.user._id }).sort({ updatedAt: -1 }) });
@@ -91,7 +141,9 @@ router.post("/", async (req, res) => {
   if (clean.milestones.length < 3) return res.status(400).json({ error: "A project needs at least 3 milestones" });
   if (await Project.exists({ user: req.user._id, title: clean.title, status: "in_progress" }))
     return res.status(409).json({ error: "This project is already in your library" });
-  const project = await Project.create({ ...clean, user: req.user._id });
+  const repoUrl = str(rec.repoUrl, 300), demoUrl = str(rec.demoUrl, 300);
+  const links = { ...(validUrl(repoUrl) && { repoUrl }), ...(validUrl(demoUrl) && { demoUrl }) };
+  const project = await Project.create({ ...clean, ...links, user: req.user._id });
   res.status(201).json({ project });
 });
 

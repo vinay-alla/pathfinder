@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Download, FileText, Loader2, ScanSearch, Wand2 } from "lucide-react";
+import { Building2, Check, Download, FileText, Loader2, ScanSearch, Wand2 } from "lucide-react";
 import { api, post } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
 import { ErrorNote, PageHeader } from "../../components/ui.jsx";
@@ -9,11 +9,13 @@ import Builder from "./resume/Builder.jsx";
 import ResumePreview from "./resume/ResumePreview.jsx";
 import AtsInsights from "./resume/AtsInsights.jsx";
 import Rewriter from "./resume/Rewriter.jsx";
+import CompanyReadiness from "./resume/CompanyReadiness.jsx";
 
 const TABS = [
   ["builder", "Resume Builder", FileText],
   ["ats", "ATS Insights", ScanSearch],
   ["rewriter", "AI Rewriter", Wand2],
+  ["company", "Company Readiness", Building2],
 ];
 
 export default function Resume() {
@@ -102,7 +104,7 @@ export default function Resume() {
         {TABS.map(([id, label, Icon]) => (
           <button key={id} className={`pill-tab ${tab === id ? "pill-tab-active" : ""}`} onClick={() => setTab(id)}>
             <Icon className="size-4" /> {label}
-            {id === "ats" && ats && <span className={`chip ml-1 ${tab === id ? "bg-white/20" : "bg-aubergine-50 text-aubergine-700"}`}>{ats.score}</span>}
+            {id === "ats" && ats && <span className={`chip ml-1 ${tab === id ? "bg-white/20" : "bg-ink-50 text-ink-700"}`}>{ats.score}</span>}
           </button>
         ))}
       </div>
@@ -112,7 +114,7 @@ export default function Resume() {
           <Builder resume={resume} onChange={setResume} />
           <div className="xl:sticky xl:top-24 xl:self-start">
             <div className="label">Live preview</div>
-            <div className="max-h-[calc(100vh-9rem)] overflow-auto rounded-2xl border border-aubergine-950/10 shadow-sm">
+            <div className="max-h-[calc(100vh-9rem)] overflow-auto rounded-2xl border border-ink-950/10 shadow-sm">
               <ResumePreview resume={resume} />
             </div>
           </div>
@@ -136,6 +138,7 @@ export default function Resume() {
       )}
 
       {tab === "rewriter" && <Rewriter resume={resume} role={role} onReplace={replaceBullet} />}
+      {tab === "company" && <CompanyReadiness />}
 
       {/* Only this copy is printed (see index.css) */}
       {createPortal(
