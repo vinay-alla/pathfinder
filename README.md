@@ -2,7 +2,9 @@
 
 **An AI placement coach for engineering students: it finds your skill gaps, builds the roadmap, drills you on code and interviews, scores your resume, and puts you in front of recruiters.**
 
-**Live demo:** LIVE_URL_PENDING · sign in with `priya@demo.pathfinder.local` / `demo1234`, or `recruiter@demo.pathfinder.local` (Recruiter tab)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/vinay-alla/pathfinder)
+
+**Demo logins** (after `npm run seed`): `priya@demo.pathfinder.local` / `demo1234`, or `recruiter@demo.pathfinder.local` (Recruiter tab)
 
 [![CI](https://github.com/vinay-alla/pathfinder/actions/workflows/ci.yml/badge.svg)](https://github.com/vinay-alla/pathfinder/actions/workflows/ci.yml)
 
@@ -51,7 +53,7 @@ flowchart LR
 
 ## Run it locally
 
-Requires Node.js 20 or later. No database or API key is needed: an embedded MongoDB and sample AI responses are used by default.
+Requires Node.js 20.19 or later. No database or API key is needed: an embedded MongoDB and sample AI responses are used by default.
 
 ```bash
 npm run install:all
