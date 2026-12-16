@@ -6,9 +6,9 @@ import mongoose from "mongoose";
 
 const DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.data");
 
-const EMBEDDED_PORT = Number(process.env.EMBEDDED_MONGO_PORT) || 27027;
 // Pinned: newer MongoDB builds don't start on Windows 10, and server/.data was created with 7.0
 const binary = { version: "7.0.24" };
+const EMBEDDED_PORT = Number(process.env.EMBEDDED_MONGO_PORT) || 27027;
 
 let memoryServer;
 let memoryIsEphemeral = false;

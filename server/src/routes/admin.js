@@ -147,7 +147,7 @@ router.post("/mentorships", async (req, res) => {
   const link = await Mentorship.findOneAndUpdate(
     { mentor: mentor._id, student: student._id },
     { $set: { status: "active", acceptedAt: new Date() }, $setOnInsert: { invitedBy: "admin" } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
   res.status(201).json({ ok: true, id: String(link._id), mentor: mentor.name, student: student.name });
 });

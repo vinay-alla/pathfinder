@@ -20,7 +20,7 @@
 - **Swappable LLM provider with validated output.** All 19 AI features go through one `generateJSON()` call. `LLM_PROVIDER` picks Gemini or Claude, and without a key the app runs on built-in samples. Every reply is checked against a schema taken from that feature's sample. Invalid replies are retried once with the exact errors sent back to the model ([details](docs/EVALS.md#2-schema-validation-and-retry-for-every-ai-json-response)).
 - **Measured, not assumed.** The ATS scorer has a 15-resume golden set with expected score bands and ranking checks. It found two real limitations, both documented: strong resumes all score 96–100, and scoring against the wrong role costs too little. The interview grader has a consistency eval: 20 answers × 3 runs ([EVALS.md](docs/EVALS.md)).
 - **Sandboxed code judge in the browser.** Students' JavaScript or Python (Pyodide/WebAssembly) runs in a Web Worker with its own Content-Security-Policy, so it has no network and no DOM access. Each submission runs 127 hidden edge cases plus stress inputs that brute force can't finish within the time limit, and memory errors are reported as such. Every test case is checked against reference solutions.
-- **Tested at three levels, all in CI.** 110 API, LLM and ATS tests run against an in-memory MongoDB. 73 Vitest + React Testing Library tests cover components and the sandbox. 9 Playwright flows run against a freshly seeded server: onboarding → skill gap → roadmap, practice submission, mock interview, resume score, recruiter shortlisting.
+- **Tested at three levels, all in CI.** 110 API, LLM and ATS tests run against an in-memory MongoDB. 73 Vitest + React Testing Library tests cover components and the sandbox. 9 Playwright flows run against a freshly seeded server: onboarding → skill gap → roadmap, practice submission, mock interview, resume score, recruiter shortlisting, and the college and mentor portals.
 - **Production basics done properly.** One deployable service (Express serves the React build) with Helmet CSP, rate limits, and bcrypt plus JWT revocation on password change. Sign-in covers Google, Apple, GitHub and single-use email links. Students choose whether recruiters can see them, can export their data and can delete their account.
 
 ## Architecture
@@ -63,7 +63,7 @@ npm run install:all
 npm run seed --prefix server
 ```
 
-Demo logins (password `demo1234`): students such as `priya@demo.pathfinder.local`, plus `recruiter@`, `college@` (verified IIT Hyderabad placement cell, 4 linked students), `mentor@` (2 mentees, 1 pending invitation) and `admin@demo.pathfinder.local` (embedded database only); pick the matching role tab when signing in. Re-running the seed replaces only `@demo.pathfinder.local` accounts. Don't run it against a production database.
+Demo logins (password `demo1234`): students such as `priya@demo.pathfinder.local`, plus `recruiter@`, `college@` (verified IIT Hyderabad placement cell, 4 linked students), `mentor@` (2 mentees, 1 pending invitation) and `admin@demo.pathfinder.local`; pick the matching role tab when signing in. Re-running the seed replaces only `@demo.pathfinder.local` accounts. Don't run it against a database with real users ([why](docs/DEPLOYMENT.md#demo-data-optional)).
 
 ```bash
 npm run server
