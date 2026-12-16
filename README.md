@@ -14,6 +14,7 @@
 | --- | --- | --- |
 | ![Home](docs/screenshots/1-home.png) **Home**: placement journey and live scores | ![Skill gap](docs/screenshots/2-skill-gap.png) **Skill Gap**: readiness for a role and company | ![Lesson](docs/screenshots/3-learn-lesson.png) **Learn**: each roadmap topic becomes a lesson |
 | ![Practice](docs/screenshots/4-practice-coding.png) **Practice**: JS/Python graded on hidden and stress tests | ![Mock interview](docs/screenshots/5-mock-interview.png) **Mock Interview**: timed, voice or typed, graded per answer | ![Recruiter pipeline](docs/screenshots/6-recruiter-pipeline.png) **Recruiter Pipeline**: shortlist → interview → hire |
+| ![College dashboard](docs/screenshots/7-college-dashboard.png) **College Portal**: cohort readiness, placements and at-risk students | ![Mentor view of a mentee](docs/screenshots/8-mentor-mentee.png) **Mentor Portal**: scores, goals with due dates and feedback | ![Mentors & College](docs/screenshots/9-mentors-and-college.png) **Mentors & College**: students choose who sees their progress |
 
 ## Engineering highlights
 

@@ -1,8 +1,9 @@
 // Captures the README media from a freshly seeded local instance:
-//   docs/screenshots/*.png  - six key screens
+//   docs/screenshots/*.png  - nine key screens
 //   docs/demo.gif           - a ~60-second tour (needs ffmpeg: FFMPEG=path or ffmpeg on PATH)
 //
 //   npm run build && npm run screenshots          (PW_CHANNEL=chrome to use installed Chrome)
+//   npm run screenshots -- --stills               (screenshots only, no ffmpeg needed)
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -44,8 +45,10 @@ const go = async (p) => {
   await page.waitForLoadState("networkidle");
 };
 const click = (role, name) => page.getByRole(role, { name }).first().click();
-const shot = async (name) => {
-  await page.evaluate(() => window.scrollTo(0, 0));
+// Shows the top of the page, or scrolls to the given element
+const shot = async (name, target) => {
+  if (target) await target.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  else await page.evaluate(() => window.scrollTo(0, 0));
   await pause(600);
   await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
   console.log(`  screenshot ${name}.png`);
@@ -67,8 +70,9 @@ await go("/app");
 await shot("1-home");
 await go("/app/skill-gap");
 await click("button", /Analyze skill gap/);
-await page.getByText("React").first().waitFor().catch(() => {});
-await shot("2-skill-gap");
+const missing = page.getByRole("heading", { name: "MISSING PRIORITY SKILLS" });
+await missing.waitFor();
+await shot("2-skill-gap", missing);
 await go("/app/learn");
 await click("link", /Continue lesson/);
 await page.waitForLoadState("networkidle");
@@ -89,6 +93,25 @@ await shot("5-mock-interview");
 await signIn("recruiter@demo.pathfinder.local", "recruiter");
 await go("/app/pipeline");
 await shot("6-recruiter-pipeline");
+await signIn("college@demo.pathfinder.local", "college");
+await go("/app");
+await page.getByRole("heading", { name: "Placement outcomes" }).waitFor();
+await shot("7-college-dashboard");
+await signIn("mentor@demo.pathfinder.local", "mentor");
+await go("/app");
+await click("link", /Aarav Sharma/);
+await page.getByRole("heading", { name: "Goals" }).waitFor();
+await shot("8-mentor-mentee");
+await signIn("aarav@demo.pathfinder.local");
+await go("/app/mentoring");
+await page.getByRole("heading", { name: "Goals from your mentors" }).waitFor();
+await shot("9-mentors-and-college");
+
+if (process.argv.includes("--stills")) {
+  await browser.close();
+  server.kill();
+  process.exit(0);
+}
 
 // ---- 60-second tour GIF -------------------------------------------------------------
 rmSync(FRAMES, { recursive: true, force: true });
