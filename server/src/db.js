@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
@@ -7,9 +8,36 @@ const DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../
 
 // Pinned: newer MongoDB builds don't start on Windows 10, and server/.data was created with 7.0
 const binary = { version: "7.0.24" };
+const EMBEDDED_PORT = Number(process.env.EMBEDDED_MONGO_PORT) || 27027;
 
 let memoryServer;
 let memoryIsEphemeral = false;
+
+const portAnswers = (port) =>
+  new Promise((resolve) => {
+    const socket = net.connect({ port, host: "127.0.0.1" });
+    const done = (up) => {
+      socket.destroy();
+      resolve(up);
+    };
+    socket.once("connect", () => done(true));
+    socket.once("error", () => done(false));
+  });
+
+/**
+ * Never share the embedded port: we'd silently read and write another checkout's database.
+ * Waits a little first, since a restarting dev server may still be letting go of the port.
+ */
+export async function assertPortFree(port, waitMs = 8000) {
+  const deadline = Date.now() + waitMs;
+  while (await portAnswers(port)) {
+    if (Date.now() >= deadline)
+      throw new Error(
+        `Port ${port} is already in use, probably by another Pathfinder server's embedded MongoDB. Stop that server, or set EMBEDDED_MONGO_PORT to a free port (or MONGODB_URI to your own database).`
+      );
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
 
 export async function connectDB({ ephemeral = false } = {}) {
   let uri = process.env.MONGODB_URI;
@@ -22,13 +50,14 @@ export async function connectDB({ ephemeral = false } = {}) {
     uri = memoryServer.getUri("pathfinder-test");
   } else if (!uri) {
     // Dev fallback: run an embedded MongoDB that persists to server/.data
+    await assertPortFree(EMBEDDED_PORT);
     const { MongoMemoryServer } = await import("mongodb-memory-server");
     const dbPath = DATA_DIR;
     fs.mkdirSync(dbPath, { recursive: true });
     memoryServer = await MongoMemoryServer.create({
       binary,
       // syncdelay 5: checkpoint every 5s (default 60s) so a hard kill loses at most a few seconds
-      instance: { dbPath, storageEngine: "wiredTiger", port: 27027, args: ["--syncdelay", "5"] },
+      instance: { dbPath, storageEngine: "wiredTiger", port: EMBEDDED_PORT, args: ["--syncdelay", "5"] },
     });
     uri = memoryServer.getUri("pathfinder");
     console.log("Using embedded MongoDB (set MONGODB_URI to use your own)");

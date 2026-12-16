@@ -61,7 +61,7 @@ docker run -p 5000:5000 -e NODE_ENV=production -e MONGODB_URI="mongodb+srv://...
 
 ## Demo data (optional)
 
-To fill a public demo with sample students, a recruiter and a hiring pipeline, set `MONGODB_URI` in `server/.env` to your Atlas string and run `npm run seed --prefix server`. The demo password is public, so the seed skips the demo admin on any non-embedded database. Don't seed a database that holds real users: recruiters and students would see the fake profiles.
+To fill a public demo with sample students, a recruiter, a college, a mentor and a hiring pipeline, set `MONGODB_URI` in `server/.env` to your Atlas string and run `npm run seed --prefix server`. The demo password is public, so the seed skips the demo admin on any non-embedded database. Don't seed a database that holds real users: anyone can sign in as the demo recruiter or the demo college, so they would see every real student who turns on recruiter visibility or links to that college.
 
 ## First admin / recruiter accounts
 

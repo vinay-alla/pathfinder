@@ -1,5 +1,5 @@
-// Score calculations shared by the student dashboard and the recruiter portal,
-// so both sides always see the same numbers.
+// Score calculations shared by the student dashboard and the recruiter, college and mentor
+// portals, so every side always sees the same numbers.
 
 const avg = (list) => (list.length ? Math.round(list.reduce((s, a) => s + (a.score || 0), 0) / list.length) : 0);
 
@@ -91,4 +91,78 @@ export function roleMatch(candidate, job) {
   const skillPct = req.length ? (req.filter((s) => have.has(s.toLowerCase())).length / req.length) * 100 : 50;
   const roleBonus = candidate.targetRole.toLowerCase() === (job.role || "").toLowerCase() ? 10 : 0;
   return Math.min(100, Math.round(skillPct * 0.6 + candidate.employability * 0.3 + roleBonus));
+}
+
+// ---- Progress views for colleges and mentors --------------------------------------
+
+const DAY_MS = 864e5;
+export const daysSince = (isoDay, now = Date.now()) => (isoDay ? Math.floor((now - new Date(`${isoDay}T00:00:00Z`).getTime()) / DAY_MS) : null);
+
+export const RISK_RULES = { inactiveDays: 14, lowEmployability: 40, lowAts: 50 };
+
+// Why a student might need a nudge from their placement cell or mentor
+export function riskFlags(summary, now = Date.now()) {
+  const flags = [];
+  const idle = daysSince(summary.lastActive, now);
+  if (idle === null) flags.push("Never active");
+  else if (idle >= RISK_RULES.inactiveDays) flags.push(`Inactive for ${idle} days`);
+  if (summary.employability < RISK_RULES.lowEmployability) flags.push(`Employability ${summary.employability}`);
+  if (summary.metrics.resumeScore < RISK_RULES.lowAts) flags.push(summary.metrics.resumeScore ? `ATS score ${summary.metrics.resumeScore}` : "No ATS check yet");
+  if (!summary.metrics.roadmapProgress) flags.push("Roadmap not started");
+  return flags;
+}
+
+// Per-stage roadmap progress, without lesson bodies or resources
+export function roadmapStages(u) {
+  return (u.roadmap?.stages || []).map((s) => {
+    const done = s.topics.filter((t) => t.done).length;
+    return { title: s.title, level: s.level, done, total: s.topics.length, progress: s.topics.length ? Math.round((done / s.topics.length) * 100) : 0 };
+  });
+}
+
+// Further along the funnel wins; "rejected" only counts when nothing else is open
+export const PLACEMENT_RANK = { hired: 4, interview: 3, shortlisted: 2, new: 1, rejected: 0 };
+export function bestPlacement(pipes) {
+  let best = null;
+  for (const p of pipes) if (!best || PLACEMENT_RANK[p.status] > PLACEMENT_RANK[best]) best = p.status;
+  return best === "new" ? null : best;
+}
+
+const MODULES = [
+  ["skillReadiness", "Skill readiness"],
+  ["roadmapProgress", "Roadmap"],
+  ["codingScore", "Coding"],
+  ["assessmentScore", "Assessments"],
+  ["interviewReadiness", "Mock interviews"],
+  ["resumeScore", "ATS resume"],
+  ["communicationScore", "Communication"],
+  ["portfolioScore", "Portfolio"],
+];
+
+// Cohort-level numbers for a college dashboard. `students` are candidateSummary() results.
+export function cohortStats(students, now = Date.now()) {
+  const n = students.length || 1;
+  const mean = (f) => Math.round(students.reduce((s, c) => s + f(c), 0) / n);
+  const bands = [
+    ["80-100", 80, 101],
+    ["60-79", 60, 80],
+    ["40-59", 40, 60],
+    ["0-39", 0, 40],
+  ].map(([label, lo, hi]) => ({ label, count: students.filter((c) => c.employability >= lo && c.employability < hi).length }));
+  return {
+    totals: {
+      students: students.length,
+      avgEmployability: mean((c) => c.employability),
+      active7: students.filter((c) => (daysSince(c.lastActive, now) ?? Infinity) < 7).length,
+      atRisk: students.filter((c) => riskFlags(c, now).length >= 2).length,
+    },
+    averages: {
+      ats: mean((c) => c.metrics.resumeScore),
+      communication: mean((c) => c.metrics.communicationScore),
+      roadmap: mean((c) => c.metrics.roadmapProgress),
+      employability: mean((c) => c.employability),
+    },
+    modules: MODULES.map(([key, label]) => ({ key, label, average: mean((c) => c.metrics[key]) })),
+    readinessBands: bands,
+  };
 }

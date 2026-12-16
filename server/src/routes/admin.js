@@ -5,6 +5,8 @@ import User from "../models/User.js";
 import Project from "../models/Project.js";
 import Pipeline from "../models/Pipeline.js";
 import Job from "../models/Job.js";
+import Mentorship from "../models/Mentorship.js";
+import { deleteUserData } from "../services/accounts.js";
 import { aiEnabled, llmStats, providerLabel } from "../services/llm/index.js";
 import { mailEnabled } from "../services/mailer.js";
 
@@ -65,7 +67,7 @@ router.get("/users", async (req, res) => {
       .sort({ createdAt: -1 })
       .skip((p - 1) * PAGE_SIZE)
       .limit(PAGE_SIZE)
-      .select("name email role disabled openToRecruiters company createdAt activeDays")
+      .select("name email role disabled verified openToRecruiters company createdAt activeDays")
       .lean(),
   ]);
   res.json({
@@ -80,6 +82,7 @@ router.get("/users", async (req, res) => {
       disabled: !!u.disabled,
       openToRecruiters: !!u.openToRecruiters,
       company: u.company || "",
+      verified: !!u.verified,
       createdAt: u.createdAt,
       lastActive: u.activeDays?.at(-1) || null,
     })),
@@ -99,7 +102,9 @@ router.patch("/users/:id", async (req, res) => {
   const u = await findTarget(req, res);
   if (!u) return;
   const self = String(u._id) === String(req.user._id);
-  const { role, disabled } = req.body || {};
+  const { role, disabled, verified } = req.body || {};
+  // Verifying a college account doesn't change what that person can do, so it doesn't sign them out
+  const signOut = role !== undefined || disabled !== undefined;
 
   if (role !== undefined) {
     if (!ROLES.includes(role)) return res.status(400).json({ error: "Unknown role" });
@@ -112,10 +117,14 @@ router.patch("/users/:id", async (req, res) => {
     if (disabled && u.role === "admin" && !(await otherAdmins(u._id))) return res.status(400).json({ error: "There must be at least one active admin" });
     u.disabled = Boolean(disabled);
   }
+  if (verified !== undefined) {
+    if (u.role !== "college") return res.status(400).json({ error: "Only college accounts can be verified" });
+    u.verified = Boolean(verified);
+  }
   // Role or access changes take effect immediately: sign the user out everywhere
-  u.tokenVersion = (u.tokenVersion || 0) + 1;
+  if (signOut) u.tokenVersion = (u.tokenVersion || 0) + 1;
   await u.save();
-  res.json({ ok: true, role: u.role, disabled: !!u.disabled });
+  res.json({ ok: true, role: u.role, disabled: !!u.disabled, verified: !!u.verified });
 });
 
 router.delete("/users/:id", async (req, res) => {
@@ -123,13 +132,24 @@ router.delete("/users/:id", async (req, res) => {
   if (!u) return;
   if (String(u._id) === String(req.user._id)) return res.status(400).json({ error: "Delete your own account from Settings instead" });
   if (u.role === "admin" && !(await otherAdmins(u._id))) return res.status(400).json({ error: "There must be at least one active admin" });
-  await Promise.all([
-    Project.deleteMany({ user: u._id }),
-    Pipeline.deleteMany({ $or: [{ candidate: u._id }, { recruiter: u._id }] }),
-    Job.deleteMany({ recruiter: u._id }),
-  ]);
+  await deleteUserData(u);
   await u.deleteOne();
   res.json({ ok: true });
+});
+
+// Assign a mentor to a student directly (active straight away, no invitation step)
+router.post("/mentorships", async (req, res) => {
+  const { studentId, mentorEmail } = req.body || {};
+  const student = mongoose.isValidObjectId(studentId) ? await User.findOne({ _id: studentId, role: "student" }) : null;
+  if (!student) return res.status(404).json({ error: "Student not found" });
+  const mentor = typeof mentorEmail === "string" ? await User.findOne({ email: mentorEmail.trim().toLowerCase(), role: "mentor" }) : null;
+  if (!mentor) return res.status(404).json({ error: "No mentor account uses that email" });
+  const link = await Mentorship.findOneAndUpdate(
+    { mentor: mentor._id, student: student._id },
+    { $set: { status: "active", acceptedAt: new Date() }, $setOnInsert: { invitedBy: "admin" } },
+    { upsert: true, returnDocument: "after" }
+  );
+  res.status(201).json({ ok: true, id: String(link._id), mentor: mentor.name, student: student.name });
 });
 
 export default router;

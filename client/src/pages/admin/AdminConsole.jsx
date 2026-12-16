@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Activity, Ban, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, Search, ShieldCheck, Trash2, Users } from "lucide-react";
+import { Activity, Ban, BadgeCheck, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, HeartHandshake, Search, ShieldCheck, Trash2, Users, X } from "lucide-react";
 import { api } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
 import { ErrorNote, LoadingButton, PageHeader, Select } from "../../components/ui.jsx";
@@ -112,6 +112,7 @@ function UserTable() {
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [assignFor, setAssignFor] = useState(null);
 
   const load = useCallback(() => {
     const params = new URLSearchParams({ q, role, page: String(page) });
@@ -199,6 +200,7 @@ function UserTable() {
                         {u.name} {self && <span className="chip ml-1 bg-aqua-50 text-aqua-800">You</span>}
                       </div>
                       <div className="text-xs text-slate-500">{u.email}</div>
+                      {u.role === "college" && <div className="text-xs text-ink-600">{u.company || "Institution name not set"}</div>}
                     </td>
                     <td className="px-3 py-3">
                       <select
@@ -216,13 +218,33 @@ function UserTable() {
                       </select>
                     </td>
                     <td className="px-3 py-3">
-                      <span className={`chip ${u.disabled ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-700"}`}>{u.disabled ? "Suspended" : "Active"}</span>
+                      <div className="flex flex-wrap gap-1">
+                        <span className={`chip ${u.disabled ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-700"}`}>{u.disabled ? "Suspended" : "Active"}</span>
+                        {u.role === "college" && (
+                          <span className={`chip ${u.verified ? "bg-ink-50 text-ink-700" : "bg-aqua-50 text-aqua-800"}`}>{u.verified ? "Verified" : "Unverified"}</span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap text-slate-600">{new Date(u.createdAt).toLocaleDateString("en-IN")}</td>
                     <td className="px-3 py-3 whitespace-nowrap text-slate-600">{u.lastActive || "Never"}</td>
                     <td className="px-3 py-3">
                       {!self && (
                         <div className="flex justify-end gap-2">
+                          {u.role === "college" && (
+                            <button
+                              className="btn-ghost px-3 py-1.5 text-xs"
+                              disabled={busyId === u.id || (!u.verified && !u.company)}
+                              title={!u.verified && !u.company ? "The college must set its institution name first" : undefined}
+                              onClick={() => update(u, { verified: !u.verified })}
+                            >
+                              <BadgeCheck className="size-3.5" /> {u.verified ? "Unverify" : "Verify"}
+                            </button>
+                          )}
+                          {u.role === "student" && (
+                            <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setAssignFor(u)} aria-label={`Assign a mentor to ${u.name}`}>
+                              <HeartHandshake className="size-3.5" /> Mentor
+                            </button>
+                          )}
                           <LoadingButton
                             loading={busyId === u.id}
                             loadingText=""
@@ -268,6 +290,7 @@ function UserTable() {
         </div>
       )}
 
+      {assignFor && <AssignMentor student={assignFor} onClose={() => setAssignFor(null)} />}
       {confirmDelete && <DeleteUser user={confirmDelete} onClose={() => setConfirmDelete(null)} onDone={() => (setConfirmDelete(null), load())} />}
     </div>
   );
@@ -308,6 +331,57 @@ function DeleteUser({ user, onClose, onDone }) {
           Delete account
         </LoadingButton>
       </div>
+    </Modal>
+  );
+}
+
+function AssignMentor({ student, onClose }) {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+  const assign = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const r = await api("/admin/mentorships", { method: "POST", body: { studentId: student.id, mentorEmail: email } });
+      setDone(`${r.mentor} now mentors ${r.student}.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal label={`Assign a mentor to ${student.name}`} onClose={onClose} className="glass-strong w-full max-w-md rounded-[2rem] p-6">
+      <form onSubmit={assign} className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="flex items-center gap-2 font-bold text-ink-900">
+            <HeartHandshake className="size-5 text-ink-600" /> Assign a mentor
+          </h2>
+          <button type="button" onClick={onClose} className="rounded-lg p-1 hover:bg-ink-50" aria-label="Close">
+            <X className="size-4" />
+          </button>
+        </div>
+        <p className="text-sm text-slate-600">
+          The mentor gets access to <b className="text-ink-950">{student.name}</b>'s progress straight away. The student can end the mentorship at any time.
+        </p>
+        <label className="block">
+          <span className="label">Mentor's email</span>
+          <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="mentor@example.com" />
+        </label>
+        <ErrorNote error={error} />
+        {done && <p className="text-sm text-emerald-600">✓ {done}</p>}
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-ghost" onClick={onClose}>
+            {done ? "Close" : "Cancel"}
+          </button>
+          <LoadingButton loading={busy} loadingText="Assigning..." className="btn-accent" type="submit" disabled={!email.trim()}>
+            Assign mentor
+          </LoadingButton>
+        </div>
+      </form>
     </Modal>
   );
 }

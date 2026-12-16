@@ -94,8 +94,11 @@ export default function Login() {
                 </button>
               ))}
             </div>
-            {["college", "mentor"].includes(role) && (
-              <p className="mt-2 text-[11px] text-slate-500">College and mentor portals aren't built yet; these accounts see the student portal for now.</p>
+            {mode === "signup" && role === "college" && (
+              <p className="mt-2 text-[11px] text-slate-500">For placement cells. A Pathfinder admin verifies college accounts before students can link to them.</p>
+            )}
+            {mode === "signup" && role === "mentor" && (
+              <p className="mt-2 text-[11px] text-slate-500">Students invite you by this email, or an admin assigns them to you.</p>
             )}
           </div>
 

@@ -1,4 +1,4 @@
-// Five end-to-end flows through the real app (server + database + built client).
+// End-to-end flows through the real app (server + database + built client).
 import { expect, test } from "@playwright/test";
 import { demo, setCode, signIn, signInWithToken } from "./helpers.js";
 
@@ -138,4 +138,63 @@ test("recruiter: shortlist a candidate and see them in the pipeline", async ({ p
   await page.getByLabel("Move Vikram Singh").selectOption("rejected");
   await page.reload();
   await expect(page.getByLabel("Move Vikram Singh")).toHaveValue("rejected");
+});
+
+test("college: cohort dashboard, at-risk filter and one student's progress", async ({ page }) => {
+  await signIn(page, demo("college"), "college");
+  await expect(page.getByRole("heading", { name: "IIT Hyderabad", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Placement outcomes" })).toBeVisible();
+
+  await page.getByRole("link", { name: "All students" }).click();
+  await expect(page.getByText("Priya Patel").first()).toBeVisible();
+  await expect(page.getByText("Vikram Singh")).toHaveCount(0); // never linked to this college
+
+  await page.goto("/app/students?filter=at-risk");
+  await page.getByText("Arjun Mehta").first().click();
+  await expect(page.getByRole("heading", { name: "Arjun Mehta" })).toBeVisible();
+});
+
+test("mentor: accept a request, set a goal, and the student ticks it off", async ({ page }) => {
+  await signIn(page, demo("mentor"), "mentor");
+  await page.getByRole("button", { name: "Accept" }).click();
+  await page.getByRole("link", { name: /Ananya Iyer/ }).click();
+  await page.getByRole("button", { name: "Set a goal" }).click();
+  await page.getByLabel("Goal", { exact: true }).fill("Finish two mock interviews");
+  await page.getByRole("button", { name: "Save goal" }).click();
+  await expect(page.getByLabel('Mark "Finish two mock interviews" done')).toBeVisible();
+
+  await page.getByRole("button", { name: "Write feedback" }).click();
+  await page.getByLabel("Feedback (the student sees this)").fill("Lead with the component library.");
+  await page.getByRole("button", { name: "Send feedback" }).click();
+  await expect(page.getByText("Lead with the component library.")).toBeVisible();
+
+  // The student sees both
+  await signInWithToken(page, demo("ananya"));
+  await page.goto("/app/mentoring");
+  await expect(page.getByText("Lead with the component library.")).toBeVisible();
+  await page.getByLabel('Mark "Finish two mock interviews" done').click();
+  await expect(page.getByLabel('Mark "Finish two mock interviews" not done')).toBeChecked();
+});
+
+test("student links to a college, and an admin assigns them a mentor", async ({ page }) => {
+  await signInWithToken(page, demo("rohan"));
+  await page.goto("/app/mentoring");
+  await page.getByLabel("Your college").selectOption({ label: "IIT Hyderabad" });
+  const link = page.getByRole("button", { name: "Link my profile" });
+  await expect(link).toBeDisabled(); // needs the consent tick
+  await page.getByLabel(/I study at this college/).check();
+  await link.click();
+  await expect(page.getByRole("button", { name: "Stop sharing with IIT Hyderabad" })).toBeVisible();
+
+  await signInWithToken(page, demo("admin"), "admin");
+  await page.goto("/app/admin");
+  await page.getByLabel("Search users").fill("rohan");
+  await page.getByRole("button", { name: "Assign a mentor to Rohan Verma" }).click();
+  await page.getByLabel("Mentor's email").fill(demo("mentor"));
+  await page.getByRole("dialog").getByRole("button", { name: /Assign/ }).click();
+  await expect(page.getByText("Demo Mentor now mentors Rohan Verma.")).toBeVisible();
+
+  await signInWithToken(page, demo("rohan"));
+  await page.goto("/app/mentoring");
+  await expect(page.getByText("Assigned", { exact: true })).toBeVisible();
 });

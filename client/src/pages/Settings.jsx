@@ -24,6 +24,14 @@ export default function Settings() {
   const { user, setUser, logout } = useAuth();
   const navigate = useNavigate();
   const student = user.role === "student";
+  // Recruiters/mentors: company shown to students. Colleges: the institution name students link to (locked once verified).
+  const companyField = {
+    recruiter: ["Company (shown to students you contact)", "e.g. Acme Technologies"],
+    admin: ["Company (shown to students you contact)", "e.g. Acme Technologies"],
+    mentor: ["Organisation (shown to students you mentor)", "e.g. Acme Technologies, or your university"],
+    college: ["Institution name (students choose this when linking)", "e.g. VIT Vellore"],
+  }[user.role];
+  const companyLocked = user.role === "college" && user.verified;
   // Google/Apple/GitHub/email-link accounts may not have a password yet
   const hasPassword = user.hasPassword !== false;
 
@@ -106,10 +114,18 @@ export default function Settings() {
             <span className="label">Email</span>
             <input className="input bg-white/50" value={user.email} disabled />
           </label>
-          {!student && (
+          {companyField && (
             <label className="block sm:col-span-2">
-              <span className="label">Company (shown to students you contact)</span>
-              <input className="input" value={company} onChange={(e) => setCompany(e.target.value)} maxLength={80} placeholder="e.g. Acme Technologies" />
+              <span className="label">{companyField[0]}</span>
+              <input
+                className={`input ${companyLocked ? "bg-white/50" : ""}`}
+                value={company}
+                onChange={(e) => setCompany(e.target.value)}
+                maxLength={80}
+                placeholder={companyField[1]}
+                disabled={companyLocked}
+              />
+              {companyLocked && <span className="mt-1 block text-[11px] text-slate-500">Verified by Pathfinder. Ask the admin if your institution's name changes.</span>}
             </label>
           )}
         </div>
@@ -118,7 +134,7 @@ export default function Settings() {
             loading={profileState.busy}
             loadingText="Saving..."
             disabled={!name.trim() || (name === user.name && company === (user.company || ""))}
-            onClick={() => saveProfile(student ? { name } : { name, company })}
+            onClick={() => saveProfile(!companyField || companyLocked ? { name } : { name, company })}
           >
             Save profile
           </LoadingButton>
@@ -182,7 +198,13 @@ export default function Settings() {
 
       <Section icon={Trash2} title="Delete account" danger>
         <p className="text-sm text-slate-600">
-          Permanently deletes your account, resume, projects, scores and {user.role === "recruiter" ? "job posts and pipeline" : "recruiter pipeline entries"}.
+          Permanently deletes your account, resume, projects, scores and {
+            {
+              recruiter: "job posts and pipeline",
+              college: "college account (students linked to it are unlinked)",
+              mentor: "mentorships, and the goals and feedback you've given",
+            }[user.role] || "recruiter pipeline entries, mentorships and mentor feedback"
+          }.
         </p>
         <div className="flex flex-col gap-3 sm:flex-row">
           <input

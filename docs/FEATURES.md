@@ -18,14 +18,14 @@ The [README](../README.md) is the short version. This is everything that ships t
 | ATS Resume | Resume builder with live preview, auto-save and PDF download. Resume marked out of 100 with a grade (A+ to E) and points per section (keywords 35, impact 20, completeness 20, verbs 15, formatting 10), keyword match by role or pasted job description, one-click add of missing skills, AI bullet rewriter. **Company Readiness**: pick one of 22 companies (or your own) for a readiness score out of 100 from resume match on that company's keywords, DSA progress, mock interviews and communication, projects and CGPA, with eligibility filters, hiring rounds, typical fresher package and a fix list |
 | DSA Practice | 149 must-do interview problems in 17 patterns linked to LeetCode; To do / Attempted / Solved status, bookmarks and notes saved to the account; topic and difficulty progress; filters and a random-unsolved picker. Solved count feeds Company Readiness |
 | Recruiter portal | For `recruiter` / `admin` accounts. Smart candidate ranking (employability, role match, ATS, coding, communication) with search and filters by status, college and skill; job postings with required skills and AI-recommended matches; shortlist, schedule interview and reject; drag-and-drop interview pipeline; candidate profile with verified scores, resume, private notes and history; talent analytics (funnel, score averages, score bands, top skills, campus distribution) |
-| Student notifications | Students see recruiter updates (shortlisted, interview scheduled with date and mode, selected, closed) in a header bell with unread count and an "Your opportunities" panel on Home. Recruiters' private notes are never shown, and editing notes doesn't trigger a notification |
+| College portal | For `college` accounts (placement cells). An admin verifies the account and its institution name first. Students opt in by confirming their college under **Mentors & College** (suggested from their resume school, never inferred). Cohort dashboard: readiness bands, module progress, ATS / communication / roadmap averages, at-risk students (inactive 14+ days, low employability or ATS, roadmap not started) and placement outcomes from recruiter pipelines (shortlisted / interview / hired, company and stage only, never recruiter notes). Placement cells can remove wrongly linked students. |
+| Mentor portal | For `mentor` accounts. Students invite a mentor by email (the mentor accepts), or an admin assigns one from the Admin Console. Mentors see active mentees' scores, roadmap, resume, projects and speaking sessions, write feedback on the resume, projects or speech sessions, and set goals with due dates. Students see the feedback and goals (and get notified), tick goals off, and can end a mentorship at any time. |
+| Student notifications | Students see recruiter updates (shortlisted, interview scheduled with date and mode, selected, closed) in a header bell with unread count and an "Your opportunities" panel on Home. Recruiters' private notes are never shown, and editing notes doesn't trigger a notification. The same bell shows mentor updates: invitations accepted or assigned, new feedback and new goals |
 | Account | Settings (profile, recruiter visibility, company name for recruiters, password change, data export, account deletion) and a forgot-password flow by email |
-| Admin console | Platform stats (users by role, weekly active, 30-day sign-ups chart, project completion, service health for database, AI and email) and user management: search, role changes, suspend/restore, delete with typed confirmation |
+| Admin console | Platform stats (users by role, weekly active, 30-day sign-ups chart, project completion, service health for database, AI and email) and user management: search, role changes, suspend/restore, delete with typed confirmation, verify college accounts and assign mentors to students |
 | AI Mock Interview | HR, Technical, Behavioral or Full Panel rounds. Voice answers (Chrome/Edge; voice input everywhere needs Chrome or Edge and mic permission), text-to-speech questions, per-answer scoring, adaptive follow-ups |
 
 Also included: an installable web app manifest with icons, social link previews (Open Graph image), per-page browser titles, a skip-to-content link, keyboard-accessible dialogs and menus with focus trapping, and a visible focus ring.
-
-Not built yet: College and Mentor portals (those roles see the student portal for now).
 
 ## Project structure
 
@@ -46,6 +46,9 @@ server/src
   routes/recruiter.js candidates, pipeline, jobs, analytics
   models/Job.js, Pipeline.js  recruiter jobs and per-candidate hiring status
   services/metrics.js scores shared by student dashboard and recruiter portal
+  routes/college.js, mentor.js, network.js  college and mentor portals, and the student side of both
+  models/Mentorship.js, Goal.js, Feedback.js  mentor links, goals and written feedback
+  services/accounts.js        deletes a user's data everywhere
   routes/communication.js     speech, GD, vocabulary, progress
   routes/projects.js          recommendations, library, milestones, evidence, Skill Vault
   routes/learn.js             modules from the roadmap, lessons, quizzes, completion
@@ -64,6 +67,9 @@ client/src
   pages/portal/       Home, SkillGap, Roadmap, Practice, Interview, Resume
   pages/portal/resume Builder, ResumePreview, AtsInsights, Rewriter
   pages/recruiter/    Dashboard, Pipeline, CandidateProfile, Analytics
+  pages/college/      Dashboard, Students, StudentDetail
+  pages/mentor/       Dashboard, MenteeDetail
+  pages/portal/Mentoring.jsx  Mentors & College (student side)
   pages/portal/communication  SpeechPractice, GdSimulator, Vocabulary, Progress
   pages/portal/projects       Recommend, ProjectDetail, SkillVault
   pages/portal/Learn.jsx, learn/Lesson.jsx   module overview and lesson view

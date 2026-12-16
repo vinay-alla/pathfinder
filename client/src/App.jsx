@@ -5,7 +5,7 @@ import Landing from "./pages/Landing.jsx";
 import Onboarding from "./pages/Onboarding.jsx";
 import Login from "./pages/Login.jsx";
 import PortalLayout from "./components/PortalLayout.jsx";
-import { isAdmin, isRecruiter } from "./lib/roles.js";
+import { isAdmin, portalOf } from "./lib/roles.js";
 import Spinner from "./components/Spinner.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import { ForgotPassword, ResetPassword } from "./pages/PasswordReset.jsx";
@@ -27,6 +27,12 @@ const RecruiterDashboard = lazy(() => import("./pages/recruiter/Dashboard.jsx"))
 const Pipeline = lazy(() => import("./pages/recruiter/Pipeline.jsx"));
 const Analytics = lazy(() => import("./pages/recruiter/Analytics.jsx"));
 const CandidateProfile = lazy(() => import("./pages/recruiter/CandidateProfile.jsx"));
+const Mentoring = lazy(() => import("./pages/portal/Mentoring.jsx"));
+const CollegeDashboard = lazy(() => import("./pages/college/Dashboard.jsx"));
+const CollegeStudents = lazy(() => import("./pages/college/Students.jsx"));
+const CollegeStudent = lazy(() => import("./pages/college/StudentDetail.jsx"));
+const MentorDashboard = lazy(() => import("./pages/mentor/Dashboard.jsx"));
+const MenteeDetail = lazy(() => import("./pages/mentor/MenteeDetail.jsx"));
 const AdminConsole = lazy(() => import("./pages/admin/AdminConsole.jsx"));
 const Settings = lazy(() => import("./pages/Settings.jsx"));
 
@@ -38,7 +44,23 @@ function Protected({ children }) {
 
 // Plain function (not a component) because <Routes> needs <Route> elements as direct children
 function portalRoutes(user) {
-  if (isRecruiter(user))
+  const portal = portalOf(user);
+  if (portal === "college")
+    return (
+      <>
+        <Route index element={<CollegeDashboard />} />
+        <Route path="students" element={<CollegeStudents />} />
+        <Route path="students/:id" element={<CollegeStudent />} />
+      </>
+    );
+  if (portal === "mentor")
+    return (
+      <>
+        <Route index element={<MentorDashboard />} />
+        <Route path="mentees/:id" element={<MenteeDetail />} />
+      </>
+    );
+  if (portal === "recruiter")
     return (
       <>
         <Route index element={<RecruiterDashboard />} />
@@ -61,6 +83,7 @@ function portalRoutes(user) {
       <Route path="learn/:stage/:topic" element={<Lesson />} />
       <Route path="projects" element={<Projects />} />
       <Route path="communication" element={<Communication />} />
+      <Route path="mentoring" element={<Mentoring />} />
     </>
   );
 }

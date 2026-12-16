@@ -1,4 +1,5 @@
-// Seeds demo students + a demo recruiter so the recruiter portal has data.
+// Seeds demo students, a recruiter with pipeline activity, a verified college placement cell,
+// a mentor with mentees, goals and feedback, and an admin, so every portal has data.
 // Safe to re-run: it only replaces accounts on the @demo.pathfinder.local domain.
 // Stop the API server first when using the embedded database.
 //
@@ -9,6 +10,10 @@ import { connectDB, disconnectDB } from "./db.js";
 import User from "./models/User.js";
 import Job from "./models/Job.js";
 import Pipeline from "./models/Pipeline.js";
+import Project from "./models/Project.js";
+import Mentorship from "./models/Mentorship.js";
+import Goal from "./models/Goal.js";
+import Feedback from "./models/Feedback.js";
 import { ROLE_KEYWORDS, scoreResume } from "./services/ats.js";
 
 export const DOMAIN = "demo.pathfinder.local";
@@ -23,8 +28,8 @@ const STUDENTS = [
   ["Sneha Kulkarni", "Data Analyst", "Pune University", ["SQL", "Excel", "Power BI", "Python", "Pandas", "Data Visualization", "Statistics"], "Retail Sales Dashboard", [72, 60, 82, 68]],
   ["Vikram Singh", "Software Engineer", "NIT Trichy", ["C++", "Java", "Data Structures", "Algorithms", "SQL", "Git", "OOP"], "Distributed Key-Value Store", [70, 92, 62, 74]],
   ["Meera Nair", "Cybersecurity Engineer", "IIT Hyderabad", ["Linux", "Python", "Network Security", "OWASP", "Wireshark", "Burp Suite"], "Web Vulnerability Scanner", [64, 58, 66, 55]],
-  ["Arjun Mehta", "Full Stack Developer", "BITS Pilani", ["JavaScript", "React", "Node.js", "MongoDB", "HTML", "CSS"], "Event Booking Platform", [55, 48, 52, 50]],
-  ["Divya Rao", "Data Scientist", "Pune University", ["Python", "Machine Learning", "Scikit-learn", "Pandas", "NumPy", "SQL", "TensorFlow"], "Customer Churn Predictor", [78, 70, 72, 66]],
+  ["Arjun Mehta", "Full Stack Developer", "IIT Hyderabad", ["JavaScript", "React", "Node.js", "MongoDB", "HTML", "CSS"], "Event Booking Platform", [55, 48, 52, 50]],
+  ["Divya Rao", "Data Scientist", "IIT Hyderabad", ["Python", "Machine Learning", "Scikit-learn", "Pandas", "NumPy", "SQL", "TensorFlow"], "Customer Churn Predictor", [78, 70, 72, 66]],
 ];
 
 function buildResume(name, email, role, school, skills, project, weak) {
@@ -80,22 +85,34 @@ const daysAgo = (n) => {
   return d.toISOString().slice(0, 10);
 };
 
-/** Replaces the demo accounts (and their jobs/pipeline) in the connected database. */
+/** Replaces the demo accounts (and everything tied to them) in the connected database. */
 export async function seedDemo({ log = console.log, admin = true } = {}) {
-  const demoEmail = { $regex: `@${DOMAIN.replace(/\./g, "\\.")}$` };
-  const old = (await User.find({ email: demoEmail }, "_id")).map((u) => u._id);
-  await Pipeline.deleteMany({ $or: [{ recruiter: { $in: old } }, { candidate: { $in: old } }] });
-  await Job.deleteMany({ recruiter: { $in: old } });
-  const removed = await User.deleteMany({ email: demoEmail });
+  const demo = { email: { $regex: `@${DOMAIN.replace(/\./g, "\\.")}$` } };
+  const oldIds = (await User.find(demo).select("_id")).map((u) => u._id);
+  const anyOf = (...fields) => ({ $or: fields.map((f) => ({ [f]: { $in: oldIds } })) });
+  await Promise.all([
+    Pipeline.deleteMany(anyOf("recruiter", "candidate")),
+    Job.deleteMany(anyOf("recruiter")),
+    Project.deleteMany(anyOf("user")),
+    Mentorship.deleteMany(anyOf("mentor", "student")),
+    Goal.deleteMany(anyOf("mentor", "student")),
+    Feedback.deleteMany(anyOf("mentor", "student")),
+  ]);
+  const removed = await User.deleteMany(demo);
   log(`Removed ${removed.deletedCount} old demo accounts`);
 
   const passwordHash = await bcrypt.hash(PASSWORD, 10);
-  const students = {};
+  const students = {}; // first name -> user
   for (const [name, role, school, skills, project, [readiness, coding, interview, mcq]] of STUDENTS) {
-    const email = `${name.split(" ")[0].toLowerCase()}@${DOMAIN}`;
+    const first = name.split(" ")[0];
+    const email = `${first.toLowerCase()}@${DOMAIN}`;
     const resume = buildResume(name, email, role, school, skills, project, readiness < 70);
     const ats = scoreResume(resume, ROLE_KEYWORDS[role]);
-    students[email] = await User.create({
+    // Arjun has gone quiet for a few weeks, so the college and mentor portals flag him
+    const quietDays = first === "Arjun" ? 19 : 0;
+    const activeDays = [2, 1, 0].map((n) => daysAgo(quietDays + n));
+    const createdAt = new Date(Date.now() - quietDays * 864e5);
+    students[first] = await User.create({
       name,
       email,
       passwordHash,
@@ -109,12 +126,13 @@ export async function seedDemo({ log = console.log, admin = true } = {}) {
       resumeAts: { ...ats, role, keywordSource: "role", suggestions: [], createdAt: new Date() },
       skillGap: { readiness, role, strongSkills: skills.slice(0, 4), missingSkills: [], summary: "Demo profile" },
       activities: [
-        { kind: "coding", title: "Arrays challenge", score: coding, detail: { status: coding >= 80 ? "correct" : "partial" } },
-        { kind: "mcq", title: "Core concepts MCQ", score: mcq },
-        { kind: "interview", title: "Technical mock interview", score: interview },
-        { kind: "resume", title: `ATS check: ${role}`, score: ats.score },
+        { kind: "coding", title: "Arrays challenge", score: coding, detail: { status: coding >= 80 ? "correct" : "partial" }, createdAt },
+        { kind: "mcq", title: "Core concepts MCQ", score: mcq, createdAt },
+        { kind: "interview", title: "Technical mock interview", score: interview, createdAt },
+        { kind: "resume", title: `ATS check: ${role}`, score: ats.score, createdAt },
+        { kind: "speech", title: "Tell me about yourself", score: Math.round((interview + mcq) / 2), detail: { wpm: 128 }, createdAt },
       ],
-      activeDays: [daysAgo(2), daysAgo(1), daysAgo(0)],
+      activeDays,
     });
     log(`  student  ${email}  (ATS ${ats.score})`);
   }
@@ -131,23 +149,59 @@ export async function seedDemo({ log = console.log, admin = true } = {}) {
     return d;
   };
   const funnel = [
-    ["priya", "hired", ["shortlisted", "interview", "hired"], {}],
-    ["aarav", "interview", ["shortlisted", "interview"], { interviewAt: inDays(2, 11), interviewMode: "Online" }],
-    ["ananya", "interview", ["shortlisted", "interview"], { interviewAt: inDays(4, 15), interviewMode: "Onsite" }],
-    ["karthik", "shortlisted", ["shortlisted"], { notes: "Strong backend fundamentals; ask about caching." }],
-    ["divya", "shortlisted", ["shortlisted"], {}],
-    ["meera", "rejected", ["rejected"], {}],
+    ["Priya", "hired", ["shortlisted", "interview", "hired"], {}],
+    ["Aarav", "interview", ["shortlisted", "interview"], { interviewAt: inDays(2, 11), interviewMode: "Online" }],
+    ["Ananya", "interview", ["shortlisted", "interview"], { interviewAt: inDays(4, 15), interviewMode: "Onsite" }],
+    ["Karthik", "shortlisted", ["shortlisted"], { notes: "Strong backend fundamentals; ask about caching." }],
+    ["Divya", "shortlisted", ["shortlisted"], {}],
+    ["Meera", "rejected", ["rejected"], {}],
   ];
   for (const [first, status, steps, extra] of funnel) {
     await Pipeline.create({
       recruiter: recruiter._id,
-      candidate: students[`${first}@${DOMAIN}`]._id,
+      candidate: students[first]._id,
       status,
       history: ["new", ...steps].map((s) => ({ status: s })),
       ...extra,
     });
   }
   log(`  pipeline  ${funnel.length} candidates, 1 job`);
+
+  // A verified placement cell; four IIT Hyderabad students confirmed the link
+  const collegeEmail = `college@${DOMAIN}`;
+  const college = await User.create({
+    name: "IIT Hyderabad Placement Cell",
+    email: collegeEmail,
+    passwordHash,
+    role: "college",
+    company: "IIT Hyderabad",
+    verified: true,
+    onboarded: true,
+  });
+  for (const first of ["Priya", "Meera", "Arjun", "Divya"]) await User.updateOne({ _id: students[first]._id }, { college: college._id, collegeLinkedAt: new Date() });
+  log(`  college   ${collegeEmail}  (IIT Hyderabad, 4 students linked)`);
+
+  // A mentor with two active mentees (one assigned by an admin) and one pending invitation
+  const mentorEmail = `mentor@${DOMAIN}`;
+  const mentor = await User.create({ name: "Demo Mentor", email: mentorEmail, passwordHash, role: "mentor", company: "Demo Tech Pvt Ltd", onboarded: true });
+  const now = new Date();
+  await Mentorship.create([
+    { mentor: mentor._id, student: students.Aarav._id, status: "active", invitedBy: "admin", acceptedAt: now },
+    { mentor: mentor._id, student: students.Arjun._id, status: "active", invitedBy: "student", acceptedAt: now },
+    { mentor: mentor._id, student: students.Ananya._id, status: "pending", invitedBy: "student" },
+  ]);
+  await Goal.create([
+    { mentor: mentor._id, student: students.Aarav._id, title: "Add TypeScript tests to the placement tracker", detail: "Aim for 70% coverage on the API layer.", dueAt: inDays(10, 18) },
+    { mentor: mentor._id, student: students.Aarav._id, title: "Two system design mock interviews", dueAt: inDays(21, 18) },
+    { mentor: mentor._id, student: students.Arjun._id, title: "Get back on the roadmap: finish one stage", detail: "30 minutes a day is enough.", dueAt: inDays(-2, 18) },
+    { mentor: mentor._id, student: students.Arjun._id, title: "Rewrite resume bullets with numbers", dueAt: inDays(7, 18), done: true, doneAt: now },
+  ]);
+  await Feedback.create([
+    { mentor: mentor._id, student: students.Aarav._id, target: "resume", body: "Strong resume. Lead with the 30% time saving from your internship; it's your best line." },
+    { mentor: mentor._id, student: students.Aarav._id, target: "speech", refTitle: "Tell me about yourself", body: "Good pace. Close with why you want this role rather than trailing off." },
+    { mentor: mentor._id, student: students.Arjun._id, target: "general", body: "You've been away for a few weeks. Pick one small task this week and let's restart from there." },
+  ]);
+  log(`  mentor    ${mentorEmail}  (2 mentees, 1 pending invitation)`);
 
   if (admin) {
     const adminEmail = `admin@${DOMAIN}`;

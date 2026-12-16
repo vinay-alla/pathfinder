@@ -20,6 +20,9 @@ import learnRoutes from "./routes/learn.js";
 import dsaRoutes from "./routes/dsa.js";
 import accountRoutes from "./routes/account.js";
 import adminRoutes from "./routes/admin.js";
+import collegeRoutes from "./routes/college.js";
+import mentorRoutes from "./routes/mentor.js";
+import networkRoutes from "./routes/network.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(here, "../../client/dist");
@@ -77,6 +80,9 @@ export function createApp({ rateLimits = true } = {}) {
   app.use("/api/communication", communicationRoutes);
   app.use("/api/projects", projectRoutes);
   app.use("/api/learn", learnRoutes);
+  app.use("/api/college", collegeRoutes);
+  app.use("/api/mentor", mentorRoutes);
+  app.use("/api/network", networkRoutes);
   app.use("/api/dsa", dsaRoutes);
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
@@ -103,7 +109,8 @@ export function createApp({ rateLimits = true } = {}) {
     );
     app.get(/.*/, (_req, res) => {
       res.set("Cache-Control", "no-cache");
-      res.sendFile(path.join(CLIENT_DIST, "index.html"));
+      // root, not an absolute path: Express refuses absolute paths that pass through a dot-folder
+      res.sendFile("index.html", { root: CLIENT_DIST });
     });
   }
 

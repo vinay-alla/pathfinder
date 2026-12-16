@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Bell, CalendarClock } from "lucide-react";
 import { STATUS_STYLE, fmtWhen, useNotifications } from "../lib/notifications.js";
 
@@ -40,15 +41,16 @@ export default function NotificationBell() {
       {open && <button type="button" tabIndex={-1} aria-label="Close notifications" className="fixed inset-0 z-10 cursor-default" onClick={() => setOpen(false)} />}
       {open && (
         <div role="dialog" aria-label="Notifications" className="glass-strong absolute right-0 z-20 mt-3 w-[min(22rem,calc(100vw-2rem))] rounded-3xl p-2">
-          <div className="px-3 pt-2 pb-1 text-[10px] font-semibold tracking-[0.25em] text-ink-700 uppercase">Recruiter updates</div>
+          <div className="px-3 pt-2 pb-1 text-[10px] font-semibold tracking-[0.25em] text-ink-700 uppercase">Updates</div>
           {items.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-slate-500">
-              No updates yet. Keep your profile visible to recruiters in Settings so they can find you.
+              No updates yet. Keep your profile visible to recruiters in Settings, and invite a mentor from Mentors &amp; College.
             </p>
           ) : (
             <ul className="max-h-96 overflow-y-auto">
               {items.map((n) => {
-                const st = STATUS_STYLE[n.status];
+                const st = STATUS_STYLE[n.status] || STATUS_STYLE.feedback;
+                const mentor = n.status === "feedback" || n.status === "goal";
                 return (
                   <li key={n.id} className="flex gap-3 rounded-2xl px-3 py-2.5 hover:bg-white/60">
                     <span aria-hidden className="mt-0.5 text-lg">
@@ -56,12 +58,23 @@ export default function NotificationBell() {
                     </span>
                     <div className="min-w-0 flex-1 text-sm">
                       <p className="text-ink-950">
-                        <b>{n.recruiter}</b>
+                        {mentor ? (
+                          <Link to="/app/mentoring" className="font-bold hover:underline" onClick={() => setOpen(false)}>
+                            {n.recruiter}
+                          </Link>
+                        ) : (
+                          <b>{n.recruiter}</b>
+                        )}
                         {n.company && <span className="text-slate-500"> · {n.company}</span>} {n.message}.
                       </p>
                       {n.interviewAt && (
                         <p className="mt-1 flex items-center gap-1 text-xs font-medium text-aqua-800">
                           <CalendarClock className="size-3.5" /> {fmtWhen(n.interviewAt)} · {n.interviewMode}
+                        </p>
+                      )}
+                      {n.dueAt && (
+                        <p className="mt-1 flex items-center gap-1 text-xs font-medium text-aqua-800">
+                          <CalendarClock className="size-3.5" /> Due {fmtWhen(n.dueAt)}
                         </p>
                       )}
                       <p className="mt-0.5 text-[11px] text-slate-500">{fmtWhen(n.at)}</p>
