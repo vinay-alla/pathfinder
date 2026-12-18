@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/vinay-alla/pathfinder/actions/workflows/ci.yml/badge.svg)](https://github.com/vinay-alla/pathfinder/actions/workflows/ci.yml)
 
-![60-second tour: skill gap, roadmap, lesson, coding practice, mock interview, ATS scan](docs/demo.gif)
+![60-second tour: skill gap, roadmap, lesson, coding practice, mock interview, ATS scan, college and mentor portals](docs/demo.gif)
 
 | | | |
 | --- | --- | --- |

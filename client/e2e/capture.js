@@ -182,7 +182,24 @@ await pause(800);
 await t("button", /Run ATS scan/).click();
 await pause(3000);
 await scroll(700);
-await pause(2000);
+await pause(1500);
+// The college and mentor portals: swap the session, then load that role's home page
+const tourAs = async (email, role) => {
+  const res = await tour.request.post(`${BASE}/api/auth/login`, { data: { email, password: "demo1234", role } });
+  await tour.evaluate((token) => localStorage.setItem("pf_token", token), (await res.json()).token);
+  await tour.goto(`${BASE}/app`);
+};
+await tourAs("college@demo.pathfinder.local", "college");
+await tour.getByRole("heading", { name: "Placement outcomes" }).waitFor();
+await pause(2500);
+await scroll(500);
+await pause(1500);
+await tourAs("mentor@demo.pathfinder.local", "mentor");
+await t("link", /Aarav Sharma/).waitFor();
+await pause(1500);
+await t("link", /Aarav Sharma/).click();
+await tour.getByRole("heading", { name: "Goals" }).waitFor();
+await pause(2500);
 const elapsed = Date.now() - started;
 if (elapsed < 60_000) await pause(Math.min(4000, 60_000 - elapsed));
 await cdp.send("Page.stopScreencast");
