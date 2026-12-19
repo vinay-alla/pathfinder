@@ -533,6 +533,11 @@ describe("sign-in providers", () => {
     assert.equal((await post("/auth/google", { credential: "x" })).status, 503);
     assert.equal((await post("/auth/apple", { idToken: "x" })).status, 503);
   });
+  test("security headers let the Google and Apple popups report back", async () => {
+    const r = await fetch(`${base}/health`);
+    assert.equal(r.headers.get("cross-origin-opener-policy"), "same-origin-allow-popups");
+    assert.equal(r.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+  });
   test("production only offers options that can finish", async () => {
     const keys = ["NODE_ENV", "APP_URL", "SMTP_URL", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"];
     const saved = keys.map((k) => [k, process.env[k]]);

@@ -51,6 +51,11 @@ export function createApp({ rateLimits = true } = {}) {
           upgradeInsecureRequests: null,
         },
       },
+      // Google and Apple sign in through a popup that must be able to report back to this page
+      crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+      // Google checks which site its button is on. Other sites only ever get our origin, never the
+      // path or query (reset and sign-in links carry tokens there).
+      referrerPolicy: { policy: "strict-origin-when-cross-origin" },
     })
   );
   app.use(compression());

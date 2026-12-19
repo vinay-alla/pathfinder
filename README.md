@@ -76,7 +76,7 @@ Every module is described in [docs/FEATURES.md](docs/FEATURES.md).
 
   | Level | Tests | What they cover |
   | --- | --- | --- |
-  | Server | 111 | API, LLM layer and ATS scorer, against an in-memory MongoDB |
+  | Server | 112 | API, LLM layer and ATS scorer, against an in-memory MongoDB |
   | Client | 76 | Components, problem bank and code sandbox (Vitest + React Testing Library) |
   | End to end | 9 flows | Onboarding to roadmap, coding in both languages, mock interview, resume, and the recruiter, college, mentor and admin journeys (Playwright) |
 
