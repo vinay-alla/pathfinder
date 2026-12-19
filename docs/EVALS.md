@@ -140,8 +140,8 @@ These are covered by the Playwright flow `practice: examples, accepted submissio
 
 | Suite | Tests | Tool |
 | --- | --- | --- |
-| Server API | 44 | node:test + in-memory MongoDB |
+| Server API | 60 | node:test + in-memory MongoDB |
 | LLM layer | 29 | node:test |
 | ATS golden set | 21 | node:test |
 | Client components and libraries | 73 | Vitest + React Testing Library |
-| End-to-end flows | 6 | Playwright (Chrome), against a seeded throwaway server |
+| End-to-end flows | 9 | Playwright (Chrome), against a seeded throwaway server |

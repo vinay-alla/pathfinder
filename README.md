@@ -1,14 +1,65 @@
+<div align="center">
+
 # Pathfinder
 
-**An AI placement coach for engineering students: it finds your skill gaps, builds the roadmap, drills you on code and interviews, scores your resume, and puts you in front of recruiters.**
+**The AI placement coach for engineering students.**<br/>
+It finds your skill gaps, builds your roadmap, drills you on code and interviews,<br/>scores your resume, and puts you in front of recruiters.
 
-**[Live demo: pathfinder-a22q.onrender.com](https://pathfinder-a22q.onrender.com)** (free hosting: the first visit after a quiet spell can take about a minute to wake up)
-
-**Try it with a demo login** (password `demo1234`; pick the matching role tab): student `priya@demo.pathfinder.local`, recruiter `recruiter@demo.pathfinder.local`, college `college@demo.pathfinder.local`, mentor `mentor@demo.pathfinder.local`. These accounts are shared and public, so don't enter real personal details.
+### [▶ Open the live demo](https://pathfinder-a22q.onrender.com)
 
 [![CI](https://github.com/vinay-alla/pathfinder/actions/workflows/ci.yml/badge.svg)](https://github.com/vinay-alla/pathfinder/actions/workflows/ci.yml)
+![React 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
+![Express 5](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white)
+![Playwright](https://img.shields.io/badge/E2E-Playwright-2EAD33)
+
+[Try it](#try-it-in-two-minutes) · [Features](#what-it-does) · [Engineering](#engineering-highlights) · [Architecture](#architecture) · [Run locally](#run-it-locally) · [Docs](#documentation)
 
 ![60-second tour: skill gap, roadmap, lesson, coding practice, mock interview, ATS scan, college and mentor portals](docs/demo.gif)
+
+</div>
+
+## Why it exists
+
+Placement prep is scattered: one site for coding, another for resumes, a spreadsheet for progress, and nothing that says whether you are ready for the role you want. The people who could help, such as placement cells, mentors and recruiters, rarely see the same picture.
+
+Pathfinder puts it in one place. Students get a single path from "what am I missing?" to "interview scheduled", and each supporter gets a portal built on the same progress data, shared only when the student agrees.
+
+## Try it in two minutes
+
+Open the [live demo](https://pathfinder-a22q.onrender.com/login), choose the role tab and sign in. Every password is `demo1234`.
+
+| Role | Email | Look at this first |
+| --- | --- | --- |
+| **Student** | `priya@demo.pathfinder.local` | Skill Gap, then solve a problem in Practice in JavaScript or Python |
+| **Recruiter** | `recruiter@demo.pathfinder.local` | Ranked candidates, then drag one through the interview pipeline |
+| **College** | `college@demo.pathfinder.local` | Cohort readiness and the list of at-risk students |
+| **Mentor** | `mentor@demo.pathfinder.local` | A mentee's scores, goals and feedback |
+
+> [!NOTE]
+> The demo runs on free hosting, so the first visit after a quiet spell can take about a minute to wake up. It has no AI key, so AI features show built-in sample responses; coding, resume scoring and all the portals work in full. The accounts are shared and public, so please don't enter real personal details.
+
+## What it does
+
+| For students | |
+| --- | --- |
+| **Skill Gap and Roadmap** | Readiness for a target role and company, missing skills, and a 5-stage roadmap where every topic opens as a lesson with a quiz |
+| **Practice Lab** | 41 coding problems judged in the browser in JavaScript or Python, 90+ MCQs, and a tracker for 149 must-do DSA problems |
+| **Mock Interview** | HR, technical, behavioral or full-panel rounds, by voice or typing, with a score per answer and adaptive follow-ups |
+| **Resume and ATS** | Builder with PDF download, a score out of 100 with points per section, a bullet rewriter, and readiness for 22 companies |
+| **Communication Lab** | Timed speeches, group discussions with 4 AI personas, daily vocabulary, and workplace phrases in 12 languages |
+| **Project Library** | Project ideas with testable milestones, GitHub import, and a Skill Vault that backs each skill with project evidence |
+
+| For everyone else | |
+| --- | --- |
+| **Recruiters** | Candidates ranked by verified scores, job matching, a drag-and-drop pipeline, interview scheduling and talent analytics |
+| **Colleges** | Cohort readiness bands, at-risk students and placement outcomes, after an admin verifies the institution |
+| **Mentors** | Mentees' progress, written feedback, and goals with due dates |
+| **Admins** | Platform stats, service health, user management and college verification |
+
+Every module is described in [docs/FEATURES.md](docs/FEATURES.md).
+
+## Screenshots
 
 | | | |
 | --- | --- | --- |
@@ -18,18 +69,28 @@
 
 ## Engineering highlights
 
-- **Swappable LLM provider with validated output.** All 19 AI features go through one `generateJSON()` call. `LLM_PROVIDER` picks Gemini or Claude, and without a key the app runs on built-in samples. Every reply is checked against a schema taken from that feature's sample. Invalid replies are retried once with the exact errors sent back to the model ([details](docs/EVALS.md#2-schema-validation-and-retry-for-every-ai-json-response)).
-- **Measured, not assumed.** The ATS scorer has a 15-resume golden set with expected score bands and ranking checks. It found two real limitations, both documented: strong resumes all score 96–100, and scoring against the wrong role costs too little. The interview grader has a consistency eval: 20 answers × 3 runs ([EVALS.md](docs/EVALS.md)).
-- **Sandboxed code judge in the browser.** Students' JavaScript or Python (Pyodide/WebAssembly) runs in a Web Worker with its own Content-Security-Policy, so it has no network and no DOM access. Each submission runs 127 hidden edge cases plus stress inputs that brute force can't finish within the time limit, and memory errors are reported as such. Every test case is checked against reference solutions.
-- **Tested at three levels, all in CI.** 110 API, LLM and ATS tests run against an in-memory MongoDB. 73 Vitest + React Testing Library tests cover components and the sandbox. 9 Playwright flows run against a freshly seeded server: onboarding → skill gap → roadmap, practice submission, mock interview, resume score, recruiter shortlisting, and the college and mentor portals.
-- **Production basics done properly.** One deployable service (Express serves the React build) with Helmet CSP, rate limits, and bcrypt plus JWT revocation on password change. Sign-in covers Google, Apple, GitHub and single-use email links. Students choose whether recruiters can see them, can export their data and can delete their account.
+- **Swappable LLM provider with validated output.** All 19 AI features go through one `generateJSON()` call. `LLM_PROVIDER` picks Gemini or Claude, and without a key the app runs on built-in samples. Every reply is checked against a schema taken from that feature's sample, and an invalid reply is retried with the exact errors sent back to the model ([details](docs/EVALS.md#2-schema-validation-and-retry-for-every-ai-json-response)).
+- **Scoring that is tested, with its limits written down.** The ATS scorer is deterministic, so the same resume always gets the same score. A 15-resume golden set checks score bands and rankings, and it exposed two real limitations: strong resumes all score 96–100, and applying for the wrong role costs too little ([results](docs/EVALS.md#1-ats-scorer-golden-set)).
+- **Sandboxed code judge in the browser.** Student code runs in a Web Worker with its own Content-Security-Policy and no DOM access. JavaScript gets no network at all, and Python (Pyodide/WebAssembly) can only load its own runtime. The 41 problems share 127 hidden edge cases, and 14 add a stress input that brute force can't finish in time. Every case is checked against a reference solution.
+- **Tested at three levels, all in CI.**
+
+  | Level | Tests | What they cover |
+  | --- | --- | --- |
+  | Server | 110 | API, LLM layer and ATS scorer, against an in-memory MongoDB |
+  | Client | 73 | Components, problem bank and code sandbox (Vitest + React Testing Library) |
+  | End to end | 9 flows | Onboarding to roadmap, coding in both languages, mock interview, resume, and the recruiter, college, mentor and admin journeys (Playwright) |
+
+- **Privacy is the student's choice.** Students decide whether recruiters can see them, confirm their own college, and can end a mentorship at any time. Recruiters' private notes never reach students or colleges. Anyone can export their data or delete their account.
+- **Production basics.** Helmet CSP, rate limits, bcrypt, sessions revoked on password change, single-use reset and sign-in links, and Google, Apple and GitHub sign-in when configured.
 
 ## Architecture
+
+One deployable service: Express serves both the API and the React build, so there is a single URL and nothing to keep in sync.
 
 ```mermaid
 flowchart LR
   subgraph Browser["Browser · React 19 + Vite + Tailwind"]
-    UI["Student · Recruiter · Admin portals"]
+    UI["Student · Recruiter · College<br/>Mentor · Admin portals"]
     JS["JS runner worker<br/>(CSP: no network)"]
     PY["Python runner worker<br/>(Pyodide / WASM)"]
     UI -- "code + tests" --> JS
@@ -37,7 +98,7 @@ flowchart LR
   end
 
   subgraph Server["Node · Express 5 (one service, also serves the build)"]
-    API["REST API<br/>auth · dashboard · learn · practice<br/>interview · resume · recruiter · admin"]
+    API["REST API<br/>auth · dashboard · learn · practice<br/>interview · resume · recruiter<br/>college · mentor · admin"]
     ATS["ATS scorer<br/>(deterministic)"]
     LLM["generateJSON()<br/>schema check · repair retry · fallback"]
     API --> ATS
@@ -52,19 +113,35 @@ flowchart LR
   API -. "OAuth / ID tokens" .-> IDP["Google · Apple · GitHub"]
 ```
 
+| Layer | Built with |
+| --- | --- |
+| Client | React 19, React Router 7, Vite 7, Tailwind CSS 4, Web Workers, Pyodide, Web Speech API |
+| Server | Node.js, Express 5, Mongoose 9, JWT, bcrypt, Helmet |
+| AI | Gemini or Claude behind one interface, with offline samples as the fallback |
+| Quality | Vitest, React Testing Library, node:test, Playwright, ESLint, GitHub Actions |
+| Hosting | Render and MongoDB Atlas from [render.yaml](render.yaml), or Docker |
+
+### Design decisions
+
+| Decision | Why | Trade-off |
+| --- | --- | --- |
+| Run student code in the browser | No untrusted code on the server, and no judge to host | Results come from the student's own device, and memory limits are approximate |
+| Score resumes with rules, not AI | Repeatable, explainable and free | It can't judge nuance in the writing |
+| Use each sample response as the schema | A feature's sample and its validation can't drift apart | Checks structure and types, not whether the advice is good |
+| Embedded MongoDB for development | Clone and run with no accounts or setup | The first run downloads a MongoDB binary |
+
 ## Run it locally
 
-Requires Node.js 20.19 or later. No database or API key is needed: an embedded MongoDB and sample AI responses are used by default.
+You need Node.js 20.19 or later. No database or API key is required.
 
 ```bash
+git clone https://github.com/vinay-alla/pathfinder.git
+cd pathfinder
 npm run install:all
-```
-
-```bash
 npm run seed --prefix server
 ```
 
-Demo logins (password `demo1234`): students such as `priya@demo.pathfinder.local`, plus `recruiter@`, `college@` (verified IIT Hyderabad placement cell, 4 linked students), `mentor@` (2 mentees, 1 pending invitation) and, on a local database only, `admin@demo.pathfinder.local`; pick the matching role tab when signing in. Re-running the seed replaces only `@demo.pathfinder.local` accounts. Don't run it against a database with real users ([why](docs/DEPLOYMENT.md#demo-data-optional)).
+Then start the server and the client in two terminals:
 
 ```bash
 npm run server
@@ -74,18 +151,28 @@ npm run server
 npm run client
 ```
 
-Open http://localhost:5173. To use real AI, copy `server/.env.example` to `server/.env` and set `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`.
+Open http://localhost:5173 and use the demo logins above. Local databases also get `admin@demo.pathfinder.local`. To use real AI, copy `server/.env.example` to `server/.env` and set `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`.
+
+Re-running the seed replaces only `@demo.pathfinder.local` accounts. Don't run it against a database with real users ([why](docs/DEPLOYMENT.md#demo-data-optional)).
 
 | Check | Command |
 | --- | --- |
-| Lint, server tests, client tests, build (what CI runs) | `npm run check` |
+| Lint, server tests, client tests and build | `npm run check` |
 | Playwright end-to-end flows | `npm run e2e` |
 | Interview grader eval (needs an AI key) | `npm run eval:interview` |
-| Re-capture README screenshots and GIF | `npm run build --prefix client && npm run screenshots --prefix client` |
+| Re-capture the screenshots and GIF | `npm run build --prefix client && npm run screenshots --prefix client` |
 
-## More
+## Known limits
 
-- [docs/FEATURES.md](docs/FEATURES.md): every module in detail, plus the project structure
-- [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md): a 10-minute demo video script covering all five roles
-- [docs/EVALS.md](docs/EVALS.md): ATS golden set, AI output validation, interview grader eval, code runner limits
-- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): Render + MongoDB Atlas, Docker, environment variables, security notes
+- The interview grader's consistency eval (20 answers × 3 runs) is built, but so far it has only run on the offline samples, not a live model.
+- Voice input needs Chrome or Edge. Typing works everywhere.
+- The ATS scorer separates weak from strong resumes well, but not good from excellent.
+
+## Documentation
+
+| | |
+| --- | --- |
+| [Features](docs/FEATURES.md) | Every module in detail, plus the project structure |
+| [Evaluations](docs/EVALS.md) | ATS golden set, AI output validation, grader eval and code runner limits |
+| [Deployment](docs/DEPLOYMENT.md) | Render + MongoDB Atlas, Docker, environment variables and security notes |
+| [Demo script](docs/DEMO_SCRIPT.md) | A 10-minute walkthrough covering all five roles |
