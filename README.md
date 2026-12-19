@@ -37,7 +37,7 @@ Open the [live demo](https://pathfinder-a22q.onrender.com/login), choose the rol
 | **Mentor** | `mentor@demo.pathfinder.local` | A mentee's scores, goals and feedback |
 
 > [!NOTE]
-> The demo runs on free hosting, so the first visit after a quiet spell can take about a minute to wake up. It has no AI key, so AI features show built-in sample responses; coding, resume scoring and all the portals work in full. The accounts are shared and public, so please don't enter real personal details.
+> The demo runs on free hosting, so the first visit after a quiet spell can take about a minute to wake up. AI features run on Gemini's free tier and fall back to built-in sample responses when the daily limit is reached; the app labels those as samples. The accounts are shared and public, so please don't enter real personal details.
 
 ## What it does
 
