@@ -88,29 +88,17 @@ Every module is described in [docs/FEATURES.md](docs/FEATURES.md).
 One deployable service: Express serves both the API and the React build, so there is a single URL and nothing to keep in sync.
 
 ```mermaid
-flowchart LR
-  subgraph Browser["Browser · React 19 + Vite + Tailwind"]
-    UI["Student · Recruiter · College<br/>Mentor · Admin portals"]
-    JS["JS runner worker<br/>(CSP: no network)"]
-    PY["Python runner worker<br/>(Pyodide / WASM)"]
-    UI -- "code + tests" --> JS
-    UI -- "code + tests" --> PY
-  end
-
-  subgraph Server["Node · Express 5 (one service, also serves the build)"]
-    API["REST API<br/>auth · dashboard · learn · practice<br/>interview · resume · recruiter<br/>college · mentor · admin"]
-    ATS["ATS scorer<br/>(deterministic)"]
-    LLM["generateJSON()<br/>schema check · repair retry · fallback"]
-    API --> ATS
-    API --> LLM
-  end
-
-  UI -- "JSON / JWT" --> API
-  API --> DB[("MongoDB Atlas<br/>(embedded MongoDB locally)")]
-  LLM -- "LLM_PROVIDER" --> G["Gemini"]
+flowchart TB
+  UI["React 19 app<br/>Student, Recruiter, College, Mentor and Admin portals"]
+  UI -- "code + tests" --> JS["JavaScript worker<br/>no network, no DOM"]
+  UI -- "code + tests" --> PY["Python worker<br/>Pyodide / WebAssembly"]
+  UI -- "JSON + JWT" --> API["Express 5 API<br/>also serves the React build"]
+  API --> ATS["ATS scorer<br/>deterministic rules"]
+  API --> LLM["generateJSON()<br/>schema check, repair retry"]
+  API --> DB[("MongoDB Atlas<br/>embedded locally")]
+  LLM --> G["Gemini"]
   LLM --> C["Claude"]
-  LLM -. "no key / failure" .-> S["Built-in sample responses"]
-  API -. "OAuth / ID tokens" .-> IDP["Google · Apple · GitHub"]
+  LLM -. "no key or failure" .-> S["Built-in samples"]
 ```
 
 | Layer | Built with |
