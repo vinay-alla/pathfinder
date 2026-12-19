@@ -43,7 +43,7 @@ docker run -p 5000:5000 -e NODE_ENV=production -e MONGODB_URI="mongodb+srv://...
 | `PORT` | no | Set automatically by most hosts (default 5000) |
 | `LLM_PROVIDER` | no | `gemini`, `anthropic` or `none`. Unset: the first provider with a key (Gemini, then Anthropic), else offline samples |
 | `GEMINI_API_KEY` | no | Enables Gemini |
-| `GEMINI_MODEL` | no | Default `gemini-2.5-flash` |
+| `GEMINI_MODEL` | no | Default `gemini-3.5-flash-lite` |
 | `ANTHROPIC_API_KEY` | no | Enables Claude |
 | `ANTHROPIC_MODEL` | no | Default `claude-opus-5-5` |
 | `LLM_RETRIES` | no | Repair retries when a reply fails schema validation (default 1) |
