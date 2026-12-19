@@ -4,7 +4,7 @@
 
 **[Live demo: pathfinder-a22q.onrender.com](https://pathfinder-a22q.onrender.com)** (free hosting: the first visit after a quiet spell can take about a minute to wake up)
 
-**Run it locally with demo data** (`npm run seed`): sign in as `priya@demo.pathfinder.local` / `demo1234`, or `recruiter@demo.pathfinder.local` (Recruiter tab). These demo accounts are not on the live site.
+**Try it with a demo login** (password `demo1234`; pick the matching role tab): student `priya@demo.pathfinder.local`, recruiter `recruiter@demo.pathfinder.local`, college `college@demo.pathfinder.local`, mentor `mentor@demo.pathfinder.local`. These accounts are shared and public, so don't enter real personal details.
 
 [![CI](https://github.com/vinay-alla/pathfinder/actions/workflows/ci.yml/badge.svg)](https://github.com/vinay-alla/pathfinder/actions/workflows/ci.yml)
 
@@ -64,7 +64,7 @@ npm run install:all
 npm run seed --prefix server
 ```
 
-Demo logins (password `demo1234`): students such as `priya@demo.pathfinder.local`, plus `recruiter@`, `college@` (verified IIT Hyderabad placement cell, 4 linked students), `mentor@` (2 mentees, 1 pending invitation) and `admin@demo.pathfinder.local`; pick the matching role tab when signing in. Re-running the seed replaces only `@demo.pathfinder.local` accounts. Don't run it against a database with real users ([why](docs/DEPLOYMENT.md#demo-data-optional)).
+Demo logins (password `demo1234`): students such as `priya@demo.pathfinder.local`, plus `recruiter@`, `college@` (verified IIT Hyderabad placement cell, 4 linked students), `mentor@` (2 mentees, 1 pending invitation) and, on a local database only, `admin@demo.pathfinder.local`; pick the matching role tab when signing in. Re-running the seed replaces only `@demo.pathfinder.local` accounts. Don't run it against a database with real users ([why](docs/DEPLOYMENT.md#demo-data-optional)).
 
 ```bash
 npm run server
