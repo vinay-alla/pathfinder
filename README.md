@@ -76,8 +76,8 @@ Every module is described in [docs/FEATURES.md](docs/FEATURES.md).
 
   | Level | Tests | What they cover |
   | --- | --- | --- |
-  | Server | 110 | API, LLM layer and ATS scorer, against an in-memory MongoDB |
-  | Client | 73 | Components, problem bank and code sandbox (Vitest + React Testing Library) |
+  | Server | 111 | API, LLM layer and ATS scorer, against an in-memory MongoDB |
+  | Client | 76 | Components, problem bank and code sandbox (Vitest + React Testing Library) |
   | End to end | 9 flows | Onboarding to roadmap, coding in both languages, mock interview, resume, and the recruiter, college, mentor and admin journeys (Playwright) |
 
 - **Privacy is the student's choice.** Students decide whether recruiters can see them, confirm their own college, and can end a mentorship at any time. Recruiters' private notes never reach students or colleges. Anyone can export their data or delete their account.

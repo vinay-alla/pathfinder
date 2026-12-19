@@ -7,7 +7,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import User from "../models/User.js";
 import LoginLink from "../models/LoginLink.js";
 import { signToken } from "../middleware/auth.js";
-import { sendMail } from "../services/mailer.js";
+import { mailEnabled, sendMail } from "../services/mailer.js";
 import { pickProfile } from "./auth.js";
 
 const router = Router();
@@ -24,12 +24,15 @@ function baseUrl(req) {
   return (req.get("origin") || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
 }
 
+// Only advertise options that can finish: GitHub and email links need APP_URL in production, and
+// email links need a mail server (in development the link is shown on screen instead)
 router.get("/providers", (_req, res) => {
+  const hasBaseUrl = Boolean(process.env.APP_URL) || !production();
   res.json({
     google: process.env.GOOGLE_CLIENT_ID ? { clientId: process.env.GOOGLE_CLIENT_ID } : null,
     apple: process.env.APPLE_CLIENT_ID ? { clientId: process.env.APPLE_CLIENT_ID } : null,
-    github: Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET),
-    email: true,
+    github: Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) && hasBaseUrl,
+    email: !production() || (mailEnabled() && hasBaseUrl),
   });
 });
 

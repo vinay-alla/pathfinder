@@ -57,7 +57,7 @@ docker run -p 5000:5000 -e NODE_ENV=production -e MONGODB_URI="mongodb+srv://...
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | no | Turns on "Continue with GitHub". Create an OAuth App with callback `<APP_URL>/api/auth/github/callback` |
 | `GITHUB_TOKEN` | no | Optional token that raises GitHub's rate limit for the Project Library's repository list |
 
-"Email me a sign-in link" works without any keys: in development the link is shown on screen; in production it is emailed (needs `SMTP_URL` and `APP_URL`).
+"Email me a sign-in link" works without any keys: in development the link is shown on screen; in production it is emailed (needs `SMTP_URL` and `APP_URL`). The sign-in page only shows the options that are set up.
 
 ## Demo data (optional)
 

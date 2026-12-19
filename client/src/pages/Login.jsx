@@ -103,17 +103,12 @@ export default function Login() {
           </div>
 
           {(mode === "signin" || role === "student") && (
-            <>
-              <SocialSignIn
-                mode={mode}
-                openToRecruiters={openToRecruiters}
-                onSession={(d) => finishSocial(d).catch((e) => setError(e.message))}
-                onError={setError}
-              />
-              <div className="flex items-center gap-3 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                <span className="h-px flex-1 bg-slate-200" /> or with a password <span className="h-px flex-1 bg-slate-200" />
-              </div>
-            </>
+            <SocialSignIn
+              mode={mode}
+              openToRecruiters={openToRecruiters}
+              onSession={(d) => finishSocial(d).catch((e) => setError(e.message))}
+              onError={setError}
+            />
           )}
 
           {mode === "signup" && (

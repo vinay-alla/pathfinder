@@ -533,6 +533,25 @@ describe("sign-in providers", () => {
     assert.equal((await post("/auth/google", { credential: "x" })).status, 503);
     assert.equal((await post("/auth/apple", { idToken: "x" })).status, 503);
   });
+  test("production only offers options that can finish", async () => {
+    const keys = ["NODE_ENV", "APP_URL", "SMTP_URL", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"];
+    const saved = keys.map((k) => [k, process.env[k]]);
+    const offered = async () => {
+      const { github, email } = (await get("/auth/providers")).body;
+      return { github, email };
+    };
+    try {
+      for (const k of keys) delete process.env[k];
+      Object.assign(process.env, { NODE_ENV: "production", GITHUB_CLIENT_ID: "id", GITHUB_CLIENT_SECRET: "secret" });
+      assert.deepEqual(await offered(), { github: false, email: false }, "no APP_URL to come back to");
+      process.env.APP_URL = "https://pathfinder.test";
+      assert.deepEqual(await offered(), { github: true, email: false }, "no mail server to send links");
+      process.env.SMTP_URL = "smtp://localhost:2525";
+      assert.deepEqual(await offered(), { github: true, email: true });
+    } finally {
+      for (const [k, v] of saved) v === undefined ? delete process.env[k] : (process.env[k] = v);
+    }
+  });
   test("email link creates a passwordless student once, then is spent", async () => {
     assert.equal((await post("/auth/email-link", { email: "bad" })).status, 400);
     assert.equal((await post("/auth/email-link", { email: "link@test.dev" })).body.needsName, true, "new accounts need a name");
