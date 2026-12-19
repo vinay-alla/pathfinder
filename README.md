@@ -2,9 +2,9 @@
 
 **An AI placement coach for engineering students: it finds your skill gaps, builds the roadmap, drills you on code and interviews, scores your resume, and puts you in front of recruiters.**
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/vinay-alla/pathfinder)
+**[Live demo: pathfinder-a22q.onrender.com](https://pathfinder-a22q.onrender.com)** (free hosting: the first visit after a quiet spell can take about a minute to wake up)
 
-**Demo logins** (after `npm run seed`): `priya@demo.pathfinder.local` / `demo1234`, or `recruiter@demo.pathfinder.local` (Recruiter tab)
+**Run it locally with demo data** (`npm run seed`): sign in as `priya@demo.pathfinder.local` / `demo1234`, or `recruiter@demo.pathfinder.local` (Recruiter tab). These demo accounts are not on the live site.
 
 [![CI](https://github.com/vinay-alla/pathfinder/actions/workflows/ci.yml/badge.svg)](https://github.com/vinay-alla/pathfinder/actions/workflows/ci.yml)
 
