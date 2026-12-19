@@ -5,6 +5,7 @@ services:
     name: pathfinder
     runtime: node
     plan: free
+    region: singapore # keep it next to the Atlas cluster; fixed once the service exists
     buildCommand: npm run build
     startCommand: npm start
     healthCheckPath: /api/health
