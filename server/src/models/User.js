@@ -1,4 +1,7 @@
 import mongoose from "mongoose";
+import { dayOf } from "../services/day.js";
+import { isDemo } from "../services/demo.js";
+import { mailEnabled } from "../services/mailer.js";
 
 const stageSchema = new mongoose.Schema(
   {
@@ -36,6 +39,7 @@ const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    emailVerified: { type: Boolean, default: false }, // proven by Google, Apple, GitHub or an emailed link
     passwordHash: { type: String }, // absent for accounts that only use Google/Apple/GitHub/email-link sign-in
     providers: { google: String, apple: String, github: String }, // provider user ids
     githubUsername: { type: String, default: "" },
@@ -69,6 +73,9 @@ const userSchema = new mongoose.Schema(
     // Password reset: only a SHA-256 of the emailed token is stored
     resetTokenHash: { type: String, index: true, sparse: true },
     resetTokenExpires: Date,
+    verifyTokenHash: { type: String, index: true, sparse: true },
+    verifyTokenExpires: Date,
+    verifySentAt: Date,
 
     // AI outputs
     skillGap: mongoose.Schema.Types.Mixed,
@@ -88,6 +95,7 @@ const userSchema = new mongoose.Schema(
         demoUrl: String,
         milestonesDone: Number,
         milestonesTotal: Number,
+        checkedAt: Date, // when the repository was confirmed to be the student's own
         updatedAt: Date,
         _id: false,
       },
@@ -101,19 +109,25 @@ const userSchema = new mongoose.Schema(
 
 userSchema.methods.toPublic = function () {
   const o = this.toObject();
+  o.isDemo = isDemo(this);
+  // Only ask for it when this server can actually send the email
+  o.needsEmailVerification = mailEnabled() && !o.emailVerified && !o.isDemo;
   o.hasPassword = Boolean(o.passwordHash);
   delete o.passwordHash;
   delete o.providers;
   delete o.tokenVersion;
   delete o.resetTokenHash;
   delete o.resetTokenExpires;
+  delete o.verifyTokenHash;
+  delete o.verifyTokenExpires;
+  delete o.verifySentAt;
   // Lesson bodies are large; the Learn API serves them one at a time
   for (const s of o.roadmap?.stages || []) for (const t of s.topics || []) delete t.lesson;
   return o;
 };
 
 userSchema.methods.markActive = function () {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dayOf();
   if (!this.activeDays.includes(today)) this.activeDays.push(today);
 };
 

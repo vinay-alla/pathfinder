@@ -6,14 +6,14 @@ const STEPS = [
   { icon: Target, title: "Target Goal & Profile", text: "Select your target career or dream company and sync your resume." },
   { icon: Brain, title: "AI Skill Analysis", text: "Get an evidence-based skill gap breakdown with company-specific weights." },
   { icon: RouteIcon, title: "Adaptive Learning", text: "Complete curated roadmap modules, coding challenges and mock interviews." },
-  { icon: BadgeCheck, title: "Recruiter Verified", text: "Earn a verified employability score and get matched with recruiters." },
+  { icon: BadgeCheck, title: "Get Found", text: "Back your skills with real projects and choose whether recruiters can see you." },
 ];
 
 const STATS = [
-  ["82%", "Avg Employability Index"],
-  ["20+", "Tech Skill Roadmaps"],
-  ["500+", "Hiring Partners"],
-  ["50,000+", "Active Students"],
+  ["149", "Interview problems on the DSA sheet"],
+  ["41", "Coding problems that run in your browser"],
+  ["28", "Target roles to plan for"],
+  ["22", "Company readiness checks"],
 ];
 
 export default function Landing() {
@@ -99,7 +99,12 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="border-t border-slate-100 py-8 text-center text-sm text-slate-400">© {new Date().getFullYear()} Pathfinder</footer>
+      <footer className="border-t border-slate-100 py-8 text-center text-sm text-slate-500">
+        © {new Date().getFullYear()} Pathfinder ·{" "}
+        <Link to="/privacy" className="font-semibold underline hover:text-slate-700">
+          Privacy policy
+        </Link>
+      </footer>
     </div>
   );
 }

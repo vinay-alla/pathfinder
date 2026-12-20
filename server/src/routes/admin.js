@@ -8,6 +8,8 @@ import Job from "../models/Job.js";
 import Mentorship from "../models/Mentorship.js";
 import { deleteUserData } from "../services/accounts.js";
 import { aiEnabled, llmStats, providerLabel } from "../services/llm/index.js";
+import { addDays, dayOf } from "../services/day.js";
+import { isDemo } from "../services/demo.js";
 import { mailEnabled } from "../services/mailer.js";
 
 const router = Router();
@@ -21,7 +23,7 @@ const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 router.get("/stats", async (_req, res) => {
   const since = new Date(Date.now() - 29 * 864e5);
   since.setUTCHours(0, 0, 0, 0);
-  const weekAgo = day(new Date(Date.now() - 6 * 864e5));
+  const weekAgo = addDays(dayOf(), -6);
 
   const [byRole, signups, active7, disabled, projects, completed, pipes, jobs] = await Promise.all([
     User.aggregate([{ $group: { _id: "$role", n: { $sum: 1 } } }]),
@@ -144,6 +146,7 @@ router.post("/mentorships", async (req, res) => {
   if (!student) return res.status(404).json({ error: "Student not found" });
   const mentor = typeof mentorEmail === "string" ? await User.findOne({ email: mentorEmail.trim().toLowerCase(), role: "mentor" }) : null;
   if (!mentor) return res.status(404).json({ error: "No mentor account uses that email" });
+  if (isDemo(mentor) !== isDemo(student)) return res.status(400).json({ error: "Demo accounts can only be linked to other demo accounts" });
   const link = await Mentorship.findOneAndUpdate(
     { mentor: mentor._id, student: student._id },
     { $set: { status: "active", acceptedAt: new Date() }, $setOnInsert: { invitedBy: "admin" } },

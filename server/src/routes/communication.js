@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
 import { generateJSON } from "../services/llm/index.js";
+import { dayOf } from "../services/day.js";
 import * as C from "../services/communication.js";
 
 const router = Router();
@@ -33,7 +34,7 @@ router.post("/speech/analyze", async (req, res) => {
   const ai = await generateJSON(prompt, fallback);
 
   const scores = { ...m.scores };
-  if (typeof ai.clarity === "number") scores.clarity = clamp(ai.clarity);
+  if (typeof ai.clarity === "number" && !ai._mock) scores.clarity = clamp(ai.clarity);
   const overall = C.overallScore(scores);
   const result = {
     topic,
@@ -104,13 +105,13 @@ router.post("/gd/evaluate", async (req, res) => {
   const s = r.scores || {};
   const scores = Object.fromEntries(["participation", "relevance", "argumentQuality", "engagement", "communication"].map((k) => [k, clamp(s[k])]));
   const overall = C.overallScore(scores);
-  await log(req.user, { kind: "gd", title: topic, score: overall, detail: { scores, turns: messages.filter((m) => m.role === "user").length } });
+  await log(req.user, { kind: "gd", title: topic, score: r._mock ? undefined : overall, detail: { scores, turns: messages.filter((m) => m.role === "user").length, ...(r._mock && { sample: true }) } });
   res.json({ overall, scores, strengths: (r.strengths || []).slice(0, 3), improvements: (r.improvements || []).slice(0, 3), bestPoint: str(r.bestPoint, 400), mock: !!r._mock });
 });
 
 // ---- Daily vocabulary ----------------------------------------------------------------
 router.get("/vocab/daily", async (req, res) => {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dayOf();
   if (req.user.vocabDaily?.date !== today) {
     const { prompt, fallback } = C.vocabDailyPrompt(req.user.level, req.user.targetRole || "Software Engineer");
     const r = await generateJSON(prompt, fallback);
@@ -155,7 +156,7 @@ router.get("/progress", (req, res) => {
   const speech = pick("speech");
   const gd = pick("gd");
   const vocab = pick("vocab");
-  const recent = [...speech.slice(-5), ...gd.slice(-3)];
+  const recent = [...speech.slice(-5), ...gd.slice(-3)].filter((a) => Number.isFinite(a.score));
   const overall = recent.length ? Math.round(recent.reduce((s, a) => s + a.score, 0) / recent.length) : 0;
   res.json({ overall, speech, gd, vocab, totalSessions: acts.length });
 });

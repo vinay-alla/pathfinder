@@ -5,6 +5,8 @@ import User from "../models/User.js";
 import Job from "../models/Job.js";
 import Pipeline, { STATUSES } from "../models/Pipeline.js";
 import { candidateSummary, roleMatch } from "../services/metrics.js";
+import { isDemo, sameWorld } from "../services/demo.js";
+import { mailEnabled } from "../services/mailer.js";
 
 const router = Router();
 router.use(requireAuth, requireRole("recruiter", "admin"));
@@ -17,12 +19,22 @@ const SORTS = {
   communication: (c) => c.metrics.communicationScore,
 };
 
+// Students this recruiter may see: opted in, not suspended, and never across the demo/real divide
+const visibleTo = (recruiter) => ({
+  role: "student",
+  openToRecruiters: true,
+  disabled: { $ne: true },
+  ...(mailEnabled() && !isDemo(recruiter) && { emailVerified: true }),
+  ...sameWorld(recruiter),
+});
+const str = (v) => (typeof v === "string" ? v : "");
+
 // Load the whole student pool with this recruiter's pipeline status attached.
 // Fine at campus scale; move ranking into a Mongo aggregation if the pool grows large.
-async function loadPool(recruiterId, job) {
+async function loadPool(recruiter, job) {
   const [students, pipes] = await Promise.all([
-    User.find({ role: "student", openToRecruiters: true }).select("-passwordHash"),
-    Pipeline.find({ recruiter: recruiterId }),
+    User.find(visibleTo(recruiter)).select("-passwordHash"),
+    Pipeline.find({ recruiter: recruiter._id }),
   ]);
   const byCandidate = new Map(pipes.map((p) => [String(p.candidate), p]));
   return students.map((u) => {
@@ -40,15 +52,16 @@ async function loadPool(recruiterId, job) {
 }
 
 async function findJob(recruiterId, jobId) {
-  if (!jobId || !mongoose.isValidObjectId(jobId)) return null;
+  if (!str(jobId) || !mongoose.isValidObjectId(jobId)) return null;
   return Job.findOne({ _id: jobId, recruiter: recruiterId });
 }
 
 // ---- Candidates -----------------------------------------------------------
 router.get("/candidates", async (req, res) => {
-  const { q = "", status = "", college = "", skill = "", sort = "employability", jobId } = req.query;
+  // A repeated parameter (?q=a&q=b) arrives as a list, so only accept plain text
+  const [q, status, college, skill, sort, jobId] = ["q", "status", "college", "skill", "sort", "jobId"].map((k) => str(req.query[k]));
   const job = await findJob(req.user._id, jobId);
-  const all = await loadPool(req.user._id, job);
+  const all = await loadPool(req.user, job);
   let list = all;
 
   const needle = q.trim().toLowerCase();
@@ -60,7 +73,7 @@ router.get("/candidates", async (req, res) => {
     list = list.filter((c) => wanted.every((w) => c.skills.some((s) => s.toLowerCase().includes(w))));
   }
 
-  const key = SORTS[sort] || SORTS.employability;
+  const key = (Object.hasOwn(SORTS, sort) && SORTS[sort]) || SORTS.employability;
   list.sort((a, b) => key(b) - key(a) || b.employability - a.employability);
   list.forEach((c, i) => (c.rank = i + 1));
 
@@ -73,7 +86,7 @@ router.get("/candidates", async (req, res) => {
 
 router.get("/candidates/:id", async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: "Candidate not found" });
-  const u = await User.findOne({ _id: req.params.id, role: "student", openToRecruiters: true }).select("-passwordHash");
+  const u = await User.findOne({ _id: req.params.id, ...visibleTo(req.user) }).select("-passwordHash");
   if (!u) return res.status(404).json({ error: "Candidate not found" });
   const p = await Pipeline.findOne({ recruiter: req.user._id, candidate: u._id });
   res.json({
@@ -100,7 +113,7 @@ router.get("/candidates/:id", async (req, res) => {
 
 // ---- Pipeline ----------------------------------------------------------------
 router.get("/pipeline", async (req, res) => {
-  const list = await loadPool(req.user._id, null);
+  const list = await loadPool(req.user, null);
   const board = Object.fromEntries(STATUSES.map((s) => [s, []]));
   // "New" lists only people the recruiter has touched or who are strong matches, so the board stays usable
   for (const c of list) if (c.status !== "new" || c.employability >= 60) board[c.status].push(c);
@@ -110,11 +123,12 @@ router.get("/pipeline", async (req, res) => {
 
 router.patch("/pipeline/:candidateId", async (req, res) => {
   const { candidateId } = req.params;
-  if (!mongoose.isValidObjectId(candidateId) || !(await User.exists({ _id: candidateId, role: "student", openToRecruiters: true })))
+  if (!mongoose.isValidObjectId(candidateId) || !(await User.exists({ _id: candidateId, ...visibleTo(req.user) })))
     return res.status(404).json({ error: "Candidate not found" });
 
-  const { status, notes, interviewAt, interviewMode } = req.body;
+  const { status, notes, interviewAt, interviewMode } = req.body || {};
   if (status && !STATUSES.includes(status)) return res.status(400).json({ error: "Unknown status" });
+  if (interviewAt && Number.isNaN(new Date(interviewAt).getTime())) return res.status(400).json({ error: "Pick a valid interview date and time" });
   if (status === "interview" && !interviewAt) return res.status(400).json({ error: "Pick an interview date and time" });
 
   let p = await Pipeline.findOne({ recruiter: req.user._id, candidate: candidateId });
@@ -141,8 +155,8 @@ router.get("/jobs", async (req, res) => {
 });
 
 router.post("/jobs", async (req, res) => {
-  const { title, role = "", skills = [], location = "" } = req.body;
-  if (!title?.trim()) return res.status(400).json({ error: "Job title is required" });
+  const { title, role = "", skills = [], location = "" } = req.body || {};
+  if (!str(title).trim()) return res.status(400).json({ error: "Job title is required" });
   const job = await Job.create({
     recruiter: req.user._id,
     title: title.trim().slice(0, 120),
@@ -164,7 +178,7 @@ router.delete("/jobs/:id", async (req, res) => {
 // ---- Analytics -----------------------------------------------------------------
 router.get("/analytics", async (req, res) => {
   const job = await findJob(req.user._id, req.query.jobId);
-  const pool = await loadPool(req.user._id, job);
+  const pool = await loadPool(req.user, job);
   const n = pool.length || 1;
   const mean = (f) => Math.round(pool.reduce((s, c) => s + f(c), 0) / n);
   const count = (s) => pool.filter((c) => c.status === s).length;

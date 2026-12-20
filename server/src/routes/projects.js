@@ -6,6 +6,8 @@ import { generateJSON } from "../services/llm/index.js";
 import { DOMAINS, STACKS, recommendPrompt } from "../services/projects.js";
 import { CATALOG } from "../services/projectCatalog.js";
 import { emptyResume } from "../services/ats.js";
+import { checkRepo } from "../services/repoProof.js";
+import { isDemo } from "../services/demo.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -56,9 +58,17 @@ function upsertVault(user, project, status) {
     demoUrl: project.demoUrl,
     milestonesDone: done,
     milestonesTotal: project.milestones.length,
+    ...(status === "verified" && { checkedAt: new Date() }),
     updatedAt: new Date(),
   }));
   user.skillVault = [...keep, ...entries];
+}
+
+// A finished project verifies its skills once its repository checks out (demo projects are examples)
+async function proveProject(user, project) {
+  const proof = isDemo(user) ? { ok: true } : await checkRepo(user, project.repoUrl);
+  upsertVault(user, project, proof.ok ? "verified" : "evidence");
+  return { verified: proof.ok, ...(proof.reason && { reason: proof.reason }) };
 }
 
 // ---- Recommendation engine -------------------------------------------------------
@@ -148,7 +158,7 @@ router.post("/", async (req, res) => {
 });
 
 router.get("/vault", (req, res) => {
-  // Group entries by skill; a skill is "verified" if any completed project proves it
+  // Group entries by skill; a skill is "verified" if a completed project with a checked repository proves it
   const bySkill = {};
   for (const e of req.user.skillVault || []) {
     const key = e.skill.toLowerCase();
@@ -172,6 +182,12 @@ router.patch("/:id", async (req, res) => {
     if (req.body[k] === undefined) continue;
     const v = str(req.body[k], 300).trim();
     if (!validUrl(v)) return res.status(400).json({ error: `${k === "repoUrl" ? "Repository" : "Demo"} link must start with http:// or https://` });
+    // A verified skill rests on this link, so changing it means checking again
+    if (k === "repoUrl" && p.status === "completed" && v !== p.repoUrl) {
+      p.repoUrl = v;
+      upsertVault(req.user, p, "evidence");
+      await req.user.save();
+    }
     p[k] = v;
   }
   if (req.body.notes !== undefined) p.notes = str(req.body.notes, 2000);
@@ -199,9 +215,9 @@ router.post("/:id/evidence", async (req, res) => {
   if (!p.milestones.some((m) => m.done)) return res.status(400).json({ error: "Complete at least one milestone before saving evidence" });
   p.evidenceSavedAt = new Date();
   await p.save();
-  upsertVault(req.user, p, p.status === "completed" ? "verified" : "evidence");
+  const proof = p.status === "completed" ? await proveProject(req.user, p) : (upsertVault(req.user, p, "evidence"), { verified: false });
   await req.user.save();
-  res.json({ project: p, vaultEntries: p.skills.length });
+  res.json({ project: p, vaultEntries: p.skills.length, ...proof });
 });
 
 router.post("/:id/complete", async (req, res) => {
@@ -214,11 +230,11 @@ router.post("/:id/complete", async (req, res) => {
   p.completedAt = new Date();
   p.evidenceSavedAt = new Date();
   await p.save();
-  upsertVault(req.user, p, "verified");
+  const proof = await proveProject(req.user, p);
   req.user.activities.push({ kind: "project", title: `Completed: ${p.title}`, score: 100, detail: { difficulty: p.difficulty } });
   req.user.markActive();
   await req.user.save();
-  res.json({ project: p });
+  res.json({ project: p, ...proof });
 });
 
 router.post("/:id/add-to-resume", async (req, res) => {
@@ -235,7 +251,7 @@ router.post("/:id/add-to-resume", async (req, res) => {
     bullets: [
       `Built ${p.title} using ${p.techTags.slice(0, 3).join(", ")}, delivering ${p.features.length} core features`,
       ...p.features.slice(0, 2).map((f) => `Implemented ${f.charAt(0).toLowerCase() + f.slice(1)}`),
-      `Completed ${done.length} verified milestones including ${done.slice(-1)[0]?.title.replace(/^M\d+\s*-\s*/, "").toLowerCase() || "deployment"}`,
+      `Completed ${done.length} milestones including ${done.slice(-1)[0]?.title.replace(/^M\d+\s*-\s*/, "").toLowerCase() || "deployment"}`,
     ],
   });
   for (const s of p.skills) if (!resume.skills.some((x) => x.toLowerCase() === s.toLowerCase())) resume.skills.push(s);

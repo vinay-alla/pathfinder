@@ -18,8 +18,8 @@ export default function SkillVault({ vault, onOpenProject }) {
           <ShieldCheck className="size-5 text-emerald-600" /> Skill Vault
         </h2>
         <p className="mb-4 text-sm text-slate-500">
-          Every skill here is backed by a Pathfinder project with a milestone checklist. <b>Verified</b> means the project was submitted with all milestones done and a
-          repository link. Recruiters see these on your profile with links to your work.
+          Every skill here is backed by a Pathfinder project with a milestone checklist. <b>Verified</b> means every milestone is done and we
+          checked that the GitHub repository is your own. Recruiters see these on your profile with links to your work.
         </p>
         {vault.skills.length === 0 ? (
           <div className="rounded-xl bg-white/50 p-8 text-center text-sm text-slate-500">
@@ -29,7 +29,7 @@ export default function SkillVault({ vault, onOpenProject }) {
           <div className="space-y-6">
             {[
               ["Verified", verified, true],
-              ["Evidence in progress", evidence, false],
+              ["Evidence, not verified", evidence, false],
             ].map(
               ([title, list, ok]) =>
                 list.length > 0 && (

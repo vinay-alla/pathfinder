@@ -261,6 +261,7 @@ function Mcq() {
   const [answers, setAnswers] = useState([]);
   const [idx, setIdx] = useState(0);
   const [done, setDone] = useState(false);
+  const [result, setResult] = useState(null); // graded by the server
   const [deadline, setDeadline] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -272,7 +273,8 @@ function Mcq() {
       const topic = opts.custom || `${opts.topic} in ${opts.language}`;
       const r = await post("/ai/practice/mcq", { ...opts, topic });
       const qs = r.questions || [];
-      setTest({ questions: qs, mock: r._mock, topic });
+      setResult(null);
+      setTest({ id: r.id, questions: qs, mock: r._mock, topic });
       setAnswers(Array(qs.length).fill(null));
       setIdx(0);
       setDone(false);
@@ -286,9 +288,16 @@ function Mcq() {
 
   const finish = async () => {
     setDeadline(null);
-    setDone(true);
-    const correct = test.questions.filter((q, i) => answers[i] === q.answerIndex).length;
-    post("/ai/practice/mcq/submit", { topic: test.topic, correct, total: test.questions.length }).catch(() => {});
+    setLoading(true);
+    setError("");
+    try {
+      setResult(await post("/ai/practice/mcq/submit", { id: test.id, answers }));
+      setDone(true);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Auto-submit when the test time runs out
@@ -303,27 +312,26 @@ function Mcq() {
     );
 
   const q = test.questions[idx];
-  const correct = test.questions.filter((qq, i) => answers[i] === qq.answerIndex).length;
-
   if (done)
     return (
       <div className="card space-y-5">
         <div className="text-center">
           <div className="label">Assessment complete</div>
-          <div className="text-5xl font-extrabold text-ink-900">{Math.round((correct / test.questions.length) * 100)}%</div>
+          <div className="text-5xl font-extrabold text-ink-900">{result.score}%</div>
           <div className="text-sm text-slate-500">
-            {correct} of {test.questions.length} correct
+            {result.correct} of {result.total} correct
+            {!result.counted && " · sample questions, not counted towards your score"}
           </div>
         </div>
         {test.questions.map((qq, i) => (
-          <div key={i} className={`rounded-xl border p-4 ${answers[i] === qq.answerIndex ? "border-emerald-200 bg-emerald-50/50" : "border-red-200 bg-red-50/50"}`}>
+          <div key={i} className={`rounded-xl border p-4 ${result.results[i].correct ? "border-emerald-200 bg-emerald-50/50" : "border-red-200 bg-red-50/50"}`}>
             <div className="font-medium text-ink-900">
               {i + 1}. {qq.question}
             </div>
             <div className="mt-1 text-sm">
-              Your answer: <b>{answers[i] !== null ? qq.options[answers[i]] : "—"}</b> · Correct: <b>{qq.options[qq.answerIndex]}</b>
+              Your answer: <b>{answers[i] !== null ? qq.options[answers[i]] : "—"}</b> · Correct: <b>{qq.options[result.results[i].answerIndex]}</b>
             </div>
-            <div className="mt-1 text-xs text-slate-500">{qq.explanation}</div>
+            <div className="mt-1 text-xs text-slate-500">{result.results[i].explanation}</div>
           </div>
         ))}
         <button className="btn-primary" onClick={() => setTest(null)}>Take another test</button>
@@ -386,12 +394,13 @@ function Mcq() {
               Next question
             </button>
           ) : (
-            <button className="btn-accent" onClick={finish}>
+            <LoadingButton loading={loading} loadingText="Checking..." className="btn-accent" onClick={finish}>
               Submit test
-            </button>
+            </LoadingButton>
           )}
         </div>
       </div>
+      <ErrorNote error={error} />
     </div>
   );
 }

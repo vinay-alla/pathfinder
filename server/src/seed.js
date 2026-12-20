@@ -15,8 +15,9 @@ import Mentorship from "./models/Mentorship.js";
 import Goal from "./models/Goal.js";
 import Feedback from "./models/Feedback.js";
 import { ROLE_KEYWORDS, scoreResume } from "./services/ats.js";
+import { DEMO_DOMAIN } from "./services/demo.js";
 
-export const DOMAIN = "demo.pathfinder.local";
+export const DOMAIN = DEMO_DOMAIN;
 export const PASSWORD = "demo1234";
 
 const STUDENTS = [

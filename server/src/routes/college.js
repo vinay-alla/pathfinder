@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import User from "../models/User.js";
 import Pipeline, { STATUSES } from "../models/Pipeline.js";
+import { sameWorld } from "../services/demo.js";
 import { bestPlacement, candidateSummary, cohortStats, riskFlags, roadmapStages } from "../services/metrics.js";
 
 // Placement-cell portal. A college account sees only students who linked themselves to it
@@ -18,8 +19,8 @@ function requireVerified(req, res, next) {
   res.status(403).json({ error: "Your college account is waiting for admin verification", institution: institution(req.user) });
 }
 
-async function loadCohort(collegeId) {
-  const students = await User.find({ role: "student", college: collegeId, disabled: { $ne: true } }).select("-passwordHash");
+async function loadCohort(college) {
+  const students = await User.find({ role: "student", college: college._id, disabled: { $ne: true }, ...sameWorld(college) }).select("-passwordHash");
   const pipes = await Pipeline.find({ candidate: { $in: students.map((s) => s._id) } }).select("candidate status");
   const byStudent = new Map();
   for (const p of pipes) {
@@ -51,7 +52,7 @@ async function loadCohort(collegeId) {
 const strip = ({ _pipes, ...c }) => c;
 
 router.get("/overview", requireVerified, async (req, res) => {
-  const cohort = await loadCohort(req.user._id);
+  const cohort = await loadCohort(req.user);
   const stats = cohortStats(cohort);
   const allPipes = cohort.flatMap((c) => c._pipes);
   const count = (s) => allPipes.filter((p) => p.status === s).length;
@@ -77,7 +78,7 @@ router.get("/overview", requireVerified, async (req, res) => {
 
 router.get("/students", requireVerified, async (req, res) => {
   const { q = "", filter = "" } = req.query;
-  let list = await loadCohort(req.user._id);
+  let list = await loadCohort(req.user);
   const needle = String(q).trim().toLowerCase();
   if (needle) list = list.filter((c) => c.name.toLowerCase().includes(needle) || c.targetRole.toLowerCase().includes(needle));
   if (filter === "at-risk") list = list.filter((c) => c.risks.length >= 2);
@@ -88,7 +89,7 @@ router.get("/students", requireVerified, async (req, res) => {
 
 async function findStudent(req, res) {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: "Student not found" }), null;
-  const u = await User.findOne({ _id: req.params.id, role: "student", college: req.user._id }).select("-passwordHash");
+  const u = await User.findOne({ _id: req.params.id, role: "student", college: req.user._id, ...sameWorld(req.user) }).select("-passwordHash");
   if (!u) res.status(404).json({ error: "Student not found" });
   return u;
 }

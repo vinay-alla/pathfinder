@@ -9,19 +9,22 @@ import { loadOnboarding } from "../lib/onboarding.js";
  * existing accounts with the same email are linked. Only options the server has set up are shown.
  * onSession({token, user}) is called with the new session; onError(message) with problems.
  */
-export default function SocialSignIn({ mode, openToRecruiters, onSession, onError }) {
+export default function SocialSignIn({ mode, openToRecruiters, onSession, onError, onProviders }) {
   const [providers, setProviders] = useState(null);
   const [emailOpen, setEmailOpen] = useState(false);
   const googleRef = useRef(null);
   // Keep the latest callbacks for the Google SDK, which is initialised once
   const latest = useRef({});
   useEffect(() => {
-    latest.current = { onSession, onError, openToRecruiters };
+    latest.current = { onSession, onError, onProviders, openToRecruiters };
   });
 
   useEffect(() => {
     api("/auth/providers")
-      .then(setProviders)
+      .then((p) => {
+        setProviders(p);
+        latest.current.onProviders?.(p);
+      })
       .catch(() => setProviders({}));
   }, []);
 

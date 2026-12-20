@@ -147,14 +147,16 @@ describe("student modules", () => {
     assert.ok(typeof e.body.score === "number");
     const m = await post("/ai/practice/mcq", { count: 3 }, S);
     assert.ok(m.body.questions.length >= 1);
-    assert.equal((await post("/ai/practice/mcq/submit", { topic: "JS", correct: 2, total: 3 }, S)).body.score, 67);
+    assert.equal(m.body.questions[0].answerIndex, undefined);
+    const done = await post("/ai/practice/mcq/submit", { id: m.body.id, answers: m.body.questions.map(() => 1) }, S);
+    assert.equal(done.body.results.length, m.body.questions.length);
   });
   test("mock interview", async () => {
     const q = await post("/ai/interview/questions", { mode: "HR", count: 2 }, S);
     assert.ok(q.body.questions.length >= 1);
-    const ev = await post("/ai/interview/evaluate", { question: q.body.questions[0].question, answer: "I led a team project where we shipped a campus app used by 300 students." }, S);
+    const ev = await post("/ai/interview/evaluate", { id: q.body.id, index: 0, answer: "I led a team project where we shipped a campus app used by 300 students." }, S);
     assert.ok(ev.body.score >= 0);
-    assert.equal((await post("/ai/interview/evaluate", { question: "x", answer: "   " }, S)).status, 400);
+    assert.equal((await post("/ai/interview/evaluate", { id: q.body.id, index: 1, answer: "   " }, S)).status, 400);
   });
   test("ATS resume: save, score, rewrite", async () => {
     const resume = {
@@ -203,7 +205,8 @@ describe("student modules", () => {
     await patch(`/projects/${id}`, { repoUrl: "https://github.com/asha/finance" }, S);
     assert.equal((await post(`/projects/${id}/complete`, {}, S)).body.project.status, "completed");
     const vault = await get("/projects/vault", { token: S });
-    assert.ok(vault.body.verifiedCount > 0);
+    assert.ok(vault.body.skills.length > 0);
+    assert.equal(vault.body.verifiedCount, 0); // the repository was never proven to be Asha's
     assert.equal((await post(`/projects/${id}/add-to-resume`, {}, S)).status, 200);
     assert.equal((await post(`/projects/${id}/add-to-resume`, {}, S)).status, 409);
     // Another user can't touch it

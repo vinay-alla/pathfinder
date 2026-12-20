@@ -31,6 +31,7 @@ export default function Resume() {
   const [error, setError] = useState("");
   const timer = useRef();
   const lastSaved = useRef(null);
+  const pending = useRef(null);
 
   useEffect(() => {
     api("/resume")
@@ -48,10 +49,15 @@ export default function Resume() {
   useEffect(() => {
     const json = JSON.stringify(resume);
     if (!resume) return;
-    if (json === lastSaved.current) return setSave("saved");
+    if (json === lastSaved.current) {
+      pending.current = null;
+      return setSave("saved");
+    }
     setSave("saving");
     clearTimeout(timer.current);
+    pending.current = resume;
     timer.current = setTimeout(() => {
+      pending.current = null;
       api("/resume", { method: "PUT", body: { resume } })
         .then(() => {
           lastSaved.current = json;
@@ -61,6 +67,21 @@ export default function Resume() {
     }, 800);
     return () => clearTimeout(timer.current);
   }, [resume]);
+
+  // Leaving the page or closing the tab saves whatever the timer hadn't got to yet
+  useEffect(() => {
+    const flush = () => {
+      if (!pending.current) return;
+      const body = { resume: pending.current };
+      pending.current = null;
+      api("/resume", { method: "PUT", body, keepalive: true }).catch(() => {});
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
 
   const scan = async () => {
     setScanning(true);

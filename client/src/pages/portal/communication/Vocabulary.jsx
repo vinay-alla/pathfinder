@@ -139,12 +139,18 @@ function Quiz({ words, onSaved }) {
   );
   const [answers, setAnswers] = useState({});
   const [submitted, setSubmitted] = useState(null);
+  const [error, setError] = useState("");
 
   const correct = questions.filter((q) => answers[q.word] === q.answer).length;
   const submit = async () => {
-    const r = await post("/communication/vocab/quiz", { correct, total: questions.length });
-    setSubmitted(r.score);
-    onSaved?.();
+    setError("");
+    try {
+      const r = await post("/communication/vocab/quiz", { correct, total: questions.length });
+      setSubmitted(r.score);
+      onSaved?.();
+    } catch (e) {
+      setError(e.message);
+    }
   };
 
   return (
@@ -176,6 +182,7 @@ function Quiz({ words, onSaved }) {
           </div>
         </div>
       ))}
+      <ErrorNote error={error} />
       {submitted === null && (
         <button className="btn-accent" disabled={Object.keys(answers).length < questions.length} onClick={submit}>
           Submit quiz ({Object.keys(answers).length}/{questions.length} answered)

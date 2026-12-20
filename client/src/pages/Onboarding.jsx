@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Check, Clock, IndianRupee, Plus, Search, Sparkles } from "lucide-react";
 import { COMPANY_GROUPS, INTEREST_GROUPS, LEVELS, PACKAGE_PRESETS, ROLES, WEEKDAYS, fmtTime, windowMinutes } from "../lib/constants.js";
 import { useAuth } from "../lib/auth.jsx";
+import { ErrorNote } from "../components/ui.jsx";
 import { saveOnboarding } from "../lib/onboarding.js";
 
 const STEPS = ["Welcome", "Interests", "Level", "Goal", "Roadmap", "Login"];
@@ -11,6 +12,7 @@ export default function Onboarding() {
   const navigate = useNavigate();
   const { user, updateProfile } = useAuth();
   const [step, setStep] = useState(0);
+  const [error, setError] = useState("");
   const [data, setData] = useState({
     interests: [],
     level: "beginner",
@@ -32,8 +34,13 @@ export default function Onboarding() {
     if (step < 4) return setStep((s) => s + 1);
     const profile = { ...data, onboarded: true };
     if (user) {
-      await updateProfile(profile);
-      navigate("/app");
+      setError("");
+      try {
+        await updateProfile(profile);
+        navigate("/app");
+      } catch (e) {
+        setError(e.message);
+      }
     } else {
       saveOnboarding(profile);
       navigate("/login?mode=signup");
@@ -151,7 +158,8 @@ export default function Onboarding() {
 
         {step === 4 && <StudyStep data={data} setWindow={setWindow} />}
 
-        <div className="mt-10 flex items-center justify-between">
+        <div className="mt-6"><ErrorNote error={error} /></div>
+        <div className="mt-4 flex items-center justify-between">
           <button className="btn-ghost" onClick={() => (step === 0 ? navigate("/") : setStep(step - 1))}>
             <ArrowLeft className="size-4" /> Back
           </button>

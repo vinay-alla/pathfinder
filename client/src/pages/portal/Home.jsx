@@ -75,7 +75,7 @@ export default function Home() {
           <div className="mt-1 text-4xl font-extrabold text-ink-900">
             {d.streak} <span className="text-xl">Days</span>
           </div>
-          <p className="mt-1 text-xs text-slate-500">Keep learning daily to maintain recruiter priority placement boost!</p>
+          <p className="mt-1 text-xs text-slate-500">Do one thing each day to keep it going.</p>
           <div className="mt-4 flex justify-between">
             {d.week.map((w) => (
               <div key={w.day} className="text-center">

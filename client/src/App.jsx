@@ -7,6 +7,8 @@ import Login from "./pages/Login.jsx";
 import PortalLayout from "./components/PortalLayout.jsx";
 import { isAdmin, portalOf } from "./lib/roles.js";
 import Spinner from "./components/Spinner.jsx";
+import Privacy from "./pages/Privacy.jsx";
+import VerifyEmail from "./pages/VerifyEmail.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import { ForgotPassword, ResetPassword } from "./pages/PasswordReset.jsx";
 import { EmailLinkComplete, OAuthComplete } from "./pages/AuthComplete.jsx";
@@ -95,6 +97,8 @@ export default function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/start" element={<Onboarding />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/oauth/complete" element={<OAuthComplete />} />

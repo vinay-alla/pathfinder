@@ -32,8 +32,8 @@ describe("ui primitives", () => {
     rerender(<ErrorNote error="Something failed" />);
     expect(screen.getByText("Something failed")).toBeInTheDocument();
     rerender(<MockNote show />);
-    expect(screen.getByText(/sample AI results/)).toBeInTheDocument();
-    expect(screen.getByText("ANTHROPIC_API_KEY")).toBeInTheDocument();
+    expect(screen.getByText(/sample results/)).toBeInTheDocument();
+    expect(screen.getByText(/never count towards your scores/)).toBeInTheDocument();
   });
 
   test("Select maps [value, label] options and reports the value", async () => {

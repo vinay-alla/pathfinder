@@ -190,8 +190,7 @@ export default function ProjectDetail({ project: initial, onClose, onChange }) {
             </LoadingButton>
           </div>
           <div className="flex flex-wrap gap-2">
-            {!completed && (
-              <LoadingButton
+            <LoadingButton
                 loading={busy === "evidence"}
                 loadingText="Saving..."
                 className="btn-ghost text-xs"
@@ -200,13 +199,15 @@ export default function ProjectDetail({ project: initial, onClose, onChange }) {
                   run("evidence", async () => {
                     await saveLinks();
                     const r = await post(`/projects/${p._id}/evidence`, {});
-                    apply(r.project, `Saved progress evidence for ${r.vaultEntries} skills to your Skill Vault.`);
+                    apply(
+                      r.project,
+                      r.verified ? "Your repository checks out, so these skills are verified." : completed ? `Not verified yet. ${r.reason}` : `Saved progress evidence for ${r.vaultEntries} skills to your Skill Vault.`
+                    );
                   })
                 }
               >
-                <Vault className="size-4" /> Save evidence to Skill Vault
+                <Vault className="size-4" /> {completed ? "Check repository again" : "Save evidence to Skill Vault"}
               </LoadingButton>
-            )}
             {!completed && (
               <LoadingButton
                 loading={busy === "complete"}
@@ -216,7 +217,7 @@ export default function ProjectDetail({ project: initial, onClose, onChange }) {
                   run("complete", async () => {
                     await saveLinks();
                     const r = await post(`/projects/${p._id}/complete`, {});
-                    apply(r.project, "Project submitted! Its skills are now verified in your Skill Vault and visible to recruiters.");
+                    apply(r.project, r.verified ? "Project submitted. We checked your repository, so its skills are now verified." : `Project submitted and saved as evidence. To verify its skills: ${r.reason}`);
                   })
                 }
               >

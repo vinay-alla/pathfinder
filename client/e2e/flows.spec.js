@@ -34,7 +34,7 @@ test("onboarding → sign up → skill gap → roadmap", async ({ page }) => {
   await page.getByRole("link", { name: "Skill Gap" }).click();
   await page.getByRole("button", { name: /Analyze skill gap/ }).click();
   await expect(page.getByRole("heading", { name: "MISSING PRIORITY SKILLS" })).toBeVisible();
-  await expect(page.getByText("These are sample AI results").first()).toBeVisible();
+  await expect(page.getByText("These are sample results").first()).toBeVisible();
 
   // Roadmap built from it
   await page.getByRole("link", { name: "Build my roadmap" }).click();

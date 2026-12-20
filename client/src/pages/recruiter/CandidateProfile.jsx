@@ -36,15 +36,26 @@ export default function CandidateProfile() {
   const c = data.candidate;
   const p = data.pipeline;
   const act = async (status) => {
-    await updateStatus(c.id, { status });
-    load();
+    setError("");
+    try {
+      await updateStatus(c.id, { status });
+      await load();
+    } catch (e) {
+      setError(e.message);
+    }
   };
   const saveNotes = async () => {
     setSavingNotes(true);
-    await updateStatus(c.id, { notes });
-    setSavingNotes(false);
-    setNotesSaved(true);
-    setTimeout(() => setNotesSaved(false), 1500);
+    setError("");
+    try {
+      await updateStatus(c.id, { notes });
+      setNotesSaved(true);
+      setTimeout(() => setNotesSaved(false), 1500);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSavingNotes(false);
+    }
   };
 
   const metrics = [
@@ -63,6 +74,7 @@ export default function CandidateProfile() {
       <Link to="/app" className="btn-ghost w-fit">
         <ArrowLeft className="size-4" /> Back to candidates
       </Link>
+      <ErrorNote error={error} />
 
       <div className="card flex flex-wrap items-center gap-5">
         <Avatar name={c.name} size="size-16 text-xl" />
@@ -109,7 +121,7 @@ export default function CandidateProfile() {
             <p className="mt-2 text-xs text-slate-500">{c.solved} coding problems solved</p>
           </div>
           <div className="card space-y-3">
-            <h3 className="font-bold text-ink-900">Verified scores</h3>
+            <h3 className="font-bold text-ink-900">Scores</h3>
             {metrics.map(([l, v, color]) => (
               <div key={l}>
                 <div className="mb-1 flex justify-between text-sm">
@@ -228,7 +240,7 @@ function VaultCard({ vault = [] }) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold text-ink-900">{p.projectTitle}</span>
                 <span className={`chip ${p.status === "verified" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
-                  {p.status === "verified" ? "Completed" : "In progress"} · {p.milestonesDone}/{p.milestonesTotal} milestones
+                  {p.status === "verified" ? "Repository checked" : "Not verified"} · {p.milestonesDone}/{p.milestonesTotal} milestones
                 </span>
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">

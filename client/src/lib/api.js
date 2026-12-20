@@ -17,12 +17,14 @@ export const setToken = (t) => {
   }
 };
 
-export async function api(path, { method = "GET", body } = {}) {
+export async function api(path, { method = "GET", body, keepalive } = {}) {
   const token = getToken();
   let res;
   try {
     res = await fetch(`/api${path}`, {
       method,
+      // Lets a small save finish while the page closes (browsers cap these at 64 KB)
+      ...(keepalive && JSON.stringify(body || "").length < 60_000 && { keepalive }),
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),

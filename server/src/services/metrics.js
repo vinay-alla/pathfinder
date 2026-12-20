@@ -1,7 +1,14 @@
+import { dayOf, daysBetween } from "./day.js";
+
 // Score calculations shared by the student dashboard and the recruiter, college and mentor
 // portals, so every side always sees the same numbers.
 
-const avg = (list) => (list.length ? Math.round(list.reduce((s, a) => s + (a.score || 0), 0) / list.length) : 0);
+const clamp = (n) => Math.min(100, Math.max(0, n || 0));
+// Activities without a score were graded by sample AI results, so they don't count
+const avg = (list) => {
+  const scored = list.filter((a) => Number.isFinite(a.score));
+  return scored.length ? Math.round(scored.reduce((s, a) => s + clamp(a.score), 0) / scored.length) : 0;
+};
 
 export function computeMetrics(u) {
   const acts = u.activities || [];
@@ -24,12 +31,12 @@ export function computeMetrics(u) {
   const evidenceProjects = [...projectIds("evidence")].filter((id) => !verifiedProjects.has(id));
 
   const metrics = {
-    skillReadiness: u.skillGap?.readiness ?? 0,
+    skillReadiness: u.skillGap?._mock ? 0 : clamp(u.skillGap?.readiness),
     codingScore: avg(coding),
     assessmentScore: avg(mcq),
     interviewReadiness: avg(interviews),
     resumeScore: u.resumeAts?.score ?? 0,
-    communicationScore: avg(communication.slice(-10)),
+    communicationScore: avg(communication.filter((a) => Number.isFinite(a.score)).slice(-10)),
     portfolioScore: Math.min(100, verifiedProjects.size * 40 + evidenceProjects.length * 15),
     roadmapProgress,
   };
@@ -95,8 +102,7 @@ export function roleMatch(candidate, job) {
 
 // ---- Progress views for colleges and mentors --------------------------------------
 
-const DAY_MS = 864e5;
-export const daysSince = (isoDay, now = Date.now()) => (isoDay ? Math.floor((now - new Date(`${isoDay}T00:00:00Z`).getTime()) / DAY_MS) : null);
+export const daysSince = (isoDay, now = Date.now()) => (isoDay ? Math.max(0, daysBetween(isoDay, dayOf(new Date(now)))) : null);
 
 export const RISK_RULES = { inactiveDays: 14, lowEmployability: 40, lowAts: 50 };
 

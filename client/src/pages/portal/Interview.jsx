@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useCountdown } from "../../lib/useCountdown.js";
-import { Clock, Mic, MicOff, Send, Sparkles, Volume2, X } from "lucide-react";
-import { post } from "../../lib/api.js";
+import { Clock, Mic, MicOff, Send, Sparkles, Trash2, Volume2, X } from "lucide-react";
+import { api, post } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
 import { ROLES } from "../../lib/constants.js";
 import { ErrorNote, LoadingButton, MockNote, PageHeader, Select } from "../../components/ui.jsx";
@@ -19,16 +19,49 @@ const SpeechRecognition = typeof window !== "undefined" && (window.SpeechRecogni
 export default function Interview() {
   const { user } = useAuth();
   const [cfg, setCfg] = useState({ mode: "HR", difficulty: "Medium", count: 3, seconds: 120, role: user.targetRole || ROLES[3] });
-  const [session, setSession] = useState(null); // { questions, mock }
+  const [session, setSession] = useState(null); // the interview as the server stores it
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [history, setHistory] = useState(null);
+
+  const loadHistory = useCallback(
+    () =>
+      api("/ai/interviews")
+        .then((d) => setHistory(d.interviews))
+        .catch((e) => setError(e.message)),
+    []
+  );
+  useEffect(() => {
+    loadHistory();
+  }, [loadHistory]);
+
+  const open = async (id) => {
+    setError("");
+    try {
+      setSession(await api(`/ai/interviews/${id}`));
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  const remove = async (id) => {
+    try {
+      await api(`/ai/interviews/${id}`, { method: "DELETE" });
+      setHistory((h) => h.filter((x) => x.id !== id));
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  const exit = () => {
+    setSession(null);
+    loadHistory();
+  };
 
   const start = async () => {
     setLoading(true);
     setError("");
     try {
       const r = await post("/ai/interview/questions", cfg);
-      setSession({ questions: r.questions || [], mock: r._mock });
+      setSession({ id: r.id, mode: cfg.mode, difficulty: cfg.difficulty, role: cfg.role, mock: r._mock, answered: 0, finishedAt: null, turns: r.questions });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -39,9 +72,12 @@ export default function Interview() {
   return (
     <div className="space-y-6">
       <PageHeader tag="AI Mock Interview" title="AI Mock Interview Engine" subtitle="Strict, adaptive HR, technical, behavioral and full-panel interview simulation tailored to your target role." />
-      {session ? (
-        <Room cfg={cfg} session={session} onExit={() => setSession(null)} />
+      {session?.finishedAt ? (
+        <Review interview={session} onExit={exit} />
+      ) : session ? (
+        <Room key={session.id} seconds={cfg.seconds} session={session} onExit={exit} onFinished={setSession} />
       ) : (
+        <>
         <div className="card space-y-6">
           <div>
             <h2 className="font-bold text-ink-900">Configure interview parameters</h2>
@@ -82,32 +118,39 @@ export default function Interview() {
             <Sparkles className="size-4" /> Start interview
           </LoadingButton>
         </div>
+        <History items={history} onOpen={open} onRemove={remove} />
+        </>
       )}
     </div>
   );
 }
 
-function Room({ cfg, session, onExit }) {
-  // Each turn is a primary question, optionally followed by one AI follow-up
-  const [queue, setQueue] = useState(session.questions.map((q) => ({ ...q, primary: true })));
-  const [i, setI] = useState(0);
+function Room({ seconds, session, onExit, onFinished }) {
+  // The server owns the questions and answers, so a refresh or a closed tab never loses an interview
+  const [turns, setTurns] = useState(session.turns);
+  const [i, setI] = useState(session.answered);
   const [answer, setAnswer] = useState("");
-  const [results, setResults] = useState([]);
-  const [deadline, setDeadline] = useState(() => Date.now() + cfg.seconds * 1000);
+  const [mock, setMock] = useState(session.mock);
+  const [deadline, setDeadline] = useState(() => Date.now() + seconds * 1000);
   const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [finished, setFinished] = useState(false);
   const rec = useRef(null);
 
-  const q = queue[i];
+  const q = turns[i];
 
   // Read each new question aloud
   useEffect(() => {
-    if (!finished) speak(q.question);
-  }, [q.question, finished]);
+    speak(q.question);
+  }, [q.question]);
 
-  useEffect(() => () => rec.current?.stop(), []);
+  useEffect(
+    () => () => {
+      rec.current?.stop();
+      window.speechSynthesis?.cancel();
+    },
+    []
+  );
 
   const toggleMic = () => {
     if (!SpeechRecognition) return setError("Voice input isn't supported in this browser. Try Chrome or Edge, or type your answer.");
@@ -133,24 +176,15 @@ function Room({ cfg, session, onExit }) {
     setBusy(true);
     setError("");
     try {
-      const fb = await post("/ai/interview/evaluate", { question: q.question, answer: answer || "(no answer)", mode: cfg.mode, role: cfg.role });
-      const nextResults = [...results, { question: q.question, answer, ...fb }];
-      setResults(nextResults);
-      let nextQueue = queue;
-      // Insert one follow-up after a primary question when the AI suggests it
-      if (q.primary && fb.followUp) {
-        nextQueue = [...queue.slice(0, i + 1), { question: fb.followUp, primary: false }, ...queue.slice(i + 1)];
-        setQueue(nextQueue);
-      }
+      const { strengths, improvements, modelAnswer, ...fb } = await post("/ai/interview/evaluate", { id: session.id, index: i, answer: answer.trim() || "(no answer)" });
+      const next = turns.map((t, k) => (k === i ? { ...t, answer, score: fb.score, feedback: { strengths, improvements, modelAnswer } } : t));
+      if (fb.followUp) next.splice(i + 1, 0, { question: fb.followUp, primary: false });
+      setTurns(next);
+      setMock(mock || fb._mock);
       setAnswer("");
-      if (i + 1 < nextQueue.length) {
-        setI(i + 1);
-        setDeadline(Date.now() + cfg.seconds * 1000);
-      }
-      else {
-        setFinished(true);
-        post("/ai/interview/complete", { mode: cfg.mode, scores: nextResults.map((r) => r.score) }).catch(() => {});
-      }
+      if (fb.done) return onFinished({ ...session, turns: next, answered: next.length, score: fb.total, mock: !fb.counted, finishedAt: new Date().toISOString() });
+      setI(i + 1);
+      setDeadline(Date.now() + seconds * 1000);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -159,64 +193,30 @@ function Room({ cfg, session, onExit }) {
   };
 
   // Time's up: submit whatever has been answered so far
-  const left = useCountdown(finished ? null : deadline, cfg.seconds, () => {
+  const left = useCountdown(busy ? null : deadline, seconds, () => {
     if (!busy) submit();
   });
-
-  if (finished) {
-    const avg = results.reduce((a, r) => a + r.score, 0) / results.length;
-    return (
-      <div className="space-y-4">
-        <div className="card text-center">
-          <div className="label">Interview complete · {cfg.mode} round</div>
-          <div className="text-5xl font-extrabold text-ink-900">{avg.toFixed(1)}/10</div>
-          <button className="btn-primary mt-4" onClick={onExit}>
-            Start a new interview
-          </button>
-        </div>
-        {results.map((r, k) => (
-          <div key={k} className="card space-y-3">
-            <div className="flex items-start justify-between gap-4">
-              <h3 className="font-semibold text-ink-900">
-                Q{k + 1}. {r.question}
-              </h3>
-              <span className="chip shrink-0 bg-ink-50 text-ink-700">{r.score}/10</span>
-            </div>
-            <p className="rounded-lg bg-white/50 p-3 text-sm text-slate-600 italic">{r.answer || "No answer"}</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <List title="Strengths" items={r.strengths} tone="text-emerald-700!" />
-              <List title="Improve" items={r.improvements} tone="text-amber-700!" />
-            </div>
-            <div className="rounded-lg border border-ink-100 bg-ink-50/50 p-3 text-sm">
-              <b className="text-ink-900">Model answer: </b>
-              {r.modelAnswer}
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="card space-y-4 lg:col-span-2">
-        <MockNote show={session.mock} />
+        <MockNote show={mock} />
         <div className="flex items-center justify-between text-xs">
           <span className="chip bg-ink-50 text-ink-700">
-            {cfg.mode} Round · {q.primary ? `Question ${queue.slice(0, i + 1).filter((x) => x.primary).length}` : "Follow-up"}
+            {session.mode} Round · {q.primary ? `Question ${turns.slice(0, i + 1).filter((x) => x.primary).length}` : "Follow-up"}
           </span>
           <div className="flex items-center gap-3">
             <span className={`flex items-center gap-1 font-semibold ${left < 20 ? "text-red-600" : "text-slate-500"}`}>
               <Clock className="size-3.5" /> {left}s
             </span>
             <button className="flex items-center gap-1 text-slate-500 hover:text-red-600" onClick={onExit}>
-              End session <X className="size-3.5" />
+              Save and leave <X className="size-3.5" />
             </button>
           </div>
         </div>
         <div className="rounded-2xl bg-gradient-to-br from-ink-950 to-ink-800 p-6 text-white">
           <div className="mb-3 flex items-center justify-between text-xs font-bold text-aqua-300 uppercase">
-            Strict AI interviewer ({cfg.difficulty})
+            Strict AI interviewer ({session.difficulty})
             <button onClick={() => speak(q.question)} aria-label="Read question aloud">
               <Volume2 className="size-4" />
             </button>
@@ -225,7 +225,7 @@ function Room({ cfg, session, onExit }) {
         </div>
         <label className="block">
           <span className="label">Your answer (voice dictation / text input)</span>
-          <textarea className="input h-44 resize-y" placeholder="Type your response or click 'Start voice answer' to dictate..." value={answer} onChange={(e) => setAnswer(e.target.value)} />
+          <textarea className="input h-44 resize-y" disabled={busy} placeholder="Type your response or click 'Start voice answer' to dictate..." value={answer} onChange={(e) => setAnswer(e.target.value)} />
         </label>
         <ErrorNote error={error} />
         <div className="flex flex-wrap justify-between gap-3">
@@ -241,14 +241,14 @@ function Room({ cfg, session, onExit }) {
 
       <div className="card h-fit space-y-3">
         <h3 className="font-bold text-ink-900">Question timeline</h3>
-        {queue.map((x, k) => (
+        {turns.map((x, k) => (
           <div
             key={k}
             className={`rounded-xl p-3 text-xs ${k === i ? "bg-ink-600 text-white" : k < i ? "bg-emerald-50 text-emerald-800" : "bg-white/50 text-slate-500"}`}
           >
             <div className="font-semibold">{x.primary ? "Question" : "↳ Follow-up"}</div>
             <div className="line-clamp-2">{x.question}</div>
-            {results[k] && <div className="mt-1 font-bold">Score {results[k].score}/10</div>}
+            {k < i && <div className="mt-1 font-bold">Score {x.score}/10</div>}
           </div>
         ))}
         <div className="rounded-xl bg-ink-900 p-3 text-xs text-ink-100">
@@ -257,6 +257,78 @@ function Room({ cfg, session, onExit }) {
         </div>
       </div>
     </div>
+  );
+}
+
+function Review({ interview, onExit }) {
+  const { turns, score, mode, mock, role } = interview;
+  return (
+    <div className="space-y-4">
+      <div className="card text-center">
+        <div className="label">
+          Interview complete · {mode} round · {role}
+        </div>
+        <div className="text-5xl font-extrabold text-ink-900">{(score / 10).toFixed(1)}/10</div>
+        <p className="mt-2 text-sm text-slate-500">{mock ? "Graded with sample feedback, so it doesn't count towards your scores." : "Saved to your interview history."}</p>
+        <button className="btn-primary mt-4" onClick={onExit}>
+          Back to interviews
+        </button>
+      </div>
+      {turns.map((t, k) => (
+        <div key={k} className="card space-y-3">
+          <div className="flex items-start justify-between gap-4">
+            <h3 className="font-semibold text-ink-900">
+              {t.primary ? `Q${turns.slice(0, k + 1).filter((x) => x.primary).length}.` : "Follow-up:"} {t.question}
+            </h3>
+            <span className="chip shrink-0 bg-ink-50 text-ink-700">{t.score}/10</span>
+          </div>
+          <p className="rounded-lg bg-white/50 p-3 text-sm text-slate-600 italic">{t.answer || "No answer"}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <List title="Strengths" items={t.feedback?.strengths} tone="text-emerald-700!" />
+            <List title="Improve" items={t.feedback?.improvements} tone="text-amber-700!" />
+          </div>
+          {t.feedback?.modelAnswer && (
+            <div className="rounded-lg border border-ink-100 bg-ink-50/50 p-3 text-sm">
+              <b className="text-ink-900">Model answer: </b>
+              {t.feedback.modelAnswer}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function History({ items, onOpen, onRemove }) {
+  if (!items) return <div className="card h-24 animate-pulse" role="status" aria-label="Loading your interviews" />;
+  return (
+    <section className="card space-y-3" aria-labelledby="interview-history">
+      <h2 id="interview-history" className="font-bold text-ink-900">
+        Your interviews
+      </h2>
+      {items.length === 0 && <p className="text-sm text-slate-500">Every interview you take is saved here with your answers and the feedback you got.</p>}
+      <ul className="divide-y divide-ink-950/5">
+        {items.map((x) => (
+          <li key={x.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
+            <div className="min-w-0 flex-1">
+              <div className="font-semibold text-ink-900">
+                {x.mode} round · {x.role}
+              </div>
+              <div className="text-xs text-slate-500">
+                {new Date(x.createdAt).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })} · {x.difficulty} · {x.answered} of {x.total} answered
+              </div>
+            </div>
+            {x.finishedAt && <span className="chip bg-ink-50 text-ink-700">{x.mock ? "Practice" : `${x.score}%`}</span>}
+            <button className={x.finishedAt ? "btn-ghost text-xs" : "btn-primary text-xs"} onClick={() => onOpen(x.id)}>
+              {x.finishedAt ? "Review" : "Continue"}
+            </button>
+            <button className="p-2 text-slate-500 hover:text-red-600" aria-label={`Delete ${x.mode} interview`} onClick={() => window.confirm("Delete this interview and its feedback?") && onRemove(x.id)}>
+              <Trash2 className="size-4" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

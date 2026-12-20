@@ -34,9 +34,14 @@ export default function Roadmap() {
   };
 
   const toggle = async (stage, topic, done) => {
-    const r = await api("/ai/roadmap/topic", { method: "PATCH", body: { stage, topic, done } });
-    setRoadmap(r.roadmap);
-    setUser({ ...user, roadmap: r.roadmap });
+    setError("");
+    try {
+      const r = await api("/ai/roadmap/topic", { method: "PATCH", body: { stage, topic, done } });
+      setRoadmap(r.roadmap);
+      setUser({ ...user, roadmap: r.roadmap });
+    } catch (e) {
+      setError(e.message);
+    }
   };
 
   const stages = roadmap?.stages || [];
@@ -65,7 +70,7 @@ export default function Roadmap() {
             <LoadingButton loading={loading} loadingText="Generating roadmap..." onClick={generate}>
               <Sparkles className="size-4" /> {roadmap ? "Regenerate adaptive path" : "Generate my roadmap"}
             </LoadingButton>
-            <span className="text-xs text-slate-500">Updates weekly schedule & stage milestones automatically.</span>
+            <span className="text-xs text-slate-500">Topics you've finished stay finished when you regenerate.</span>
           </div>
           <ErrorNote error={error} />
         </div>

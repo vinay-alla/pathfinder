@@ -73,6 +73,7 @@ MONGODB_URI="mongodb+srv://..." npm run create-user --prefix server -- --role ad
 
 ## Security & privacy built in
 
+- The privacy policy at `/privacy` describes this deployment (Gemini free plan, Render, Atlas in Singapore). If you host your own copy, edit `client/src/pages/Privacy.jsx` to match.
 - Passwords hashed with bcrypt (8+ characters, letters and numbers); sessions are JWTs that expire after 7 days and are revoked on password change.
 - Rate limits on sign-in/sign-up (30 per 15 min) and AI endpoints (40 per min), plus security headers (Helmet, strict Content Security Policy).
 - Students choose at sign-up whether recruiters can see them, and can change it in **Settings**, where they can also change their password, download their data, or delete their account.

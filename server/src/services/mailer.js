@@ -20,6 +20,24 @@ export async function sendMail({ to, subject, text, html }) {
 
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+export function verifyEmail({ name, url }) {
+  const text = `Hi ${name},
+
+Open this link within 24 hours, while signed in to Pathfinder, to confirm your email address:
+
+${url}
+
+If you didn't create a Pathfinder account, ignore this email.`;
+  const html = `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:auto;color:#0b1533">
+  <h2 style="margin:0 0 12px">Confirm your email address</h2>
+  <p>Hi ${escapeHtml(name)},</p>
+  <p>Open this link within 24 hours, while signed in to Pathfinder:</p>
+  <p><a href="${escapeHtml(url)}" style="display:inline-block;background:#2563eb;color:#ffffff;padding:12px 20px;border-radius:999px;font-weight:600;text-decoration:none">Confirm my email</a></p>
+  <p style="color:#64748b;font-size:13px">If you didn't create a Pathfinder account, ignore this email.</p>
+</div>`;
+  return { subject: "Confirm your Pathfinder email", text, html };
+}
+
 export function resetEmail({ name, url }) {
   const text = `Hi ${name},
 

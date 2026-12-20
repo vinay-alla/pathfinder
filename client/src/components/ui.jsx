@@ -98,7 +98,7 @@ export function MockNote({ show }) {
   if (!show) return null;
   return (
     <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
-      These are sample AI results. Add <code className="font-mono">GEMINI_API_KEY</code> or <code className="font-mono">ANTHROPIC_API_KEY</code> to <code className="font-mono">server/.env</code> for real, personalized output.
+      These are sample results because live AI isn't available right now. They never count towards your scores. Try again later for personal feedback.
     </div>
   );
 }

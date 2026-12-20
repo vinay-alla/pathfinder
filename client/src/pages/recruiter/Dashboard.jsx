@@ -44,8 +44,13 @@ export default function RecruiterDashboard() {
 
   const set = (k) => (v) => setFilters((f) => ({ ...f, [k]: v }));
   const act = async (c, status) => {
-    await updateStatus(c.id, { status });
-    load();
+    setError("");
+    try {
+      await updateStatus(c.id, { status });
+      await load();
+    } catch (e) {
+      setError(e.message);
+    }
   };
   const job = jobs.find((j) => j._id === jobId);
 
@@ -54,7 +59,7 @@ export default function RecruiterDashboard() {
       <PageHeader
         tag="Recruiter"
         title="Recruiter Dashboard"
-        subtitle="AI-ranked candidates from the Pathfinder talent pool, scored on verified skills, resume, coding and interview performance."
+        subtitle="Candidates who chose to be visible, ranked by skills, resume, coding and interview practice."
         right={
           <button className="btn-primary" onClick={() => setShowJobForm((s) => !s)}>
             <Plus className="size-4" /> Post a job

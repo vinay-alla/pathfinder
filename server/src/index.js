@@ -1,3 +1,4 @@
+import { migrate } from "./services/migrate.js";
 import { connectDB, disconnectDB } from "./db.js";
 import { providerLabel } from "./services/llm/index.js";
 import { createApp } from "./app.js";
@@ -23,6 +24,7 @@ const port = process.env.PORT || 5000;
 
 try {
   await connectDB();
+  await migrate();
 } catch (err) {
   console.error("Could not connect to MongoDB:", err.message);
   process.exit(1);

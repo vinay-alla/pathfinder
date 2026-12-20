@@ -12,7 +12,7 @@ export function buildJourney(d, opportunities = []) {
       key: "gaps",
       title: "Find your gaps",
       to: "/app/skill-gap",
-      progress: m.skillReadiness > 0 ? 1 : 0,
+      progress: d.counts.skillGaps || m.skillReadiness > 0 ? 1 : 0,
       hint: "Run a skill-gap analysis for your target role.",
     },
     {

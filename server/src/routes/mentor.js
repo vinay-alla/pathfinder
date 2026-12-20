@@ -6,6 +6,7 @@ import Project from "../models/Project.js";
 import Mentorship from "../models/Mentorship.js";
 import Goal from "../models/Goal.js";
 import Feedback, { FEEDBACK_TARGETS } from "../models/Feedback.js";
+import { isDemo, sameWorld } from "../services/demo.js";
 import { candidateSummary, riskFlags, roadmapStages } from "../services/metrics.js";
 
 // Mentor portal. A mentor sees a student only while an active mentorship exists
@@ -43,7 +44,7 @@ function menteeCard(u, goals) {
 }
 
 router.get("/mentees", async (req, res) => {
-  const links = await Mentorship.find({ mentor: req.user._id }).populate("student", "name email targetRole");
+  const links = (await Mentorship.find({ mentor: req.user._id }).populate("student", "name email targetRole")).filter((l) => l.student && isDemo(l.student) === isDemo(req.user));
   const activeIds = links.filter((l) => l.status === "active" && l.student).map((l) => l.student._id);
   const [students, goals] = await Promise.all([
     User.find({ _id: { $in: activeIds }, role: "student" }).select("-passwordHash"),
@@ -84,7 +85,7 @@ async function loadMentee(req, res) {
     res.status(404).json({ error: "Mentee not found" });
     return null;
   }
-  const u = await User.findOne({ _id: id, role: "student" }).select("-passwordHash");
+  const u = await User.findOne({ _id: id, role: "student", ...sameWorld(req.user) }).select("-passwordHash");
   if (!u) res.status(404).json({ error: "Mentee not found" });
   return u;
 }

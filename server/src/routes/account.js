@@ -3,17 +3,19 @@ import bcrypt from "bcryptjs";
 import { requireAuth, signToken } from "../middleware/auth.js";
 import Project from "../models/Project.js";
 import Pipeline from "../models/Pipeline.js";
+import Interview from "../models/Interview.js";
 import User from "../models/User.js";
 import Mentorship from "../models/Mentorship.js";
 import Goal from "../models/Goal.js";
 import Feedback from "../models/Feedback.js";
 import { deleteUserData } from "../services/accounts.js";
 import { checkPassword } from "./auth.js";
+import { blockDemo, isDemo } from "../services/demo.js";
 
 const router = Router();
 router.use(requireAuth);
 
-router.put("/settings", async (req, res) => {
+router.put("/settings", blockDemo, async (req, res) => {
   const { name, openToRecruiters } = req.body || {};
   if (name !== undefined) {
     if (typeof name !== "string" || !name.trim() || name.length > 80) return res.status(400).json({ error: "Please enter your name (up to 80 characters)" });
@@ -31,7 +33,7 @@ router.put("/settings", async (req, res) => {
   res.json({ user: req.user.toPublic() });
 });
 
-router.post("/password", async (req, res) => {
+router.post("/password", blockDemo, async (req, res) => {
   const { currentPassword, newPassword } = req.body || {};
   if (req.user.passwordHash && (typeof currentPassword !== "string" || !(await bcrypt.compare(currentPassword, req.user.passwordHash))))
     return res.status(400).json({ error: "Your current password is incorrect" });
@@ -63,14 +65,14 @@ const TARGET_TEXT = {
 router.get("/notifications", async (req, res) => {
   if (req.user.role !== "student") return res.json({ items: [], unread: 0 });
   const [pipes, feedback, goals] = await Promise.all([
-    Pipeline.find({ candidate: req.user._id, status: { $ne: "new" } }).sort({ statusChangedAt: -1 }).limit(50).populate("recruiter", "name company"),
+    Pipeline.find({ candidate: req.user._id, status: { $ne: "new" } }).sort({ statusChangedAt: -1 }).limit(50).populate("recruiter", "name company email"),
     Feedback.find({ student: req.user._id }).sort({ createdAt: -1 }).limit(20).populate("mentor", "name"),
     Goal.find({ student: req.user._id }).sort({ createdAt: -1 }).limit(20).populate("mentor", "name"),
   ]);
   const seen = req.user.notificationsSeenAt || new Date(0);
   const items = [
     ...pipes
-      .filter((p) => p.recruiter) // recruiter account may have been deleted
+      .filter((p) => p.recruiter && isDemo(p.recruiter) === isDemo(req.user)) // the recruiter account may have been deleted
       .map((p) => ({
         id: String(p._id),
         status: p.status,
@@ -111,7 +113,8 @@ router.post("/notifications/seen", async (req, res) => {
 router.get("/export", async (req, res) => {
   const projects = await Project.find({ user: req.user._id }).lean();
   const data = { exportedAt: new Date(), account: req.user.toPublic(), projects };
-  delete data.account.tokenVersion;
+  data.signInMethods = Object.keys(req.user.toObject().providers || {});
+  data.interviews = await Interview.find({ user: req.user._id }).select("-_id -user -__v").lean();
   data.recruiterActivity = (await Pipeline.find({ candidate: req.user._id }).populate("recruiter", "name company").lean()).map((p) => ({
     recruiter: p.recruiter?.name,
     company: p.recruiter?.company,
@@ -133,7 +136,7 @@ router.get("/export", async (req, res) => {
   res.json(data);
 });
 
-router.delete("/", async (req, res) => {
+router.delete("/", blockDemo, async (req, res) => {
   const { password, confirmEmail } = req.body || {};
   const confirmed = req.user.passwordHash
     ? typeof password === "string" && (await bcrypt.compare(password, req.user.passwordHash))

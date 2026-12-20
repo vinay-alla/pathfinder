@@ -5,7 +5,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import compression from "compression";
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import mongoose from "mongoose";
 import { aiEnabled } from "./services/llm/index.js";
 import authRoutes from "./routes/auth.js";
@@ -27,8 +27,8 @@ import networkRoutes from "./routes/network.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(here, "../../client/dist");
 
-const limiter = (windowMin, max, message) =>
-  rateLimit({ windowMs: windowMin * 60_000, limit: max, standardHeaders: "draft-7", legacyHeaders: false, message: { error: message } });
+const limiter = (windowMin, max, message, options) =>
+  rateLimit({ windowMs: windowMin * 60_000, limit: max, standardHeaders: "draft-7", legacyHeaders: false, message: { error: message }, ...options });
 
 export function createApp({ rateLimits = true } = {}) {
   const app = express();
@@ -64,7 +64,16 @@ export function createApp({ rateLimits = true } = {}) {
 
   if (rateLimits) {
     // Brute-force protection on sign-in/sign-up, and a cap on AI calls to protect the AI provider quota
-    app.use(["/api/auth/login", "/api/auth/register", "/api/auth/forgot", "/api/auth/reset", "/api/auth/google", "/api/auth/apple", "/api/auth/email-link"], limiter(15, 30, "Too many attempts. Please wait a few minutes and try again."));
+    // A whole campus can share one address, so guesses are limited per account and address, with a
+    // higher ceiling for the address as a whole
+    app.use(
+      "/api/auth/login",
+      limiter(15, 10, "Too many attempts for this account. Please wait 15 minutes and try again.", {
+        skipSuccessfulRequests: true,
+        keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${String(req.body?.email || "").trim().toLowerCase().slice(0, 120)}`,
+      })
+    );
+    app.use(["/api/auth/login", "/api/auth/register", "/api/auth/forgot", "/api/auth/reset", "/api/auth/google", "/api/auth/apple", "/api/auth/email-link"], limiter(15, 200, "Too many attempts. Please wait a few minutes and try again."));
     app.use(["/api/ai", "/api/communication", "/api/projects/recommend", "/api/resume/rewrite", "/api/resume/score", "/api/learn"], limiter(1, 40, "You're going a bit fast. Please wait a minute."));
     app.use("/api", limiter(1, 300, "Too many requests. Please slow down."));
   }

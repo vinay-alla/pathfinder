@@ -18,9 +18,10 @@ export default function Login() {
   const [mode, setMode] = useState(params.get("mode") === "signup" ? "signup" : "signin");
   const [role, setRole] = useState("student");
   const [form, setForm] = useState({ name: "", email: "", password: "", signupCode: "" });
-  const [openToRecruiters, setOpenToRecruiters] = useState(true);
+  const [openToRecruiters, setOpenToRecruiters] = useState(false);
   const [show, setShow] = useState(false);
   const [error, setError] = useState(() => OAUTH_ERRORS[params.get("error")] || "");
+  const [canEmail, setCanEmail] = useState(false); // only offer a reset email when this server can send one
   const finishSocial = useFinishSignIn();
   const [loading, setLoading] = useState(false);
   const { user: current, login, register } = useAuth();
@@ -108,6 +109,7 @@ export default function Login() {
               openToRecruiters={openToRecruiters}
               onSession={(d) => finishSocial(d).catch((e) => setError(e.message))}
               onError={setError}
+              onProviders={(p) => setCanEmail(Boolean(p?.email))}
             />
           )}
 
@@ -132,7 +134,7 @@ export default function Login() {
           </div>
 
           {mode === "signup" && <p className="-mt-2 text-[11px] text-slate-500">At least 8 characters, with a letter and a number.</p>}
-          {mode === "signin" && (
+          {mode === "signin" && canEmail && (
             <div className="-mt-2 text-right">
               <Link to="/forgot-password" className="text-xs font-semibold text-ink-700 hover:text-ink-900">
                 Forgot password?
@@ -148,7 +150,7 @@ export default function Login() {
             <label className="flex items-start gap-2 rounded-xl bg-white/50 p-3 text-xs text-slate-600">
               <input type="checkbox" className="mt-0.5 accent-ink-600" checked={openToRecruiters} onChange={(e) => setOpenToRecruiters(e.target.checked)} />
               <span>
-                Let recruiters on Pathfinder see my profile, scores and resume. You can change this anytime in Settings.
+                Let recruiters on Pathfinder see my name, email, scores and resume. It's off unless you tick it, and you can change it anytime in Settings.
               </span>
             </label>
           )}
@@ -175,6 +177,11 @@ export default function Login() {
                 </button>
               </>
             )}
+          </p>
+          <p className="text-center text-xs text-slate-500">
+            <Link to="/privacy" className="underline hover:text-ink-700">
+              Privacy policy
+            </Link>
           </p>
         </form>
 

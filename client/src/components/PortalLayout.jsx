@@ -29,6 +29,7 @@ import {
 import Logo from "./Logo.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import Spinner from "./Spinner.jsx";
+import AccountNotice from "./AccountNotice.jsx";
 import NotificationBell from "./NotificationBell.jsx";
 import { useAuth } from "../lib/auth.jsx";
 import { isAdmin, portalOf } from "../lib/roles.js";
@@ -184,6 +185,7 @@ export default function PortalLayout() {
           </div>
         </div>
       </header>
+      <AccountNotice />
 
       <div className="flex">
         <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 border-r border-slate-200 bg-white lg:block">{sidebar}</aside>
