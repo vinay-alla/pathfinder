@@ -43,16 +43,19 @@ Open the [live demo](https://pathfinder-a22q.onrender.com/login), choose the rol
 
 | For students | |
 | --- | --- |
-| **Skill Gap and Roadmap** | Readiness for a target role and company, missing skills, and a 5-stage roadmap where every topic opens as a lesson with a quiz |
-| **Practice Lab** | 41 coding problems judged in the browser in JavaScript or Python, 90+ MCQs, and a tracker for 149 must-do DSA problems |
-| **Mock Interview** | HR, technical, behavioral or full-panel rounds, by voice or typing, with a score per answer and adaptive follow-ups |
+| **Today's plan** | A short daily list sized to your study time and aimed at your weakest scores, ticked off automatically by what you actually do, with an optional "ready by" date and pace check |
+| **Skill Gap and Roadmap** | Readiness for a target role and company from your saved resume, missing skills, and a roadmap built around them where every topic opens as a lesson with a quiz |
+| **Practice Lab** | 41 coding problems run in the browser in JavaScript or Python and re-checked on the server before they count, 90+ MCQs, and a tracker for 149 must-do DSA problems |
+| **Mock Interview** | HR, technical, behavioral or full-panel rounds, by voice or typing, with a score per answer and adaptive follow-ups. Every answer is saved, so a refresh never loses an interview |
 | **Resume and ATS** | Builder with PDF download, a score out of 100 with points per section, a bullet rewriter, and readiness for 22 companies |
 | **Communication Lab** | Timed speeches, group discussions with 4 AI personas, daily vocabulary, and workplace phrases in 12 languages |
 | **Project Library** | Project ideas with testable milestones, GitHub import, and a Skill Vault that backs each skill with project evidence |
+| **Jobs** | Openings ranked by how well you fit, with matched and missing skills (one click adds the missing ones to your roadmap), applications you can follow from applied to offer |
+| **Progress** | Weekly score trends, your employability index over time, days practised, and a history where every past review, speech and interview can be read again |
 
 | For everyone else | |
 | --- | --- |
-| **Recruiters** | Candidates ranked by verified scores, job matching, a drag-and-drop pipeline, interview scheduling and talent analytics |
+| **Recruiters** | Job posts with applicants, candidates ranked by verified scores, job matching, a drag-and-drop pipeline, interview scheduling and talent analytics |
 | **Colleges** | Cohort readiness bands, at-risk students and placement outcomes, after an admin verifies the institution |
 | **Mentors** | Mentees' progress, written feedback, and goals with due dates |
 | **Admins** | Platform stats, service health, user management and college verification |
@@ -71,16 +74,16 @@ Every module is described in [docs/FEATURES.md](docs/FEATURES.md).
 
 - **Swappable LLM provider with validated output.** All 19 AI features go through one `generateJSON()` call. `LLM_PROVIDER` picks Gemini or Claude, and without a key the app runs on built-in samples. Every reply is checked against a schema taken from that feature's sample, and an invalid reply is retried with the exact errors sent back to the model ([details](docs/EVALS.md#2-schema-validation-and-retry-for-every-ai-json-response)).
 - **Scoring that is tested, with its limits written down.** The ATS scorer is deterministic, so the same resume always gets the same score. A 15-resume golden set checks score bands and rankings, and it exposed two real limitations: strong resumes all score 96–100, and applying for the wrong role costs too little ([results](docs/EVALS.md#1-ats-scorer-golden-set)).
-- **Sandboxed code judge in the browser.** Student code runs in a Web Worker with its own Content-Security-Policy and no DOM access. JavaScript gets no network at all, and Python (Pyodide/WebAssembly) can only load its own runtime. The 41 problems share 127 hidden edge cases, and 14 add a stress input that brute force can't finish in time. Every case is checked against a reference solution.
+- **Two sandboxes for student code.** In the browser, code runs in a Web Worker with its own Content-Security-Policy and no DOM access, for instant feedback. An accepted JavaScript solution is then run again on the server inside QuickJS (a JavaScript engine compiled to WebAssembly) in a worker thread with memory, stack and time limits, so a score can't be faked from the browser. The 41 problems share 127 hidden edge cases, and 14 add a stress input that brute force can't finish in time. Every case is checked against a reference solution, in both sandboxes.
 - **Tested at three levels, all in CI.**
 
   | Level | Tests | What they cover |
   | --- | --- | --- |
-  | Server | 112 | API, LLM layer and ATS scorer, against an in-memory MongoDB |
-  | Client | 77 | Components, problem bank and code sandbox (Vitest + React Testing Library) |
-  | End to end | 9 flows | Onboarding to roadmap, coding in both languages, mock interview, resume, and the recruiter, college, mentor and admin journeys (Playwright) |
+  | Server | 158 | API, the five core flows, daily plan rules, job matching, server code judge, LLM layer and ATS scorer, against an in-memory MongoDB |
+  | Client | 80 | Components, problem bank and code sandbox (Vitest + React Testing Library) |
+  | End to end | 11 flows | Onboarding to roadmap, coding in both languages, mock interview (including resuming after a refresh), resume, applying to a job, and the recruiter, college, mentor and admin journeys (Playwright) |
 
-- **Privacy is the student's choice.** Students decide whether recruiters can see them, confirm their own college, and can end a mentorship at any time. Recruiters' private notes never reach students or colleges. Anyone can export their data or delete their account.
+- **Privacy is the student's choice.** Students decide whether recruiters can see them (applying to a job shares the profile with that recruiter only), confirm their own college, and can end a mentorship at any time. Recruiters' private notes never reach students or colleges. Anyone can export their data or delete their account.
 - **Production basics.** Helmet CSP, rate limits, bcrypt, sessions revoked on password change, single-use reset and sign-in links, and Google, Apple and GitHub sign-in when configured.
 
 ## Architecture
@@ -113,7 +116,8 @@ flowchart TB
 
 | Decision | Why | Trade-off |
 | --- | --- | --- |
-| Run student code in the browser | No untrusted code on the server, and no judge to host | Results come from the student's own device, and memory limits are approximate |
+| Run student code in the browser, re-check JavaScript on the server | Instant feedback without a judge service; scores can't be faked | Python solves are saved but don't change the coding score, because only JavaScript is re-checked |
+| Design tokens, not per-component dark styles | Dark mode swaps one set of colour variables, so every page gets it at once | A few surfaces (code editors, the home banner) opt out to stay the same in both themes |
 | Score resumes with rules, not AI | Repeatable, explainable and free | It can't judge nuance in the writing |
 | Use each sample response as the schema | A feature's sample and its validation can't drift apart | Checks structure and types, not whether the advice is good |
 | Embedded MongoDB for development | Clone and run with no accounts or setup | The first run downloads a MongoDB binary |

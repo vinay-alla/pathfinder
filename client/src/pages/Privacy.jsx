@@ -16,7 +16,8 @@ const SECTIONS = [
       ["Account", "Your name, email, role, and a scrambled (hashed) version of your password if you set one."],
       ["Google or GitHub sign-in", "Your name, email and account ID from that service, plus your GitHub username. We never see your Google or GitHub password, and we can't read your Gmail, Drive or private repositories."],
       ["Career details", "Your target role, level, study plan and resume, including any contact details you put in it."],
-      ["Your work", "Practice results, interview and speaking scores with feedback, projects, notes and the days you were active."],
+      ["Your work", "Practice results and the code you save, your mock interview answers, speeches and group discussions with the feedback they got, projects, notes, your daily plan and target date, and the days you were active."],
+      ["Job applications", "The jobs you apply to and any note you add for the recruiter."],
       ["People you work with", "Links to your college and mentors, goals and feedback from mentors, and recruiters' hiring stages, interview dates and notes."],
     ],
   },
@@ -27,7 +28,7 @@ const SECTIONS = [
   {
     title: "Who can see it",
     items: [
-      ["Recruiters", "Only if you turn on “Let recruiters find me”. They can then see your name, email, scores, resume, skill gaps and project evidence."],
+      ["Recruiters", "If you turn on “Let recruiters find me”, every recruiter can see your name, email, scores, resume, skill gaps and project evidence. If you apply to a job, the recruiter who posted it can see the same, plus your note, until you withdraw."],
       ["Your college", "Only if you link to it. It sees your name, email, progress, recent activity and hiring stage, but not your resume or recruiters' notes."],
       ["Mentors", "Mentors you invite, or that an admin assigns to you. They see your name, email, progress, resume and projects."],
       ["Admins", "The people who run Pathfinder can manage accounts and have access to the database."],
@@ -49,11 +50,11 @@ const SECTIONS = [
   },
   {
     title: "On your device",
-    text: "Your browser keeps you signed in for up to 7 days and remembers some practice answers and code. Clearing this site's data in your browser removes them.",
+    text: "Your browser keeps you signed in for up to 7 days and remembers your theme. Clearing this site's data in your browser removes these.",
   },
   {
     title: "Keeping and deleting your data",
-    text: "We keep your data until you delete your account. In Settings you can download a copy, hide your profile from recruiters, or delete your account. Deleting it permanently removes your profile, resume, projects, scores, mentor feedback and recruiter entries from our database. It can't recall text already sent to an AI service.",
+    text: "We keep your data until you delete your account. In Settings you can download a copy, hide your profile from recruiters, or delete your account. Deleting it permanently removes your profile, resume, projects, scores, saved practice sessions, job applications, mentor feedback and recruiter entries from our database. It can't recall text already sent to an AI service.",
   },
   {
     title: "Age",

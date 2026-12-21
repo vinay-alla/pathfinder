@@ -1,0 +1,145 @@
+# Pathfinder: project status
+
+Updated 21 December 2026, after the safety fixes, the five core flows, three new features and the redesign. The first audit (at commit `3cdf065`) is in this file's git history.
+
+**What Pathfinder is for.** A student picks a target role, finds out what they are missing, learns and practises it, and builds evidence that recruiters, colleges and mentors can trust.
+
+**How this was checked.** 158 server tests and 80 client tests against an in-memory database, 11 Playwright flows through the built app, lint and build, plus a visual check of the main screens in light and dark mode at desktop and phone widths.
+
+---
+
+## 1. Tech stack and running it locally
+
+| Part | What is used |
+| --- | --- |
+| Frontend | React 19, Vite 7, Tailwind CSS 4 (design tokens, light and dark themes), React Router. Student code runs in browser workers (JavaScript, and Python through Pyodide loaded from a CDN) |
+| Backend | Node 20.19+, Express 5, Mongoose 9, Helmet, rate limiting. Accepted JavaScript solutions are re-run in QuickJS (WebAssembly) in a worker thread |
+| Database | MongoDB. Atlas free cluster when live. Locally, an embedded MongoDB starts by itself if `MONGODB_URI` is not set |
+| Auth | Email and password (bcrypt), 7-day JWT with revocation, Google, GitHub, Apple, email link, password reset, email verification |
+| AI | Gemini or Anthropic behind one service. Falls back to clearly flagged sample results that never count as scores |
+| Email | Nodemailer, only if `SMTP_URL` is set |
+| Hosting | Render free plan (one service serves API and client), deployed on every push to `main` |
+| Tests | Node test runner (server), Vitest (client), Playwright (end to end), GitHub Actions |
+
+**Run it**
+
+```powershell
+npm run install:all
+npm run seed --prefix server
+npm run server
+npm run client
+```
+
+Run the last two in separate terminals, then open http://localhost:5173. No `.env` is needed for a first run. Stop the server before seeding again, because the embedded database allows one process at a time. Add `GEMINI_API_KEY` to `server/.env` for real AI. `npm run check` runs lint, tests and the build; `npm run e2e` runs the browser flows.
+
+**Live configuration**
+
+| Set | Not set, so switched off |
+| --- | --- |
+| Database, JWT secret, app URL, Gemini key, Google ID, GitHub ID and secret | Email (`SMTP_URL`, so verification and password reset are off and "Forgot password" is hidden), recruiter sign-up code, Apple ID |
+
+---
+
+## 2. Features
+
+✅ fully working · ⚠️ partly working · ❌ missing
+
+### Accounts
+
+| | Feature | Notes |
+| --- | --- | --- |
+| ✅ | Email and password sign-up and sign-in | Failed sign-ins limited per account and address |
+| ⚠️ | Google and GitHub sign-in | Configured live; the Google app is still in Testing mode, so only listed test users can use it |
+| ⚠️ | Email verification, email link, password reset | Built and tested. Off live until `SMTP_URL` is set |
+| ⚠️ | Apple sign-in | Built, not configured, hidden |
+| ✅ | Settings: theme, change password, export data, delete account | Export and deletion include interviews, practice sessions, problem progress and applications |
+| ✅ | Privacy page | Published, and updated for interviews, practice sessions and applications |
+
+### Student
+
+| | Feature | Notes |
+| --- | --- | --- |
+| ✅ | Onboarding and first-run welcome | Interests feed the skill gap and roadmap; the study window sizes the daily plan |
+| ✅ | Today's plan | New. Built on the server each day, ticked by real activity, with an optional target date and pace check |
+| ✅ | Home: journey, streak, metrics, badges | Streaks use India time (`APP_TIMEZONE`) |
+| ✅ | Skill Gap | Uses the saved resume. Sample results are labelled and never scored |
+| ✅ | Roadmap | Covers the skill gap's high-priority missing skills |
+| ✅ | Learn: lessons and quizzes | |
+| ✅ | Problem Bank | Progress saved to the account. JavaScript solves are re-checked on the server before they score |
+| ⚠️ | Python solutions | Saved and marked solved, but don't change the coding score (only JavaScript is re-checked) |
+| ✅ | AI coding practice | Reviews saved and readable again from Progress |
+| ✅ | Topic quizzes and AI MCQs | Graded on the server; answers never reach the browser before submitting |
+| ✅ | DSA sheet (149 problems) | Ticks are self-reported, since problems open on LeetCode, and don't change scores |
+| ✅ | Projects and Skill Vault | A skill is verified only by a real, non-fork, non-empty GitHub repository owned by the student |
+| ⚠️ | Communication Lab | Speeches and group discussions are saved. Language Studio progress is still kept only in the browser |
+| ✅ | Resume builder, PDF, ATS score, AI rewrite, recruiter visibility switch | |
+| ❌ | Resume upload and parsing | |
+| ✅ | Mock interview | Every answer and its feedback is saved as it is graded; continue, review or delete past interviews |
+| ✅ | Jobs | New. Ranked by fit with missing skills, apply with a note, withdraw, follow the stage, add missing skills to the roadmap |
+| ✅ | Progress | New. Weekly trends, employability over time, days practised, history with full feedback |
+| ✅ | Mentor and college links | |
+| ⚠️ | Notifications | In-app bell (now also new matching jobs). No email or push |
+| ✅ | Dark mode | Light, dark or match device |
+
+### Recruiter, college, mentor, admin
+
+| | Feature | Notes |
+| --- | --- | --- |
+| ✅ | Candidate search and ranking | Only students who opted in or applied to this recruiter; demo and real accounts never mix |
+| ✅ | Jobs with applicants, close and reopen, pipeline, scheduling, analytics | Bell for new applicants |
+| ✅ | College portal with admin approval | |
+| ✅ | Mentor portal | |
+| ✅ | Admin console | |
+
+### Operations
+
+| | Feature | Notes |
+| --- | --- | --- |
+| ✅ | CI, automatic deployment, health check | |
+| ❌ | Error monitoring, database backups, usage analytics | |
+
+---
+
+## 3. Hardcoded data, mocks, TODOs and dead code
+
+- **Landing numbers are real counts** of the content in the app (149 DSA problems, 41 coding problems, 28 roles, 22 companies). The invented student and partner numbers are gone.
+- **Sample AI results** appear only without a key or when the AI call fails. They are labelled on screen and saved without a score.
+- **Content kept in code** (needs a deploy to change): DSA sheet, problem bank (the server copy in `server/src/data/problems.json` is exported from the client and a test keeps them in sync), quiz bank, language lessons, project catalog, company profiles, group discussion personas, vocabulary and role keywords. Role keywords cover 17 of the 28 roles; the rest are scored as Software Engineer.
+- **Kept only in the browser:** `pf_language_studio` (Language Studio progress). Older Problem Bank progress (`pf_problem_bank`) is moved to the account once and then removed.
+- **TODOs and dead code:** none marked. Some small helpers are duplicated (speech recognition, shuffle).
+
+---
+
+## 4. Bugs, security, and fresh clone
+
+All critical and high items from the first audit are fixed: demo accounts can't see real students and can't change their own password or be deleted; visibility to recruiters is opt-in; scores are graded and capped on the server; sample results never score; email ownership is proven before linking (once email is on); verified skills need a real repository; server errors on bad input are now clear messages; resume edits are flushed when leaving; GitHub sign-in is tied to the browser that started it; sign-in limits are per account; streaks use local time; failed saves show an error.
+
+**Still open**
+
+| | Issue |
+| --- | --- |
+| Medium | Live has no email, so verification and password reset are off. A student who forgets a password can still sign in with Google or GitHub, but can't reset it |
+| Medium | The sign-in token lives in `localStorage` for 7 days, so a script injection would expose it |
+| Medium | `npm audit`: 3 critical and 1 moderate in client development tools (Vite, Vitest). Not part of the deployed site |
+| Low | Sign-up reveals whether an email is registered |
+| Low | Recruiter candidate lists have no pages, and each student's activity list grows without limit |
+| Low | The resume score bunches up at 96 to 100 and is weak at spotting the wrong role |
+| Low | The interview grader hasn't been checked for consistency on the live model |
+| Low | The server judge runs one submission at a time (20 queued at most) on the free plan's small CPU |
+
+**Fresh clone:** works with no `.env`. The first run downloads a MongoDB program; end-to-end tests need a Playwright browser; the live demo takes up to a minute to wake.
+
+---
+
+## 5. Roadmap
+
+Done: P0 safety, P1 five core flows, P2 daily plan, progress timeline and job matching, P3 design system, dark mode and first-run welcome.
+
+**Next**
+
+1. Set up a free email service and add `SMTP_URL` on Render (turns on verification and password reset). Publish the Google sign-in app.
+2. Move Language Studio progress to the account.
+3. Page the recruiter candidate list and move activity history into its own collection.
+4. Update Vite and Vitest; add error monitoring, backups and accessibility checks in CI.
+5. Resume upload and parsing.
+6. Record a short demo video and refresh the README screenshots with the new design.
