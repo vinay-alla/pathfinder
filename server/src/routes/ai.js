@@ -3,8 +3,10 @@ import { Router } from "express";
 import mongoose from "mongoose";
 import { requireAuth } from "../middleware/auth.js";
 import { generateJSON } from "../services/llm/index.js";
+import { resumeText } from "../services/ats.js";
 import * as P from "../services/prompts.js";
 import { QUIZ, QUIZ_SUBJECTS } from "../services/quizBank.js";
+import Attempt from "../models/Attempt.js";
 import Interview from "../models/Interview.js";
 import Quiz from "../models/Quiz.js";
 
@@ -27,7 +29,7 @@ async function logActivity(user, entry) {
 router.post("/skill-gap", async (req, res) => {
   const role = text(req.body?.role, 80) || req.user.targetRole || "Software Engineer";
   const company = typeof req.body?.company === "string" ? text(req.body.company, 80) : req.user.dreamCompany;
-  const { prompt, fallback } = P.skillGap({ role, company, level: req.user.level, resumeText: text(req.body?.resumeText, 20000) });
+  const { prompt, fallback } = P.skillGap({ role, company, level: req.user.level, resumeText: text(req.body?.resumeText, 20000) || (req.user.resume ? resumeText(req.user.resume) : ""), interests: req.user.interests });
   const result = await generateJSON(prompt, fallback);
 
   req.user.targetRole = role;
@@ -42,7 +44,7 @@ router.post("/roadmap", async (req, res) => {
   const role = text(req.body?.role, 80) || req.user.targetRole || "Full Stack Developer";
   const level = text(req.body?.level, 20) || req.user.level;
   const hours = Math.min(16, Math.max(0.5, Number(req.body?.hours) || req.user.studyHours));
-  const { prompt, fallback } = P.roadmap({ role, level, hours });
+  const { prompt, fallback } = P.roadmap({ role, level, hours, gaps: req.user.skillGap?.role === role && !req.user.skillGap._mock ? req.user.skillGap.missingSkills : [], interests: req.user.interests });
   const result = await generateJSON(prompt, fallback);
 
   // Carry over progress and cached lessons for topics that survive a regeneration
@@ -95,12 +97,20 @@ router.post("/practice/evaluate", async (req, res) => {
   const { prompt, fallback } = P.evaluateCode({ problem, code, language });
   const result = await generateJSON(prompt, fallback);
   result.score = clampScore(result.score);
+  const attempt = await Attempt.create({
+    user: req.user._id,
+    kind: "coding",
+    title: text(problem.title, 200),
+    score: result.score,
+    mock: !!result._mock,
+    data: { language, code, statement: text(problem.description || problem.statement, 3000), status: result.status, feedback: result.feedback, improvements: result.improvements, timeComplexity: result.timeComplexity, spaceComplexity: result.spaceComplexity },
+  });
   // Sample feedback says nothing about the code, so it never counts as a score or a solved problem
   await logActivity(req.user, {
     kind: "coding",
     title: text(problem.title, 200),
     score: result._mock ? undefined : result.score,
-    detail: result._mock ? { sample: true } : { status: result.status },
+    detail: { attempt: attempt._id, ...(result._mock ? { sample: true } : { status: result.status }) },
   });
   res.json(result);
 });

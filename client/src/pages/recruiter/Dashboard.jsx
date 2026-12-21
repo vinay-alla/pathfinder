@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BadgeCheck, Briefcase, CalendarClock, Eye, Filter, Plus, Search, Sparkles, Trash2, Trophy, UserCheck, UserX } from "lucide-react";
+import { BadgeCheck, Briefcase, CalendarClock, Eye, Filter, Lock, LockOpen, Plus, Search, Sparkles, Trash2, Trophy, UserCheck, UserX } from "lucide-react";
 import { api, post } from "../../lib/api.js";
 import { ROLES } from "../../lib/constants.js";
 import { ErrorNote, LoadingButton, PageHeader, Select } from "../../components/ui.jsx";
@@ -19,7 +19,7 @@ const SORTS = [
 export default function RecruiterDashboard() {
   const [jobs, setJobs] = useState([]);
   const [jobId, setJobId] = useState("");
-  const [filters, setFilters] = useState({ q: "", status: "", college: "", skill: "", sort: "employability" });
+  const [filters, setFilters] = useState({ q: "", status: "", college: "", skill: "", sort: "employability", applied: "" });
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [scheduling, setScheduling] = useState(null);
@@ -59,7 +59,7 @@ export default function RecruiterDashboard() {
       <PageHeader
         tag="Recruiter"
         title="Recruiter Dashboard"
-        subtitle="Candidates who chose to be visible, ranked by skills, resume, coding and interview practice."
+        subtitle="Students who chose to be visible or applied to your jobs, ranked by skills, resume, coding and interview practice."
         right={
           <button className="btn-primary" onClick={() => setShowJobForm((s) => !s)}>
             <Plus className="size-4" /> Post a job
@@ -92,7 +92,7 @@ export default function RecruiterDashboard() {
               All candidates
             </button>
             {jobs.map((j) => (
-              <div key={j._id} className={`flex items-center rounded-xl border text-sm ${jobId === j._id ? "border-ink-900 bg-ink-900 text-white" : "border-ink-950/10"}`}>
+              <div key={j._id} className={`flex items-center rounded-xl border text-sm ${jobId === j._id ? "border-ink-900 bg-ink-900 text-white" : "border-ink-950/10"} ${j.closedAt ? "opacity-70" : ""}`}>
                 <button
                   className="px-3 py-2"
                   onClick={() => {
@@ -101,12 +101,28 @@ export default function RecruiterDashboard() {
                   }}
                 >
                   {j.title}
+                  <span className="ml-1.5 text-xs opacity-70">
+                    {j.closedAt ? "closed" : `${j.applicants || 0} applicant${j.applicants === 1 ? "" : "s"}`}
+                  </span>
                 </button>
                 <button
-                  className="pr-2 opacity-60 hover:opacity-100"
+                  className="px-1 opacity-60 hover:opacity-100"
+                  aria-label={`${j.closedAt ? "Reopen" : "Close"} ${j.title}`}
+                  title={j.closedAt ? "Reopen: students can see and apply again" : "Close: hide from students, keep applicants"}
+                  onClick={() =>
+                    api(`/recruiter/jobs/${j._id}`, { method: "PATCH", body: { closed: !j.closedAt } })
+                      .then(({ job: updated }) => setJobs((js) => js.map((x) => (x._id === j._id ? { ...x, closedAt: updated.closedAt } : x))))
+                      .catch((e) => setError(e.message))
+                  }
+                >
+                  {j.closedAt ? <LockOpen className="size-3.5" /> : <Lock className="size-3.5" />}
+                </button>
+                <button
+                  className="pr-2 pl-1 opacity-60 hover:opacity-100"
                   aria-label={`Delete ${j.title}`}
                   onClick={async () => {
-                    await api(`/recruiter/jobs/${j._id}`, { method: "DELETE" });
+                    if (j.applicants && !window.confirm(`Delete "${j.title}"? Its ${j.applicants} application(s) will be removed too.`)) return;
+                    await api(`/recruiter/jobs/${j._id}`, { method: "DELETE" }).catch((e) => setError(e.message));
                     setJobs((js) => js.filter((x) => x._id !== j._id));
                     if (jobId === j._id) setJobId("");
                   }}
@@ -157,6 +173,10 @@ export default function RecruiterDashboard() {
           <Select value={filters.college} onChange={set("college")} options={[["", "All colleges"], ...(data?.colleges || [])]} />
           <input className="input" placeholder="Filter by skill (e.g. React, Python)" value={filters.skill} onChange={(e) => set("skill")(e.target.value)} />
         </div>
+        <label className="flex w-fit items-center gap-2 text-sm text-slate-600">
+          <input type="checkbox" className="size-4 accent-ink-600" checked={!!filters.applied} onChange={(e) => set("applied")(e.target.checked ? "1" : "")} />
+          Only students who applied{job ? ` to ${job.title}` : ""}
+        </label>
 
         <ErrorNote error={error} />
         {!data ? (
@@ -164,7 +184,9 @@ export default function RecruiterDashboard() {
             <Spinner />
           </div>
         ) : data.candidates.length === 0 ? (
-          <p className="py-10 text-center text-sm text-slate-500">No candidates match these filters.</p>
+          <p className="py-10 text-center text-sm text-slate-500">
+            {filters.applied ? "Nobody has applied yet. Students see your open jobs on their Jobs page." : "No candidates match these filters."}
+          </p>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {data.candidates.map((c) => (
@@ -234,6 +256,11 @@ function CandidateCard({ c, showMatch, onAct, onSchedule }) {
       <p className="mt-3 truncate text-xs text-slate-500">
         <b>Top project:</b> {c.topProject || "None yet"}
       </p>
+      {c.applications?.length > 0 && (
+        <p className="mt-1 truncate text-xs text-emerald-700" title={c.applications[0].note}>
+          <b>Applied:</b> {c.applications.map((a) => a.title).join(", ")}
+        </p>
+      )}
       {c.status === "interview" && c.interviewAt && (
         <p className="mt-1 flex items-center gap-1 text-xs text-ink-600">
           <CalendarClock className="size-3.5" /> {fmtDate(c.interviewAt)} · {c.interviewMode}
@@ -258,7 +285,7 @@ function CandidateCard({ c, showMatch, onAct, onSchedule }) {
 }
 
 function JobForm({ onCreated }) {
-  const [form, setForm] = useState({ title: "", role: ROLES[3], skills: "", location: "" });
+  const [form, setForm] = useState({ title: "", role: ROLES[3], skills: "", location: "", type: "Full-time", pay: "", description: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const f = (k) => ({ value: form[k], onChange: (e) => setForm({ ...form, [k]: e.target.value }) });
@@ -278,7 +305,10 @@ function JobForm({ onCreated }) {
 
   return (
     <div className="card space-y-4">
-      <h2 className="font-bold text-ink-900">Post a job</h2>
+      <div>
+        <h2 className="font-bold text-ink-900">Post a job</h2>
+        <p className="text-xs text-slate-500">Students on Pathfinder can see it, check how well they fit and apply.</p>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
           <span className="label">Job title</span>
@@ -293,10 +323,19 @@ function JobForm({ onCreated }) {
           <span className="label">Location</span>
           <input className="input" placeholder="Bengaluru / Remote" {...f("location")} />
         </label>
+        <Select label="Type" value={form.type} onChange={(v) => setForm({ ...form, type: v })} options={["Full-time", "Internship", "Part-time"]} />
+        <label className="block">
+          <span className="label">Pay (optional)</span>
+          <input className="input" placeholder="8-12 LPA / 30,000 a month" {...f("pay")} />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="label">What the job involves</span>
+          <textarea className="input min-h-24" placeholder="A few lines students will read before applying" {...f("description")} />
+        </label>
       </div>
       <ErrorNote error={error} />
       <LoadingButton loading={busy} loadingText="Posting..." onClick={submit} disabled={!form.title.trim()}>
-        Post job & rank candidates
+        Post job
       </LoadingButton>
     </div>
   );

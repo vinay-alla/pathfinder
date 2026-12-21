@@ -8,12 +8,14 @@ export const STATUS_STYLE = {
   rejected: { label: "Closed", chip: "bg-slate-100 text-slate-600", emoji: "🤝" },
   feedback: { label: "Feedback", chip: "bg-ink-50 text-ink-700", emoji: "💬" },
   goal: { label: "Goal", chip: "bg-aqua-50 text-aqua-800", emoji: "🎯" },
+  job: { label: "New job", chip: "bg-ink-50 text-ink-700", emoji: "💼" },
+  application: { label: "Applicant", chip: "bg-emerald-50 text-emerald-700", emoji: "📨" },
 };
 
 export const fmtWhen = (d) =>
   new Date(d).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
-/** Student notifications from recruiters and mentors; refreshes every minute and when the tab regains focus */
+/** Notifications (students: recruiters, mentors and new jobs; recruiters: applicants); refreshes every minute and when the tab regains focus */
 export function useNotifications(enabled) {
   const [data, setData] = useState({ items: [], unread: 0 });
 

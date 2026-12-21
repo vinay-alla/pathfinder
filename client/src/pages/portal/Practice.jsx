@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useCountdown } from "../../lib/useCountdown.js";
 import { BookOpenCheck, ChevronLeft, Clock, Code2, Database, Lightbulb, ListChecks, Play, Sparkles } from "lucide-react";
 import { post } from "../../lib/api.js";
@@ -15,7 +16,8 @@ const TABS = [
 ];
 
 export default function Practice() {
-  const [tab, setTab] = useState("bank");
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(() => (TABS.some(([id]) => id === params.get("tab")) ? params.get("tab") : "bank"));
   return (
     <div className="space-y-6">
       <PageHeader

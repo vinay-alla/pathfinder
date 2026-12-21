@@ -5,12 +5,22 @@ import { computeMetrics } from "../services/metrics.js";
 
 const router = Router();
 
-router.get("/", requireAuth, (req, res) => {
+router.get("/", requireAuth, async (req, res) => {
   const u = req.user;
   const acts = u.activities || [];
   const { metrics, employability, stages, roadmapProgress, mcq, coding, interviews, solved } = computeMetrics(u);
   const stagesDone = stages.filter((s) => s.topics.length && s.topics.every((t) => t.done)).length;
   const currentStage = stages.find((s) => !s.topics.every((t) => t.done))?.title || stages.at(-1)?.title || null;
+
+  // One point a day for the progress chart; the latest value of the day wins
+  const today = dayOf();
+  const last = u.snapshots?.at(-1);
+  if (u.role === "student" && (last?.day !== today || last.score !== employability)) {
+    if (last?.day === today) last.score = employability;
+    else u.snapshots.push({ day: today, score: employability });
+    if (u.snapshots.length > 730) u.snapshots.shift();
+    await u.save();
+  }
 
   const streak = computeStreak(u.activeDays || []);
   const badges = [

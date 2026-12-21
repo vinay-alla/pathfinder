@@ -23,6 +23,9 @@ import adminRoutes from "./routes/admin.js";
 import collegeRoutes from "./routes/college.js";
 import mentorRoutes from "./routes/mentor.js";
 import networkRoutes from "./routes/network.js";
+import bankRoutes from "./routes/bank.js";
+import jobRoutes from "./routes/jobs.js";
+import progressRoutes from "./routes/progress.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(here, "../../client/dist");
@@ -74,7 +77,7 @@ export function createApp({ rateLimits = true } = {}) {
       })
     );
     app.use(["/api/auth/login", "/api/auth/register", "/api/auth/forgot", "/api/auth/reset", "/api/auth/google", "/api/auth/apple", "/api/auth/email-link"], limiter(15, 200, "Too many attempts. Please wait a few minutes and try again."));
-    app.use(["/api/ai", "/api/communication", "/api/projects/recommend", "/api/resume/rewrite", "/api/resume/score", "/api/learn"], limiter(1, 40, "You're going a bit fast. Please wait a minute."));
+    app.use(["/api/ai", "/api/communication", "/api/projects/recommend", "/api/resume/rewrite", "/api/resume/score", "/api/learn", "/api/bank"], limiter(1, 40, "You're going a bit fast. Please wait a minute."));
     app.use("/api", limiter(1, 300, "Too many requests. Please slow down."));
   }
 
@@ -98,6 +101,9 @@ export function createApp({ rateLimits = true } = {}) {
   app.use("/api/mentor", mentorRoutes);
   app.use("/api/network", networkRoutes);
   app.use("/api/dsa", dsaRoutes);
+  app.use("/api/bank", bankRoutes);
+  app.use("/api/jobs", jobRoutes);
+  app.use("/api/progress", progressRoutes);
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
   // Production: serve the built React app and let it handle client-side routes

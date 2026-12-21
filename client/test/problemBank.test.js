@@ -124,3 +124,12 @@ describe("JavaScript sandbox worker", () => {
     expect(r.results[0].output.length).toBeLessThan(2100);
   });
 });
+
+describe("server copy of the problems", () => {
+  test("matches the client's problems (run `node scripts/export-problems.mjs` after changing one)", async () => {
+    const { exported } = await import("../scripts/export-problems.mjs");
+    const { readFileSync } = await import("node:fs");
+    const server = JSON.parse(readFileSync(new URL("../../server/src/data/problems.json", import.meta.url), "utf8"));
+    expect(server).toEqual(JSON.parse(JSON.stringify(exported())));
+  });
+});

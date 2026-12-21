@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useCountdown } from "../../lib/useCountdown.js";
 import { Clock, Mic, MicOff, Send, Sparkles, Trash2, Volume2, X } from "lucide-react";
 import { api, post } from "../../lib/api.js";
@@ -34,6 +35,14 @@ export default function Interview() {
   useEffect(() => {
     loadHistory();
   }, [loadHistory]);
+  // Linked from the Progress page: open that interview's review
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const id = params.get("id");
+    if (!id) return;
+    setParams({}, { replace: true });
+    api(`/ai/interviews/${id}`).then(setSession).catch((e) => setError(e.message));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = async (id) => {
     setError("");

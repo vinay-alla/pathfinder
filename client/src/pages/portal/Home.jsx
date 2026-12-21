@@ -9,6 +9,7 @@ import { STATUS_STYLE, fmtWhen } from "../../lib/notifications.js";
 import { buildJourney } from "../../lib/journey.js";
 import JourneyPath from "../../components/JourneyPath.jsx";
 import Spinner from "../../components/Spinner.jsx";
+import TodayPlan from "../../components/TodayPlan.jsx";
 
 function greeting() {
   const h = new Date().getHours();
@@ -59,6 +60,8 @@ export default function Home() {
           Analyze my skills <ArrowRight className="size-4" />
         </Link>
       </div>
+
+      <TodayPlan />
 
       {/* Placement journey: where the student is and what to do next */}
       <JourneyCard journey={buildJourney(d, opps)} />

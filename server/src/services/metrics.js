@@ -1,4 +1,5 @@
 import { dayOf, daysBetween } from "./day.js";
+import { jobMatch } from "./matching.js";
 
 // Score calculations shared by the student dashboard and the recruiter, college and mentor
 // portals, so every side always sees the same numbers.
@@ -92,12 +93,7 @@ export function candidateSummary(u) {
 
 // How well a candidate fits a job: required-skill overlap plus overall readiness
 export function roleMatch(candidate, job) {
-  if (!job) return candidate.employability;
-  const have = new Set(candidate.skills.map((s) => s.toLowerCase()));
-  const req = job.skills || [];
-  const skillPct = req.length ? (req.filter((s) => have.has(s.toLowerCase())).length / req.length) * 100 : 50;
-  const roleBonus = candidate.targetRole.toLowerCase() === (job.role || "").toLowerCase() ? 10 : 0;
-  return Math.min(100, Math.round(skillPct * 0.6 + candidate.employability * 0.3 + roleBonus));
+  return job ? jobMatch(candidate, job).score : candidate.employability;
 }
 
 // ---- Progress views for colleges and mentors --------------------------------------

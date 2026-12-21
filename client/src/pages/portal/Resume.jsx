@@ -5,6 +5,7 @@ import { api, post } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
 import { ErrorNote, PageHeader } from "../../components/ui.jsx";
 import Spinner from "../../components/Spinner.jsx";
+import VisibilityToggle from "../../components/VisibilityToggle.jsx";
 import Builder from "./resume/Builder.jsx";
 import ResumePreview from "./resume/ResumePreview.jsx";
 import AtsInsights from "./resume/AtsInsights.jsx";
@@ -120,6 +121,8 @@ export default function Resume() {
           </div>
         }
       />
+
+      <VisibilityToggle />
 
       <div className="glass flex flex-wrap gap-1 rounded-3xl p-1 sm:rounded-full">
         {TABS.map(([id, label, Icon]) => (

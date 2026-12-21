@@ -8,21 +8,27 @@ vi.mock("../src/lib/runCode.js", () => ({
   preloadPython: vi.fn(),
   runTests: vi.fn(),
 }));
+vi.mock("../src/lib/api.js", () => ({ api: vi.fn() }));
 const { runTests, preloadPython } = await import("../src/lib/runCode.js");
+const { api } = await import("../src/lib/api.js");
 const { default: ProblemBank } = await import("../src/pages/portal/practice/ProblemBank.jsx");
 const { PROBLEMS } = await import("../src/lib/problemBank.js");
 
 const openTwoSum = async () => {
   render(<ProblemBank />);
-  await userEvent.click(screen.getByRole("button", { name: /^Two Sum/ }));
+  await userEvent.click(await screen.findByRole("button", { name: /^Two Sum/ }));
 };
 
 describe("ProblemBank", () => {
-  beforeEach(() => vi.mocked(runTests).mockReset());
+  beforeEach(() => {
+    vi.mocked(runTests).mockReset();
+    vi.mocked(api).mockReset();
+    api.mockImplementation(async (path, opts) => (path === "/bank" ? { progress: {} } : opts?.method === "POST" ? { verified: true } : { ok: true }));
+  });
 
   test("lists every problem and filters by search and difficulty", async () => {
     render(<ProblemBank />);
-    expect(screen.getByText(`0 / ${PROBLEMS.length}`)).toBeInTheDocument();
+    expect(await screen.findByText(`0 / ${PROBLEMS.length}`)).toBeInTheDocument();
     await userEvent.type(screen.getByPlaceholderText("Search problems"), "palin");
     expect(screen.getByRole("button", { name: /Valid Palindrome/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Two Sum/ })).not.toBeInTheDocument();
@@ -89,7 +95,7 @@ describe("ProblemBank", () => {
     expect(status).not.toHaveTextContent("[-3,4,3,90]");
   });
 
-  test("an accepted submission marks the problem solved and is remembered", async () => {
+  test("an accepted submission is checked by the server and marks the problem solved", async () => {
     runTests.mockResolvedValue({
       logs: [],
       results: [{ input: "x", expected: "1", output: "1", pass: true }],
@@ -97,9 +103,34 @@ describe("ProblemBank", () => {
     await openTwoSum();
     await userEvent.click(screen.getByRole("button", { name: /Submit/ }));
     expect(await screen.findByText("Accepted. All tests passed!")).toBeInTheDocument();
+    expect(await screen.findByText(/Our server ran your solution too/)).toBeInTheDocument();
+    expect(api).toHaveBeenCalledWith("/bank/two-sum/solve", { method: "POST", body: { language: "javascript", code: expect.any(String) } });
+    expect(screen.getByText("Solved · checked")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /All problems/ }));
     expect(screen.getByText(`1 / ${PROBLEMS.length}`)).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem("pf_problem_bank")).solved["two-sum"]).toBeTypeOf("number");
+  });
+
+  test("if the server's check fails, the problem isn't marked solved", async () => {
+    runTests.mockResolvedValue({ logs: [], results: [{ input: "x", expected: "1", output: "1", pass: true }] });
+    api.mockImplementation(async (path, opts) => {
+      if (path === "/bank") return { progress: {} };
+      if (opts?.method === "POST") throw new Error("Our check didn't pass: Wrong answer");
+      return { ok: true };
+    });
+    await openTwoSum();
+    await userEvent.click(screen.getByRole("button", { name: /Submit/ }));
+    expect(await screen.findByText("Our check didn't pass: Wrong answer")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /All problems/ }));
+    expect(screen.getByText(`0 / ${PROBLEMS.length}`)).toBeInTheDocument();
+  });
+
+  test("progress kept in this browser by older versions is moved to the account once", async () => {
+    localStorage.setItem("pf_problem_bank", JSON.stringify({ solved: { "two-sum": 1 }, code: { "two-sum": "function twoSum() {}", "valid-anagram:py": "def is_anagram(s, t): pass" } }));
+    render(<ProblemBank />);
+    await screen.findByText(`0 / ${PROBLEMS.length}`);
+    await vi.waitFor(() => expect(localStorage.getItem("pf_problem_bank")).toBeNull());
+    expect(api).toHaveBeenCalledWith("/bank/two-sum/solve", { method: "POST", body: { language: "javascript", code: "function twoSum() {}" } });
+    expect(api).toHaveBeenCalledWith("/bank/valid-anagram", { method: "PUT", body: { language: "python", code: "def is_anagram(s, t): pass" } });
   });
 
   test("switching to Python loads Pyodide, swaps the starter and keeps each language's code", async () => {

@@ -76,6 +76,18 @@ export default function CandidateProfile() {
       </Link>
       <ErrorNote error={error} />
 
+      {data.applications?.length > 0 && (
+        <div className="card space-y-2 border-emerald-200 bg-emerald-50/60">
+          <h2 className="text-sm font-bold text-emerald-900">Applied to your jobs</h2>
+          {data.applications.map((a) => (
+            <div key={a.title + a.at} className="text-sm text-emerald-900">
+              <b>{a.title}</b> <span className="text-xs text-emerald-700">· {new Date(a.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>
+              {a.note && <p className="mt-0.5 text-slate-700">“{a.note}”</p>}
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="card flex flex-wrap items-center gap-5">
         <Avatar name={c.name} size="size-16 text-xl" />
         <div className="min-w-0 flex-1">

@@ -1,0 +1,139 @@
+import { Router } from "express";
+import mongoose from "mongoose";
+import { requireAuth, requireRole } from "../middleware/auth.js";
+import Application from "../models/Application.js";
+import Job from "../models/Job.js";
+import Pipeline from "../models/Pipeline.js";
+import User from "../models/User.js";
+import { sameWorld } from "../services/demo.js";
+import { jobMatch, normSkill } from "../services/matching.js";
+import { candidateSummary } from "../services/metrics.js";
+
+// The student's side of hiring: browse openings, see the fit, apply and follow the result.
+const router = Router();
+router.use(requireAuth, requireRole("student"));
+
+const PAGE = 20;
+const text = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+// Open jobs from active recruiters in the same world (demo or real)
+export async function openJobs(user, extra = {}) {
+  const recruiters = await User.find({ role: { $in: ["recruiter", "admin"] }, disabled: { $ne: true }, ...sameWorld(user) }).select("name company").lean();
+  const byId = new Map(recruiters.map((r) => [String(r._id), r]));
+  const jobs = await Job.find({ recruiter: { $in: [...byId.keys()] }, closedAt: null, ...extra }).sort({ createdAt: -1 }).limit(300).lean();
+  return jobs.map((j) => ({ ...j, company: byId.get(String(j.recruiter))?.company || "A recruiter" }));
+}
+
+const publicJob = (j, match) => ({
+  id: String(j._id),
+  title: j.title,
+  company: j.company,
+  role: j.role,
+  type: j.type || "",
+  pay: j.pay || "",
+  location: j.location,
+  description: j.description || "",
+  skills: j.skills,
+  postedAt: j.createdAt,
+  match,
+});
+
+router.get("/", async (req, res) => {
+  const me = candidateSummary(req.user);
+  const q = text(req.query.q, 80).toLowerCase();
+  const type = text(req.query.type, 20);
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const [jobs, mine] = await Promise.all([openJobs(req.user), Application.find({ student: req.user._id }).select("job").lean()]);
+  const applied = new Set(mine.map((a) => String(a.job)));
+  let list = jobs.map((j) => ({ ...publicJob(j, jobMatch(me, j)), applied: applied.has(String(j._id)) }));
+  if (q) list = list.filter((j) => [j.title, j.company, j.role, j.location, ...j.skills].some((s) => String(s).toLowerCase().includes(q)));
+  if (type) list = list.filter((j) => j.type === type);
+  if (req.query.sort !== "new") list.sort((a, b) => b.match.score - a.match.score);
+  res.json({ total: list.length, page, pages: Math.max(1, Math.ceil(list.length / PAGE)), jobs: list.slice((page - 1) * PAGE, page * PAGE), skillsKnown: me.skills.length });
+});
+
+router.get("/applications", async (req, res) => {
+  const [apps, pipes] = await Promise.all([
+    Application.find({ student: req.user._id }).sort({ createdAt: -1 }).populate("job").populate("recruiter", "name company").lean(),
+    Pipeline.find({ candidate: req.user._id }).lean(),
+  ]);
+  const byRecruiter = new Map(pipes.map((p) => [String(p.recruiter), p]));
+  res.json({
+    applications: apps
+      .filter((a) => a.job && a.recruiter)
+      .map((a) => {
+        const pipe = byRecruiter.get(String(a.recruiter._id));
+        const stage = !pipe || pipe.status === "new" ? "applied" : pipe.status;
+        return {
+          jobId: String(a.job._id),
+          title: a.job.title,
+          company: a.recruiter.company || "A recruiter",
+          location: a.job.location,
+          closed: !!a.job.closedAt,
+          note: a.note,
+          appliedAt: a.createdAt,
+          stage,
+          stageAt: stage === "applied" ? a.createdAt : pipe.statusChangedAt,
+          interviewAt: stage === "interview" ? pipe.interviewAt : null,
+          interviewMode: stage === "interview" ? pipe.interviewMode : "",
+        };
+      }),
+  });
+});
+
+async function findOpen(req, res) {
+  const job = mongoose.isValidObjectId(req.params.id) ? (await openJobs(req.user, { _id: req.params.id }))[0] : null;
+  if (!job) res.status(404).json({ error: "This job is no longer open" });
+  return job;
+}
+
+router.post("/:id/apply", async (req, res) => {
+  const job = await findOpen(req, res);
+  if (!job) return;
+  if (req.user.toPublic().needsEmailVerification) return res.status(403).json({ error: "Confirm your email address first. You can resend the link from the bar at the top." });
+  if (!req.user.resume?.personal?.name) return res.status(400).json({ error: "Add your resume first, so the recruiter has something to read.", needsResume: true });
+  if ((await Application.countDocuments({ student: req.user._id, createdAt: { $gt: new Date(Date.now() - 864e5) } })) >= 30)
+    return res.status(429).json({ error: "You can apply to up to 30 jobs a day" });
+  try {
+    await Application.create({ job: job._id, recruiter: job.recruiter, student: req.user._id, note: text(req.body?.note, 1000) });
+  } catch (e) {
+    if (e.code === 11000) return res.status(409).json({ error: "You've already applied to this job" });
+    throw e;
+  }
+  res.status(201).json({ ok: true });
+});
+
+// Withdrawing also takes back the recruiter's access, unless the student is visible to every recruiter
+router.delete("/:id/apply", async (req, res) => {
+  if (mongoose.isValidObjectId(req.params.id)) await Application.deleteOne({ job: req.params.id, student: req.user._id });
+  res.json({ ok: true });
+});
+
+// Turn what a job asks for into lessons on the roadmap
+router.post("/:id/roadmap", async (req, res) => {
+  const job = await findOpen(req, res);
+  if (!job) return;
+  const { missing } = jobMatch(candidateSummary(req.user), job);
+  const stages = req.user.roadmap?.stages || [];
+  const planned = new Set(stages.flatMap((s) => s.topics.map((t) => normSkill(t.title))));
+  const add = missing.filter((s) => !planned.has(normSkill(s)));
+  if (!add.length) return res.status(409).json({ error: missing.length ? "These skills are already on your roadmap" : "You already list every skill this job asks for" });
+  req.user.roadmap = {
+    generatedAt: req.user.roadmap?.generatedAt || new Date(),
+    stages: [
+      ...stages,
+      {
+        title: `Skills for ${job.title}`.slice(0, 120),
+        description: `What ${job.company} asks for that isn't on your profile yet.`,
+        level: "Intermediate",
+        hours: add.length * 6,
+        topics: add.map((title) => ({ title, resources: [] })),
+      },
+    ],
+  };
+  req.user.markModified("roadmap");
+  await req.user.save();
+  res.status(201).json({ added: add, stage: req.user.roadmap.stages.length - 1 });
+});
+
+export default router;

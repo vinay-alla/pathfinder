@@ -25,6 +25,7 @@ import {
   Target,
   Users,
   X,
+  TrendingUp,
 } from "lucide-react";
 import Logo from "./Logo.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
@@ -60,6 +61,8 @@ const STUDENT_NAV = [
   { to: "/app/communication", label: "Communication Lab", icon: MessagesSquare },
   { to: "/app/resume", label: "ATS Resume", icon: FileText },
   { to: "/app/interview", label: "AI Mock Interview", icon: Bot },
+  { to: "/app/jobs", label: "Jobs", icon: Briefcase },
+  { to: "/app/progress", label: "Progress", icon: TrendingUp },
   { to: "/app/mentoring", label: "Mentors & College", icon: HeartHandshake },
 ];
 
@@ -135,13 +138,12 @@ export default function PortalLayout() {
           <Logo />
         </div>
         <div className="flex items-center gap-3">
-          {portal.badge ? (
+          {portal.badge && (
             <span className="chip hidden gap-1 border border-ink-200 bg-ink-50 py-1 text-ink-700 sm:inline-flex">
               <PortalIcon className="size-3.5" /> {portal.badge}
             </span>
-          ) : (
-            <NotificationBell />
           )}
+          {(!portal.badge || user.role === "recruiter") && <NotificationBell student={!portal.badge} />}
           <div className="relative">
             <button
               className="flex items-center gap-2 rounded-xl px-2 py-1 hover:bg-slate-100"

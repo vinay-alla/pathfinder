@@ -3,6 +3,9 @@ import bcrypt from "bcryptjs";
 import { requireAuth, signToken } from "../middleware/auth.js";
 import Project from "../models/Project.js";
 import Pipeline from "../models/Pipeline.js";
+import Application from "../models/Application.js";
+import Attempt from "../models/Attempt.js";
+import BankProgress from "../models/BankProgress.js";
 import Interview from "../models/Interview.js";
 import User from "../models/User.js";
 import Mentorship from "../models/Mentorship.js";
@@ -10,6 +13,9 @@ import Goal from "../models/Goal.js";
 import Feedback from "../models/Feedback.js";
 import { deleteUserData } from "../services/accounts.js";
 import { checkPassword } from "./auth.js";
+import { openJobs } from "./jobs.js";
+import { jobMatch } from "../services/matching.js";
+import { candidateSummary } from "../services/metrics.js";
 import { blockDemo, isDemo } from "../services/demo.js";
 
 const router = Router();
@@ -62,15 +68,39 @@ const TARGET_TEXT = {
   speech: "left feedback on a speaking session",
 };
 
+// Recruiters hear about new applicants
+async function recruiterNotifications(user) {
+  const seen = user.notificationsSeenAt || new Date(0);
+  const apps = await Application.find({ recruiter: user._id }).sort({ createdAt: -1 }).limit(30).populate("student", "name").populate("job", "title").lean();
+  const items = apps
+    .filter((a) => a.student && a.job)
+    .map((a) => ({ id: String(a._id), status: "application", recruiter: a.student.name, company: a.job.title, message: "applied to your job", to: `/app/candidates/${a.student._id}`, at: a.createdAt, unread: a.createdAt > seen }));
+  return { items, unread: items.filter((i) => i.unread).length };
+}
+
+// New openings that suit the student, from the last two weeks
+async function jobNotifications(user) {
+  const me = candidateSummary(user);
+  const jobs = await openJobs(user, { createdAt: { $gt: new Date(Date.now() - 14 * 864e5) } });
+  return jobs
+    .map((j) => ({ j, score: jobMatch(me, j).score }))
+    .filter((x) => x.score >= 60)
+    .slice(0, 5)
+    .map(({ j, score }) => ({ id: `job-${j._id}`, status: "job", recruiter: j.company, company: "", message: `is hiring: ${j.title} (${score}% match)`, to: "/app/jobs", at: j.createdAt }));
+}
+
 router.get("/notifications", async (req, res) => {
+  if (req.user.role === "recruiter") return res.json(await recruiterNotifications(req.user));
   if (req.user.role !== "student") return res.json({ items: [], unread: 0 });
-  const [pipes, feedback, goals] = await Promise.all([
+  const [pipes, feedback, goals, jobs] = await Promise.all([
     Pipeline.find({ candidate: req.user._id, status: { $ne: "new" } }).sort({ statusChangedAt: -1 }).limit(50).populate("recruiter", "name company email"),
     Feedback.find({ student: req.user._id }).sort({ createdAt: -1 }).limit(20).populate("mentor", "name"),
     Goal.find({ student: req.user._id }).sort({ createdAt: -1 }).limit(20).populate("mentor", "name"),
+    jobNotifications(req.user),
   ]);
   const seen = req.user.notificationsSeenAt || new Date(0);
   const items = [
+    ...jobs,
     ...pipes
       .filter((p) => p.recruiter && isDemo(p.recruiter) === isDemo(req.user)) // the recruiter account may have been deleted
       .map((p) => ({
@@ -115,6 +145,9 @@ router.get("/export", async (req, res) => {
   const data = { exportedAt: new Date(), account: req.user.toPublic(), projects };
   data.signInMethods = Object.keys(req.user.toObject().providers || {});
   data.interviews = await Interview.find({ user: req.user._id }).select("-_id -user -__v").lean();
+  data.practiceSessions = await Attempt.find({ user: req.user._id }).select("-_id -user -__v").lean();
+  data.practiceProblems = await BankProgress.find({ user: req.user._id }).select("-_id -user -__v").lean();
+  data.applications = (await Application.find({ student: req.user._id }).populate("job", "title").lean()).map((a) => ({ job: a.job?.title, note: a.note, appliedAt: a.createdAt }));
   data.recruiterActivity = (await Pipeline.find({ candidate: req.user._id }).populate("recruiter", "name company").lean()).map((p) => ({
     recruiter: p.recruiter?.name,
     company: p.recruiter?.company,

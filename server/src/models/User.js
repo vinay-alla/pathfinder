@@ -83,6 +83,9 @@ const userSchema = new mongoose.Schema(
     resume: mongoose.Schema.Types.Mixed, // see services/ats.js for the shape
     resumeAts: mongoose.Schema.Types.Mixed, // last ATS report
     dsa: { type: mongoose.Schema.Types.Mixed, default: {} }, // { [problemId]: { status, bookmarked, notes, updatedAt, solvedAt } }
+    targetDate: String, // YYYY-MM-DD the student wants to be ready by
+    dailyPlan: mongoose.Schema.Types.Mixed, // { day, tasks }, see services/plan.js
+    snapshots: [{ _id: false, day: String, score: Number }], // employability, at most one a day
     vocabDaily: mongoose.Schema.Types.Mixed, // { date, words } cached daily word set
     // Skill Vault: one entry per (skill, project) backed by project evidence
     skillVault: [
@@ -116,6 +119,8 @@ userSchema.methods.toPublic = function () {
   delete o.passwordHash;
   delete o.providers;
   delete o.tokenVersion;
+  delete o.dailyPlan;
+  delete o.snapshots;
   delete o.resetTokenHash;
   delete o.resetTokenExpires;
   delete o.verifyTokenHash;

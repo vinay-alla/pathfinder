@@ -78,7 +78,7 @@ export default function SkillGap() {
               <span className="label">Resume text / profile summary (optional)</span>
               <textarea
                 className="input h-28 resize-none"
-                placeholder="Paste your resume skills, projects, certifications..."
+                placeholder={user.resume?.personal?.name ? "Leave empty to use the resume you saved in ATS Resume, or paste something else" : "Paste your resume skills, projects, certifications..."}
                 value={resumeText}
                 onChange={(e) => setResumeText(e.target.value)}
               />

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
 import { generateJSON } from "../services/llm/index.js";
 import { dayOf } from "../services/day.js";
+import Attempt from "../models/Attempt.js";
 import * as C from "../services/communication.js";
 
 const router = Router();
@@ -50,7 +51,8 @@ router.post("/speech/analyze", async (req, res) => {
     suggestions: (ai.suggestions || []).slice(0, 4),
     mock: !!ai._mock,
   };
-  await log(req.user, { kind: "speech", title: topic || "Speech practice", score: overall, detail: { scores, wpm: m.wpm, words: m.words } });
+  const attempt = await Attempt.create({ user: req.user._id, kind: "speech", title: topic || "Speech practice", score: overall, mock: result.mock, data: { transcript, durationSec, ...result } });
+  await log(req.user, { kind: "speech", title: topic || "Speech practice", score: overall, detail: { attempt: attempt._id, scores, wpm: m.wpm, words: m.words } });
   res.json(result);
 });
 
@@ -105,8 +107,10 @@ router.post("/gd/evaluate", async (req, res) => {
   const s = r.scores || {};
   const scores = Object.fromEntries(["participation", "relevance", "argumentQuality", "engagement", "communication"].map((k) => [k, clamp(s[k])]));
   const overall = C.overallScore(scores);
-  await log(req.user, { kind: "gd", title: topic, score: r._mock ? undefined : overall, detail: { scores, turns: messages.filter((m) => m.role === "user").length, ...(r._mock && { sample: true }) } });
-  res.json({ overall, scores, strengths: (r.strengths || []).slice(0, 3), improvements: (r.improvements || []).slice(0, 3), bestPoint: str(r.bestPoint, 400), mock: !!r._mock });
+  const feedback = { overall, scores, strengths: (r.strengths || []).slice(0, 3), improvements: (r.improvements || []).slice(0, 3), bestPoint: str(r.bestPoint, 400), mock: !!r._mock };
+  const attempt = await Attempt.create({ user: req.user._id, kind: "gd", title: topic, score: overall, mock: feedback.mock, data: { messages, ...feedback } });
+  await log(req.user, { kind: "gd", title: topic, score: r._mock ? undefined : overall, detail: { attempt: attempt._id, scores, turns: messages.filter((m) => m.role === "user").length, ...(r._mock && { sample: true }) } });
+  res.json(feedback);
 });
 
 // ---- Daily vocabulary ----------------------------------------------------------------

@@ -9,6 +9,11 @@ import bcrypt from "bcryptjs";
 import { connectDB, disconnectDB } from "./db.js";
 import User from "./models/User.js";
 import Job from "./models/Job.js";
+import Application from "./models/Application.js";
+import Attempt from "./models/Attempt.js";
+import BankProgress from "./models/BankProgress.js";
+import Interview from "./models/Interview.js";
+import Quiz from "./models/Quiz.js";
 import Pipeline from "./models/Pipeline.js";
 import Project from "./models/Project.js";
 import Mentorship from "./models/Mentorship.js";
@@ -16,6 +21,7 @@ import Goal from "./models/Goal.js";
 import Feedback from "./models/Feedback.js";
 import { ROLE_KEYWORDS, scoreResume } from "./services/ats.js";
 import { DEMO_DOMAIN } from "./services/demo.js";
+import { dayOf } from "./services/day.js";
 
 export const DOMAIN = DEMO_DOMAIN;
 export const PASSWORD = "demo1234";
@@ -83,7 +89,7 @@ function buildResume(name, email, role, school, skills, project, weak) {
 const daysAgo = (n) => {
   const d = new Date();
   d.setDate(d.getDate() - n);
-  return d.toISOString().slice(0, 10);
+  return dayOf(d);
 };
 
 /** Replaces the demo accounts (and everything tied to them) in the connected database. */
@@ -92,6 +98,11 @@ export async function seedDemo({ log = console.log, admin = true } = {}) {
   const oldIds = (await User.find(demo).select("_id")).map((u) => u._id);
   const anyOf = (...fields) => ({ $or: fields.map((f) => ({ [f]: { $in: oldIds } })) });
   await Promise.all([
+    Application.deleteMany(anyOf("recruiter", "student")),
+    Interview.deleteMany(anyOf("user")),
+    Attempt.deleteMany(anyOf("user")),
+    BankProgress.deleteMany(anyOf("user")),
+    Quiz.deleteMany(anyOf("user")),
     Pipeline.deleteMany(anyOf("recruiter", "candidate")),
     Job.deleteMany(anyOf("recruiter")),
     Project.deleteMany(anyOf("user")),
@@ -143,7 +154,38 @@ export async function seedDemo({ log = console.log, admin = true } = {}) {
   log(`  recruiter ${recruiterEmail}`);
 
   // A job and a hiring funnel in progress, so the recruiter portal isn't empty
-  await Job.create({ recruiter: recruiter._id, title: "Graduate Full Stack Engineer", role: "Full Stack Developer", skills: ["React", "Node.js", "MongoDB"], location: "Bengaluru" });
+  const [fullStack, dataJob] = await Job.create([
+    {
+      recruiter: recruiter._id,
+      title: "Graduate Full Stack Engineer",
+      role: "Full Stack Developer",
+      type: "Full-time",
+      pay: "8-12 LPA",
+      skills: ["React", "Node.js", "MongoDB"],
+      location: "Bengaluru",
+      description: "Build features end to end on our hiring platform with a small product team. You'll ship to production in your first month.",
+    },
+    {
+      recruiter: recruiter._id,
+      title: "Data Analyst Intern",
+      role: "Data Analyst",
+      type: "Internship",
+      pay: "30,000 a month",
+      skills: ["SQL", "Python", "Power BI", "Statistics"],
+      location: "Remote",
+      description: "Six months with our analytics team: clean data, build dashboards and present findings to managers every week.",
+    },
+    {
+      recruiter: recruiter._id,
+      title: "Backend Developer (Java)",
+      role: "Backend Developer",
+      type: "Full-time",
+      pay: "10-14 LPA",
+      skills: ["Java", "Spring Boot", "PostgreSQL", "Docker"],
+      location: "Hyderabad",
+      description: "Design and run the services behind our payments product. Experience with REST APIs and SQL databases expected.",
+    },
+  ]);
   const inDays = (n, hour) => {
     const d = new Date(Date.now() + n * 86400000);
     d.setHours(hour, 0, 0, 0);
@@ -166,7 +208,12 @@ export async function seedDemo({ log = console.log, admin = true } = {}) {
       ...extra,
     });
   }
-  log(`  pipeline  ${funnel.length} candidates, 1 job`);
+  // Two students applied themselves
+  await Application.create([
+    { job: fullStack._id, recruiter: recruiter._id, student: students.Arjun._id, note: "I built an event booking platform with React and Node.js and would love to grow on a product team." },
+    { job: dataJob._id, recruiter: recruiter._id, student: students.Sneha._id, note: "I've built Power BI dashboards for retail sales data and enjoy presenting what the numbers mean." },
+  ]);
+  log(`  pipeline  ${funnel.length} candidates, 3 jobs, 2 applications`);
 
   // A verified placement cell; four IIT Hyderabad students confirmed the link
   const collegeEmail = `college@${DOMAIN}`;

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Bell, CalendarClock } from "lucide-react";
 import { STATUS_STYLE, fmtWhen, useNotifications } from "../lib/notifications.js";
 
-export default function NotificationBell() {
+export default function NotificationBell({ student = true }) {
   const { items, unread, markSeen } = useNotifications(true);
   const [open, setOpen] = useState(false);
 
@@ -44,13 +44,15 @@ export default function NotificationBell() {
           <div className="px-3 pt-2 pb-1 text-[10px] font-semibold tracking-[0.25em] text-ink-700 uppercase">Updates</div>
           {items.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-slate-500">
-              No updates yet. Keep your profile visible to recruiters in Settings, and invite a mentor from Mentors &amp; College.
+              {student
+                ? "No updates yet. Keep your profile visible to recruiters, apply to jobs, and invite a mentor from Mentors & College."
+                : "No updates yet. You'll hear here when someone applies to one of your jobs."}
             </p>
           ) : (
             <ul className="max-h-96 overflow-y-auto">
               {items.map((n) => {
                 const st = STATUS_STYLE[n.status] || STATUS_STYLE.feedback;
-                const mentor = n.status === "feedback" || n.status === "goal";
+                const to = n.to || (n.status === "feedback" || n.status === "goal" ? "/app/mentoring" : "");
                 return (
                   <li key={n.id} className="flex gap-3 rounded-2xl px-3 py-2.5 hover:bg-white/60">
                     <span aria-hidden className="mt-0.5 text-lg">
@@ -58,8 +60,8 @@ export default function NotificationBell() {
                     </span>
                     <div className="min-w-0 flex-1 text-sm">
                       <p className="text-ink-950">
-                        {mentor ? (
-                          <Link to="/app/mentoring" className="font-bold hover:underline" onClick={() => setOpen(false)}>
+                        {to ? (
+                          <Link to={to} className="font-bold hover:underline" onClick={() => setOpen(false)}>
                             {n.recruiter}
                           </Link>
                         ) : (

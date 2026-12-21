@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { BarChart3, BookOpen, Languages, Mic, Trophy, Users } from "lucide-react";
 import { api } from "../../lib/api.js";
 import { PageHeader } from "../../components/ui.jsx";
@@ -17,7 +18,8 @@ const TABS = [
 ];
 
 export default function Communication() {
-  const [tab, setTab] = useState("speech");
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(() => (TABS.some(([id]) => id === params.get("tab")) ? params.get("tab") : "speech"));
   const [progress, setProgress] = useState(null);
 
   const refresh = useCallback(() => api("/communication/progress").then(setProgress).catch(() => {}), []);

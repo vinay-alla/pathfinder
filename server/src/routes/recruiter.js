@@ -2,6 +2,7 @@ import { Router } from "express";
 import mongoose from "mongoose";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import User from "../models/User.js";
+import Application from "../models/Application.js";
 import Job from "../models/Job.js";
 import Pipeline, { STATUSES } from "../models/Pipeline.js";
 import { candidateSummary, roleMatch } from "../services/metrics.js";
@@ -19,23 +20,29 @@ const SORTS = {
   communication: (c) => c.metrics.communicationScore,
 };
 
-// Students this recruiter may see: opted in, not suspended, and never across the demo/real divide
-const visibleTo = (recruiter) => ({
-  role: "student",
-  openToRecruiters: true,
-  disabled: { $ne: true },
-  ...(mailEnabled() && !isDemo(recruiter) && { emailVerified: true }),
-  ...sameWorld(recruiter),
-});
+// Students this recruiter may see: opted in or applied to them, not suspended, and never across the demo/real divide
+async function visibleTo(recruiter) {
+  const applicants = await Application.distinct("student", { recruiter: recruiter._id });
+  return {
+    role: "student",
+    $or: [{ openToRecruiters: true }, { _id: { $in: applicants } }], // applying shares the profile with that recruiter only
+    disabled: { $ne: true },
+    ...(mailEnabled() && !isDemo(recruiter) && { emailVerified: true }),
+    ...sameWorld(recruiter),
+  };
+}
 const str = (v) => (typeof v === "string" ? v : "");
 
 // Load the whole student pool with this recruiter's pipeline status attached.
 // Fine at campus scale; move ranking into a Mongo aggregation if the pool grows large.
 async function loadPool(recruiter, job) {
-  const [students, pipes] = await Promise.all([
-    User.find(visibleTo(recruiter)).select("-passwordHash"),
+  const [students, pipes, apps] = await Promise.all([
+    User.find(await visibleTo(recruiter)).select("-passwordHash"),
     Pipeline.find({ recruiter: recruiter._id }),
+    Application.find({ recruiter: recruiter._id }).populate("job", "title").sort({ createdAt: -1 }).lean(),
   ]);
+  const applied = new Map();
+  for (const a of apps) if (a.job) applied.set(String(a.student), [...(applied.get(String(a.student)) || []), { jobId: String(a.job._id), title: a.job.title, note: a.note, at: a.createdAt }]);
   const byCandidate = new Map(pipes.map((p) => [String(p.candidate), p]));
   return students.map((u) => {
     const c = candidateSummary(u);
@@ -47,6 +54,7 @@ async function loadPool(recruiter, job) {
       interviewAt: p?.interviewAt || null,
       interviewMode: p?.interviewMode || "",
       notes: p?.notes || "",
+      applications: applied.get(c.id) || [],
     };
   });
 }
@@ -59,7 +67,7 @@ async function findJob(recruiterId, jobId) {
 // ---- Candidates -----------------------------------------------------------
 router.get("/candidates", async (req, res) => {
   // A repeated parameter (?q=a&q=b) arrives as a list, so only accept plain text
-  const [q, status, college, skill, sort, jobId] = ["q", "status", "college", "skill", "sort", "jobId"].map((k) => str(req.query[k]));
+  const [q, status, college, skill, sort, jobId, applied] = ["q", "status", "college", "skill", "sort", "jobId", "applied"].map((k) => str(req.query[k]));
   const job = await findJob(req.user._id, jobId);
   const all = await loadPool(req.user, job);
   let list = all;
@@ -67,6 +75,7 @@ router.get("/candidates", async (req, res) => {
   const needle = q.trim().toLowerCase();
   if (needle) list = list.filter((c) => c.name.toLowerCase().includes(needle) || c.targetRole.toLowerCase().includes(needle));
   if (status) list = list.filter((c) => c.status === status);
+  if (applied) list = list.filter((c) => c.applications.some((a) => !job || a.jobId === String(job._id)));
   if (college) list = list.filter((c) => c.college === college);
   if (skill.trim()) {
     const wanted = skill.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
@@ -86,9 +95,12 @@ router.get("/candidates", async (req, res) => {
 
 router.get("/candidates/:id", async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: "Candidate not found" });
-  const u = await User.findOne({ _id: req.params.id, ...visibleTo(req.user) }).select("-passwordHash");
+  const u = await User.findOne({ _id: req.params.id, ...(await visibleTo(req.user)) }).select("-passwordHash");
   if (!u) return res.status(404).json({ error: "Candidate not found" });
-  const p = await Pipeline.findOne({ recruiter: req.user._id, candidate: u._id });
+  const [p, apps] = await Promise.all([
+    Pipeline.findOne({ recruiter: req.user._id, candidate: u._id }),
+    Application.find({ recruiter: req.user._id, student: u._id }).populate("job", "title").sort({ createdAt: -1 }).lean(),
+  ]);
   res.json({
     candidate: {
       ...candidateSummary(u),
@@ -107,6 +119,7 @@ router.get("/candidates/:id", async (req, res) => {
       })),
       recent: (u.activities || []).slice(-10).reverse().map((a) => ({ kind: a.kind, title: a.title, score: a.score, at: a.createdAt })),
     },
+    applications: apps.filter((a) => a.job).map((a) => ({ title: a.job.title, note: a.note, at: a.createdAt })),
     pipeline: p || { status: "new", history: [] },
   });
 });
@@ -123,7 +136,7 @@ router.get("/pipeline", async (req, res) => {
 
 router.patch("/pipeline/:candidateId", async (req, res) => {
   const { candidateId } = req.params;
-  if (!mongoose.isValidObjectId(candidateId) || !(await User.exists({ _id: candidateId, ...visibleTo(req.user) })))
+  if (!mongoose.isValidObjectId(candidateId) || !(await User.exists({ _id: candidateId, ...(await visibleTo(req.user)) })))
     return res.status(404).json({ error: "Candidate not found" });
 
   const { status, notes, interviewAt, interviewMode } = req.body || {};
@@ -151,11 +164,18 @@ router.patch("/pipeline/:candidateId", async (req, res) => {
 
 // ---- Jobs --------------------------------------------------------------------
 router.get("/jobs", async (req, res) => {
-  res.json({ jobs: await Job.find({ recruiter: req.user._id }).sort({ createdAt: -1 }) });
+  const [jobs, counts] = await Promise.all([
+    Job.find({ recruiter: req.user._id }).sort({ createdAt: -1 }).lean(),
+    Application.aggregate([{ $match: { recruiter: req.user._id } }, { $group: { _id: "$job", n: { $sum: 1 } } }]),
+  ]);
+  const byJob = new Map(counts.map((c) => [String(c._id), c.n]));
+  res.json({ jobs: jobs.map((j) => ({ ...j, applicants: byJob.get(String(j._id)) || 0 })) });
 });
 
+const JOB_TYPES = ["Full-time", "Internship", "Part-time"];
+
 router.post("/jobs", async (req, res) => {
-  const { title, role = "", skills = [], location = "" } = req.body || {};
+  const { title, role = "", skills = [], location = "", type = "", pay = "", description = "" } = req.body || {};
   if (!str(title).trim()) return res.status(400).json({ error: "Job title is required" });
   const job = await Job.create({
     recruiter: req.user._id,
@@ -165,13 +185,27 @@ router.post("/jobs", async (req, res) => {
       .map((s) => String(s).trim().slice(0, 40))
       .filter(Boolean)
       .slice(0, 20),
-    location: String(location).slice(0, 80),
+    location: str(location).slice(0, 80),
+    type: JOB_TYPES.includes(type) ? type : "",
+    pay: str(pay).slice(0, 60),
+    description: str(description).slice(0, 4000),
   });
   res.status(201).json({ job });
 });
 
+// Closing hides a job from students but keeps its applicants
+router.patch("/jobs/:id", async (req, res) => {
+  const job = await findJob(req.user._id, req.params.id);
+  if (!job) return res.status(404).json({ error: "Job not found" });
+  if (typeof req.body?.closed !== "boolean") return res.status(400).json({ error: "Nothing to change" });
+  job.closedAt = req.body.closed ? new Date() : null;
+  await job.save();
+  res.json({ job });
+});
+
 router.delete("/jobs/:id", async (req, res) => {
-  if (mongoose.isValidObjectId(req.params.id)) await Job.deleteOne({ _id: req.params.id, recruiter: req.user._id });
+  const job = await findJob(req.user._id, req.params.id);
+  if (job) await Promise.all([job.deleteOne(), Application.deleteMany({ job: job._id })]);
   res.json({ ok: true });
 });
 

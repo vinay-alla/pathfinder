@@ -36,6 +36,8 @@ const CollegeStudent = lazy(() => import("./pages/college/StudentDetail.jsx"));
 const MentorDashboard = lazy(() => import("./pages/mentor/Dashboard.jsx"));
 const MenteeDetail = lazy(() => import("./pages/mentor/MenteeDetail.jsx"));
 const AdminConsole = lazy(() => import("./pages/admin/AdminConsole.jsx"));
+const Jobs = lazy(() => import("./pages/portal/Jobs.jsx"));
+const Progress = lazy(() => import("./pages/portal/Progress.jsx"));
 const Settings = lazy(() => import("./pages/Settings.jsx"));
 
 function Protected({ children }) {
@@ -86,6 +88,8 @@ function portalRoutes(user) {
       <Route path="projects" element={<Projects />} />
       <Route path="communication" element={<Communication />} />
       <Route path="mentoring" element={<Mentoring />} />
+      <Route path="jobs" element={<Jobs />} />
+      <Route path="progress" element={<Progress />} />
     </>
   );
 }

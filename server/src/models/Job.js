@@ -7,7 +7,10 @@ const jobSchema = new mongoose.Schema(
     role: { type: String, default: "" }, // one of the Pathfinder target roles
     skills: [String],
     location: { type: String, default: "" },
-    minScore: { type: Number, default: 0 },
+    type: { type: String, enum: ["", "Full-time", "Internship", "Part-time"], default: "" },
+    pay: { type: String, default: "" },
+    description: { type: String, default: "" },
+    closedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

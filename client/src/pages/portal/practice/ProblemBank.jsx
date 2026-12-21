@@ -1,25 +1,48 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, ChevronLeft, Circle, Lightbulb, Play, RotateCcw, Search, Shuffle, XCircle } from "lucide-react";
 import { PROBLEMS, PROBLEM_TOPICS, testsFor } from "../../../lib/problemBank.js";
 import { preloadPython, runTests, TIME_LIMIT_MS } from "../../../lib/runCode.js";
 import { DIFF_CHIP } from "../../../lib/constants.js";
-import { LoadingButton } from "../../../components/ui.jsx";
+import { ErrorNote, LoadingButton } from "../../../components/ui.jsx";
+import { api } from "../../../lib/api.js";
+import { Loading } from "../../../components/progress.jsx";
 
-const KEY = "pf_problem_bank";
-const load = () => {
-  try {
-    return JSON.parse(localStorage.getItem(KEY)) || { solved: {}, code: {} };
-  } catch {
-    return { solved: {}, code: {} };
+// Progress is kept on the server. Older versions kept it in this browser only; that is moved over once.
+const OLD_KEY = "pf_problem_bank";
+const EMPTY = { solved: {}, verified: {}, code: {} };
+const LANG = { javascript: "", python: ":py" };
+const codeKey = (id, language) => id + LANG[language];
+
+function fromServer(progress) {
+  const s = { solved: {}, verified: {}, code: {} };
+  for (const [id, p] of Object.entries(progress)) {
+    if (p.solvedAt) s.solved[id] = Date.parse(p.solvedAt);
+    if (p.verified) s.verified[id] = true;
+    for (const language of Object.keys(LANG)) if (p.code?.[language]) s.code[codeKey(id, language)] = p.code[language];
   }
-};
-const save = (s) => {
+  return s;
+}
+
+function readOld() {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    return JSON.parse(localStorage.getItem(OLD_KEY));
   } catch {
-    /* progress just won't persist */
+    return null;
   }
-};
+}
+
+async function moveOldProgress(old, server) {
+  const known = new Set(PROBLEMS.map((p) => p.id));
+  for (const [key, code] of Object.entries(old.code || {})) {
+    const [id, py] = key.split(":");
+    const language = py ? "python" : "javascript";
+    if (!known.has(id) || server.code[key] || typeof code !== "string") continue;
+    // A solve is only recorded if the server's own check passes too
+    if (old.solved?.[id]) await api(`/bank/${id}/solve`, { method: "POST", body: { language, code } }).catch(() => api(`/bank/${id}`, { method: "PUT", body: { language, code } }));
+    else await api(`/bank/${id}`, { method: "PUT", body: { language, code } });
+  }
+  localStorage.removeItem(OLD_KEY);
+}
 const chip = (d) =>
   DIFF_CHIP?.[d] ||
   {
@@ -29,7 +52,8 @@ const chip = (d) =>
   }[d];
 
 export default function ProblemBank() {
-  const [progress, setProgress] = useState(load);
+  const [progress, setProgress] = useState(EMPTY);
+  const [state, setState] = useState("loading");
   const [filter, setFilter] = useState({
     q: "",
     topic: "All",
@@ -37,12 +61,44 @@ export default function ProblemBank() {
     status: "All",
   });
   const [openId, setOpenId] = useState(null);
-  const update = (fn) =>
-    setProgress((p) => {
-      const n = fn(p);
-      save(n);
-      return n;
-    });
+  const [notice, setNotice] = useState(null);
+
+  const reload = () =>
+    api("/bank")
+      .then(async ({ progress: p }) => {
+        let s = fromServer(p);
+        const old = readOld();
+        if (old?.code && Object.keys(old.code).length) {
+          await moveOldProgress(old, s).catch(() => {});
+          s = fromServer((await api("/bank")).progress);
+        }
+        setProgress(s);
+        setState("ready");
+      })
+      .catch((e) => setState(e.message));
+  useEffect(() => {
+    reload();
+  }, []);
+
+  // Drafts are saved quietly; a solve is checked again by the server before it counts
+  const onSave = async (id, language, code, passed) => {
+    setProgress((s) => ({ ...s, code: { ...s.code, [codeKey(id, language)]: code } }));
+    if (!passed) return api(`/bank/${id}`, { method: "PUT", body: { language, code } }).catch(() => {});
+    setNotice(null);
+    setProgress((s) => ({ ...s, solved: { ...s.solved, [id]: Date.now() } }));
+    try {
+      const r = await api(`/bank/${id}/solve`, { method: "POST", body: { language, code } });
+      if (r.verified) setProgress((s) => ({ ...s, verified: { ...s.verified, [id]: true } }));
+      setNotice(r.verified ? { ok: true, text: "Saved. Our server ran your solution too, so it counts towards your coding score." } : { ok: true, text: "Saved as solved. Python runs only in your browser, so it doesn't change your coding score; solve it in JavaScript for that." });
+    } catch (e) {
+      setProgress((s) => {
+        const solved = { ...s.solved };
+        delete solved[id];
+        return { ...s, solved };
+      });
+      setNotice({ ok: false, text: e.message });
+    }
+  };
 
   const list = useMemo(
     () =>
@@ -64,16 +120,27 @@ export default function ProblemBank() {
         p={p}
         savedCode={progress.code}
         solved={Boolean(progress.solved[p.id])}
-        onBack={() => setOpenId(null)}
-        onSave={(key, code, passed) =>
-          update((s) => ({
-            code: { ...s.code, [key]: code },
-            solved: passed ? { ...s.solved, [p.id]: Date.now() } : s.solved,
-          }))
-        }
+        verified={Boolean(progress.verified[p.id])}
+        notice={notice}
+        onBack={() => {
+          setNotice(null);
+          setOpenId(null);
+        }}
+        onSave={(language, code, passed) => onSave(p.id, language, code, passed)}
       />
     );
   }
+
+  if (state === "loading") return <Loading />;
+  if (state !== "ready")
+    return (
+      <div className="space-y-3">
+        <ErrorNote error={`Couldn't load your progress. ${state}`} />
+        <button className="btn-ghost" onClick={() => setState("loading") || reload()}>
+          Try again
+        </button>
+      </div>
+    );
 
   const solvedCount = Object.keys(progress.solved).length;
   const unsolved = PROBLEMS.filter((p) => !progress.solved[p.id]);
@@ -144,7 +211,7 @@ function Tile({ label, value }) {
   );
 }
 
-function Solver({ p, savedCode, solved, onBack, onSave }) {
+function Solver({ p, savedCode, solved, verified, notice, onBack, onSave }) {
   const [lang, setLang] = useState(() => (savedCode[`${p.id}:py`] && !savedCode[p.id] ? "python" : "javascript"));
   const keyFor = (l) => (l === "python" ? `${p.id}:py` : p.id);
   const starterFor = (l) => (l === "python" ? p.pyStarter : p.starter);
@@ -163,13 +230,13 @@ function Solver({ p, savedCode, solved, onBack, onSave }) {
     });
     const passed = all && !r.error && r.results.every((t) => t.pass);
     setRun({ ...r, all, passed });
-    onSave(keyFor(lang), code, passed);
     setBusy(false);
+    onSave(lang, code, passed);
   };
 
   const switchLang = (l) => {
     if (l === lang) return;
-    onSave(keyFor(lang), code, false);
+    onSave(lang, code, false);
     if (l === "python") preloadPython();
     setLang(l);
     setCode(savedCode[keyFor(l)] || starterFor(l));
@@ -187,7 +254,7 @@ function Solver({ p, savedCode, solved, onBack, onSave }) {
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xl font-bold text-navy-900">{p.title}</h2>
             <span className={`chip ${chip(p.difficulty)}`}>{p.difficulty}</span>
-            {solved && <span className="chip bg-emerald-50 text-emerald-700">Solved</span>}
+            {solved && <span className="chip bg-emerald-50 text-emerald-700">{verified ? "Solved · checked" : "Solved"}</span>}
           </div>
           <div className="text-xs font-semibold text-slate-500">{p.topic}</div>
           <p className="text-sm text-slate-700">{p.statement}</p>
@@ -268,6 +335,11 @@ function Solver({ p, savedCode, solved, onBack, onSave }) {
             </LoadingButton>
           </div>
           {run && <RunResult r={run} />}
+          {notice && (
+            <div aria-live="polite" className={`rounded-xl border px-4 py-2.5 text-sm ${notice.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-700"}`}>
+              {notice.text}
+            </div>
+          )}
         </div>
       </div>
     </div>

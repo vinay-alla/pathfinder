@@ -1,10 +1,11 @@
 // Prompt builders + sample fallbacks for every AI feature.
 
-export const skillGap = ({ role, company, level, resumeText }) => ({
+export const skillGap = ({ role, company, level, resumeText, interests = [] }) => ({
   prompt: `You are a placement-readiness analyst for engineering students.
 Target role: ${role}
 Dream company: ${company || "none"}
 Self-reported level: ${level}
+Interests: ${interests.slice(0, 10).join(", ") || "not given"}
 Resume / profile text: """${(resumeText || "not provided").slice(0, 6000)}"""
 
 Return JSON exactly in this shape:
@@ -16,7 +17,7 @@ Return JSON exactly in this shape:
   "industryDemand": [{ "skill": "name", "demand": number 0-100 }],
   "nextAction": { "title": "skill to focus on now", "minutes": number, "difficulty": "Beginner|Intermediate|Advanced", "miniProject": "name", "quiz": "name" }
 }
-Weight skills by what ${company || "top tech companies"} asks for in ${role} interviews. 5-8 missing skills, 6 industryDemand items.`,
+Weight skills by what ${company || "top tech companies"} asks for in ${role} interviews. Base strongSkills only on the profile text. industryDemand is your own estimate of how often each skill comes up for this role. 5-8 missing skills, 6 industryDemand items.`,
   fallback: () => ({
     readiness: 42,
     summary: `Sample analysis for ${role}. Add an AI key to get a real, personalized analysis based on your resume.`,
@@ -46,9 +47,9 @@ Weight skills by what ${company || "top tech companies"} asks for in ${role} int
   }),
 });
 
-export const roadmap = ({ role, level, hours }) => ({
+export const roadmap = ({ role, level, hours, gaps = [], interests = [] }) => ({
   prompt: `Create a placement-preparation roadmap for a ${level} student targeting "${role}", studying ${hours} hours/day.
-Return JSON:
+${gaps.length ? `Their skill-gap analysis says they are missing: ${gaps.slice(0, 8).map((g) => `${g.skill} (${g.priority})`).join(", ")}. Cover every high-priority one.\n` : ""}${interests.length ? `Interests: ${interests.slice(0, 10).join(", ")}.\n` : ""}Return JSON:
 {
   "stages": [
     {
