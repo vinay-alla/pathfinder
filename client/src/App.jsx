@@ -1,5 +1,5 @@
-import { lazy } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { lazy, useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./lib/auth.jsx";
 import Landing from "./pages/Landing.jsx";
 import Onboarding from "./pages/Onboarding.jsx";
@@ -96,6 +96,11 @@ function portalRoutes(user) {
 
 export default function App() {
   const { user } = useAuth();
+  // Only the signed-in app has a dark theme; pages outside it are always light
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (!pathname.startsWith("/app")) document.documentElement.classList.remove("dark");
+  }, [pathname]);
   return (
     <Routes>
       <Route path="/" element={<Landing />} />

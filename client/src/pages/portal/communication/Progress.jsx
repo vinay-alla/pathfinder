@@ -46,7 +46,7 @@ export default function Progress({ data }) {
           ["Best speech score", best ?? "–"],
         ].map(([l, v]) => (
           <div key={l} className="card">
-            <div className="text-[11px] font-semibold text-slate-500 uppercase">{l}</div>
+            <div className="text-[11px] font-semibold text-slate-500">{l}</div>
             <div className="mt-1 text-3xl font-extrabold text-ink-900">{v}</div>
           </div>
         ))}
@@ -85,7 +85,7 @@ export default function Progress({ data }) {
           {table ? (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-left text-[11px] text-slate-500 uppercase">
+                <thead className="text-left text-[11px] text-slate-500">
                   <tr>
                     {["Session", "Date", "Topic", "Overall", "Fluency", "Confidence", "Vocab", "Clarity", "WPM"].map((h) => (
                       <th key={h} className="px-2 py-2 font-semibold">

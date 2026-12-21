@@ -64,7 +64,7 @@ export default function CollegeStudents() {
       ) : (
         <div className="card overflow-x-auto p-0">
           <table className="w-full min-w-[760px] text-sm">
-            <thead className="text-left text-[11px] text-slate-500 uppercase">
+            <thead className="text-left text-[11px] text-slate-500">
               <tr>
                 <th className="px-5 py-3 font-semibold">Student</th>
                 <th className="px-3 py-3 font-semibold">Employability</th>

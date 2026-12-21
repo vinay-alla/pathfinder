@@ -73,7 +73,7 @@ export default function Onboarding() {
       </div>
 
       <div className={`mx-auto w-full flex-1 px-6 py-12 ${[1, 3, 4].includes(step) ? "max-w-4xl" : "max-w-2xl"}`}>
-        <p className="mb-2 text-center text-xs font-bold tracking-wider text-ink-600 uppercase">
+        <p className="mb-2 text-center text-xs font-bold text-ink-600">
           Step {step + 1} · {STEPS[step]}
         </p>
 
@@ -101,7 +101,7 @@ export default function Onboarding() {
                           aria-pressed={on}
                           onClick={() => set({ interests: on ? data.interests.filter((x) => x !== name) : [...data.interests, name] })}
                           className={`flex items-start gap-3 rounded-xl border p-3 text-left transition ${
-                            on ? "border-brand-500 bg-blue-50 ring-2 ring-brand-500/20" : "border-slate-200 bg-white hover:border-slate-300"
+                            on ? "border-brand-500 bg-ink-50 ring-2 ring-brand-500/20" : "border-slate-200 bg-white hover:border-slate-300"
                           }`}
                         >
                           <span className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border ${on ? "border-brand-500 bg-brand-500 text-white" : "border-slate-300"}`}>
@@ -338,7 +338,7 @@ function StudyStep({ data, setWindow }) {
                   key={name}
                   aria-pressed={on}
                   onClick={() => setWindow({ start, end })}
-                  className={`rounded-xl border px-3 py-2 text-left text-sm ${on ? "border-brand-500 bg-blue-50 ring-2 ring-brand-500/20" : "border-slate-200 hover:bg-slate-50"}`}
+                  className={`rounded-xl border px-3 py-2 text-left text-sm ${on ? "border-brand-500 bg-ink-50 ring-2 ring-brand-500/20" : "border-slate-200 hover:bg-slate-50"}`}
                 >
                   <span className="block font-semibold text-navy-900">{name}</span>
                   <span className="block text-xs text-slate-500">
@@ -386,7 +386,7 @@ function StudyStep({ data, setWindow }) {
             <Stat label="Per day" value={`${(minutes / 60).toFixed(1)} hrs`} />
             <Stat label="Per week" value={`${perWeek} hrs · ${w.days.length} days`} />
           </div>
-          <p className="mt-4 text-sm text-blue-100">
+          <p className="mt-4 text-sm text-ink-100">
             We'll build a <b className="text-white">{data.level}</b> roadmap for <b className="text-white">{data.targetRole}</b>
             {data.dreamCompany && (
               <>
@@ -405,7 +405,7 @@ function StudyStep({ data, setWindow }) {
 function Stat({ label, value }) {
   return (
     <div>
-      <div className="text-[10px] font-semibold tracking-wider text-blue-200 uppercase">{label}</div>
+      <div className="text-[10px] font-semibold text-ink-200">{label}</div>
       <div className="mt-1 font-bold">{value}</div>
     </div>
   );

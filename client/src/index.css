@@ -1,101 +1,296 @@
 @import "tailwindcss";
 
+/* Pathfinder design system: a trail map. Spruce green is the ground you walk on, trail-marker
+   yellow marks progress and the next step. Every colour below is a token; dark mode ("night trail")
+   swaps the tokens, so components never need their own dark styles. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
 
-  /* Original Pathfinder theme (as in the reference video): deep navy + bright blue */
-  --color-navy-950: #0b1533;
-  --color-navy-900: #10204a;
-  --color-navy-800: #172c63;
-  --color-brand-600: #1d4ed8;
-  --color-brand-500: #2563eb;
+  /* ink = spruce (text, primary actions); aqua = trail-marker yellow (progress, highlights);
+     navy and brand are older names kept as aliases of spruce; slate = lichen-grey neutrals */
+  --color-ink-50: #eef5f2;
+  --color-ink-100: #d6e8e1;
+  --color-ink-200: #b0d2c5;
+  --color-ink-300: #80b4a2;
+  --color-ink-400: #51937e;
+  --color-ink-500: #327864;
+  --color-ink-600: #226352;
+  --color-ink-700: #1a5044;
+  --color-ink-800: #153f37;
+  --color-ink-900: #10312c;
+  --color-ink-950: #0a211e;
+  --color-aqua-50: #fdf8e7;
+  --color-aqua-100: #faeec2;
+  --color-aqua-200: #f5de8a;
+  --color-aqua-300: #f0cb52;
+  --color-aqua-400: #ecbc2c;
+  --color-aqua-500: #dca516;
+  --color-aqua-600: #b3830d;
+  --color-aqua-700: #87610d;
+  --color-aqua-800: #664a10;
+  --color-aqua-900: #4a3610;
+  --color-aqua-950: #2c1f08;
+  --color-slate-50: #f5f8f6;
+  --color-slate-100: #edf1ef;
+  --color-slate-200: #dde5e1;
+  --color-slate-300: #c4cfca;
+  --color-slate-400: #93a29c;
+  --color-slate-500: #65746e;
+  --color-slate-600: #4a5853;
+  --color-slate-700: #394541;
+  --color-slate-800: #252f2c;
+  --color-slate-900: #17201d;
+  --color-slate-950: #0c1311;
+  --color-navy-800: #153f37;
+  --color-navy-900: #10312c;
+  --color-navy-950: #0a211e;
+  --color-brand-500: #226352;
+  --color-brand-600: #1a5044;
 
-  /* "ink" = the navy → blue scale used across the app */
-  --color-ink-50: #eff6ff;
-  --color-ink-100: #dbeafe;
-  --color-ink-200: #bfdbfe;
-  --color-ink-300: #93c5fd;
-  --color-ink-400: #60a5fa;
-  --color-ink-500: #3b82f6;
-  --color-ink-600: #2563eb;
-  --color-ink-700: #1d4ed8;
-  --color-ink-800: #172c63;
-  --color-ink-900: #10204a;
-  --color-ink-950: #0b1533;
-
-  /* "aqua" = cyan highlights (e.g. "Execute next best action") */
-  --color-aqua-50: #ecfeff;
-  --color-aqua-100: #cffafe;
-  --color-aqua-200: #a5f3fc;
-  --color-aqua-300: #67e8f9;
-  --color-aqua-400: #22d3ee;
-  --color-aqua-500: #06b6d4;
-  --color-aqua-600: #0891b2;
-  --color-aqua-700: #0e7490;
-  --color-aqua-800: #155e75;
-
-  /* "cloud" = slate neutrals */
-  --color-cloud-50: #f8fafc;
-  --color-cloud-100: #f1f5f9;
-  --color-cloud-200: #e2e8f0;
-  --color-cloud-300: #cbd5e1;
+  /* Text on trail-marker yellow stays dark in both themes */
+  --color-onblaze: #231a04;
 }
 
-body {
-  @apply bg-slate-50 text-slate-800 antialiased;
+/* Night trail: the same scales, mirrored */
+.dark {
+  color-scheme: dark;
+  --color-ink-50: #0a211e;
+  --color-ink-100: #10312c;
+  --color-ink-200: #153f37;
+  --color-ink-300: #1a5044;
+  --color-ink-400: #226352;
+  --color-ink-500: #327864;
+  --color-ink-600: #51937e;
+  --color-ink-700: #80b4a2;
+  --color-ink-800: #b0d2c5;
+  --color-ink-900: #d6e8e1;
+  --color-ink-950: #eef5f2;
+  --color-aqua-50: #2c1f08;
+  --color-aqua-100: #4a3610;
+  --color-aqua-200: #664a10;
+  --color-aqua-300: #87610d;
+  --color-aqua-400: #ecbc2c;
+  --color-aqua-500: #dca516;
+  --color-aqua-600: #b3830d;
+  --color-aqua-700: #f0cb52;
+  --color-aqua-800: #f5de8a;
+  --color-aqua-900: #faeec2;
+  --color-aqua-950: #fdf8e7;
+  --color-slate-50: #0b1110;
+  --color-slate-100: #18211f;
+  --color-slate-200: #25302d;
+  --color-slate-300: #33413b;
+  --color-slate-400: #5b6a64;
+  --color-slate-500: #8a9893;
+  --color-slate-600: #a8b4b0;
+  --color-slate-700: #c3ccc9;
+  --color-slate-800: #dbe2df;
+  --color-slate-900: #edf1ef;
+  --color-slate-950: #f6f8f7;
+  --color-navy-800: #b0d2c5;
+  --color-navy-900: #d6e8e1;
+  --color-navy-950: #eef5f2;
+  --color-brand-500: #80b4a2;
+  --color-brand-600: #b0d2c5;
+  --color-emerald-50: oklch(26.2% 0.051 172.552);
+  --color-emerald-100: oklch(37.8% 0.077 168.94);
+  --color-emerald-200: oklch(43.2% 0.095 166.913);
+  --color-emerald-300: oklch(50.8% 0.118 165.612);
+  --color-emerald-400: oklch(59.6% 0.145 163.225);
+  --color-emerald-500: oklch(69.6% 0.17 162.48);
+  --color-emerald-600: oklch(76.5% 0.177 163.223);
+  --color-emerald-700: oklch(84.5% 0.143 164.978);
+  --color-emerald-800: oklch(90.5% 0.093 164.15);
+  --color-emerald-900: oklch(95% 0.052 163.051);
+  --color-emerald-950: oklch(97.9% 0.021 166.113);
+  --color-red-50: oklch(25.8% 0.092 26.042);
+  --color-red-100: oklch(39.6% 0.141 25.723);
+  --color-red-200: oklch(44.4% 0.177 26.899);
+  --color-red-300: oklch(50.5% 0.213 27.518);
+  --color-red-400: oklch(57.7% 0.245 27.325);
+  --color-red-500: oklch(63.7% 0.237 25.331);
+  --color-red-600: oklch(70.4% 0.191 22.216);
+  --color-red-700: oklch(80.8% 0.114 19.571);
+  --color-red-800: oklch(88.5% 0.062 18.334);
+  --color-red-900: oklch(93.6% 0.032 17.717);
+  --color-red-950: oklch(97.1% 0.013 17.38);
+  --color-amber-50: oklch(27.9% 0.077 45.635);
+  --color-amber-100: oklch(41.4% 0.112 45.904);
+  --color-amber-200: oklch(47.3% 0.137 46.201);
+  --color-amber-300: oklch(55.5% 0.163 48.998);
+  --color-amber-400: oklch(66.6% 0.179 58.318);
+  --color-amber-500: oklch(76.9% 0.188 70.08);
+  --color-amber-600: oklch(82.8% 0.189 84.429);
+  --color-amber-700: oklch(87.9% 0.169 91.605);
+  --color-amber-800: oklch(92.4% 0.12 95.746);
+  --color-amber-900: oklch(96.2% 0.059 95.617);
+  --color-amber-950: oklch(98.7% 0.022 95.277);
+  --color-white: #141c1a;
+  --color-black: #fff;
+}
+/* Things that look the same in both themes (code editors, the home banner) */
+.dark .theme-fixed {
+  color-scheme: light;
+  --color-ink-50: #eef5f2;
+  --color-ink-100: #d6e8e1;
+  --color-ink-200: #b0d2c5;
+  --color-ink-300: #80b4a2;
+  --color-ink-400: #51937e;
+  --color-ink-500: #327864;
+  --color-ink-600: #226352;
+  --color-ink-700: #1a5044;
+  --color-ink-800: #153f37;
+  --color-ink-900: #10312c;
+  --color-ink-950: #0a211e;
+  --color-aqua-50: #fdf8e7;
+  --color-aqua-100: #faeec2;
+  --color-aqua-200: #f5de8a;
+  --color-aqua-300: #f0cb52;
+  --color-aqua-400: #ecbc2c;
+  --color-aqua-500: #dca516;
+  --color-aqua-600: #b3830d;
+  --color-aqua-700: #87610d;
+  --color-aqua-800: #664a10;
+  --color-aqua-900: #4a3610;
+  --color-aqua-950: #2c1f08;
+  --color-slate-50: #f5f8f6;
+  --color-slate-100: #edf1ef;
+  --color-slate-200: #dde5e1;
+  --color-slate-300: #c4cfca;
+  --color-slate-400: #93a29c;
+  --color-slate-500: #65746e;
+  --color-slate-600: #4a5853;
+  --color-slate-700: #394541;
+  --color-slate-800: #252f2c;
+  --color-slate-900: #17201d;
+  --color-slate-950: #0c1311;
+  --color-navy-800: #153f37;
+  --color-navy-900: #10312c;
+  --color-navy-950: #0a211e;
+  --color-brand-500: #226352;
+  --color-brand-600: #1a5044;
+  --color-emerald-50: oklch(97.9% 0.021 166.113);
+  --color-emerald-100: oklch(95% 0.052 163.051);
+  --color-emerald-200: oklch(90.5% 0.093 164.15);
+  --color-emerald-300: oklch(84.5% 0.143 164.978);
+  --color-emerald-400: oklch(76.5% 0.177 163.223);
+  --color-emerald-500: oklch(69.6% 0.17 162.48);
+  --color-emerald-600: oklch(59.6% 0.145 163.225);
+  --color-emerald-700: oklch(50.8% 0.118 165.612);
+  --color-emerald-800: oklch(43.2% 0.095 166.913);
+  --color-emerald-900: oklch(37.8% 0.077 168.94);
+  --color-emerald-950: oklch(26.2% 0.051 172.552);
+  --color-red-50: oklch(97.1% 0.013 17.38);
+  --color-red-100: oklch(93.6% 0.032 17.717);
+  --color-red-200: oklch(88.5% 0.062 18.334);
+  --color-red-300: oklch(80.8% 0.114 19.571);
+  --color-red-400: oklch(70.4% 0.191 22.216);
+  --color-red-500: oklch(63.7% 0.237 25.331);
+  --color-red-600: oklch(57.7% 0.245 27.325);
+  --color-red-700: oklch(50.5% 0.213 27.518);
+  --color-red-800: oklch(44.4% 0.177 26.899);
+  --color-red-900: oklch(39.6% 0.141 25.723);
+  --color-red-950: oklch(25.8% 0.092 26.042);
+  --color-amber-50: oklch(98.7% 0.022 95.277);
+  --color-amber-100: oklch(96.2% 0.059 95.617);
+  --color-amber-200: oklch(92.4% 0.12 95.746);
+  --color-amber-300: oklch(87.9% 0.169 91.605);
+  --color-amber-400: oklch(82.8% 0.189 84.429);
+  --color-amber-500: oklch(76.9% 0.188 70.08);
+  --color-amber-600: oklch(66.6% 0.179 58.318);
+  --color-amber-700: oklch(55.5% 0.163 48.998);
+  --color-amber-800: oklch(47.3% 0.137 46.201);
+  --color-amber-900: oklch(41.4% 0.112 45.904);
+  --color-amber-950: oklch(27.9% 0.077 45.635);
+  --color-white: #fff;
+  --color-black: #000;
+}
+.dark .theme-fixed.code-surface,
+.dark .code-surface {
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-800 antialiased;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
 }
 /* Visible keyboard focus everywhere (mouse clicks don't trigger it) */
 :focus-visible {
-  outline: 2px solid var(--color-brand-500);
+  outline: 2px solid var(--color-aqua-500);
   outline-offset: 2px;
 }
 ::selection {
-  @apply bg-blue-200 text-navy-950;
+  background: var(--color-aqua-200);
+  color: var(--color-onblaze);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 
-/* ───────────── Surfaces (original Pathfinder style) ───────────── */
+/* ───────────── Surfaces ───────────── */
 @utility glass {
-  background-color: #fff;
-  border: 1px solid rgb(226 232 240 / 0.8);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-slate-200);
 }
 /* Menus and dialogs */
 @utility glass-strong {
-  background-color: #fff;
-  border: 1px solid var(--color-cloud-200);
-  box-shadow: 0 20px 40px -12px rgb(11 21 51 / 0.25);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-slate-200);
+  box-shadow: 0 24px 48px -16px rgb(10 33 30 / 0.35);
 }
 @utility glass-dark {
   background-color: var(--color-navy-900);
 }
 
 @utility card {
-  @apply rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm;
+  @apply rounded-2xl border border-slate-200 bg-white p-5;
 }
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-brand-500/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-aqua-400/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60;
 }
 @utility btn-primary {
   @apply btn bg-navy-900 text-white hover:bg-navy-800;
 }
-/* Main call to action: bright blue */
+/* The one thing to do next: trail-marker yellow */
 @utility btn-accent {
-  @apply btn bg-brand-500 text-white hover:bg-brand-600;
+  @apply btn bg-aqua-400 text-onblaze hover:bg-aqua-300;
 }
 @utility btn-ghost {
-  @apply btn border border-slate-200 bg-white text-slate-700 hover:bg-slate-50;
+  @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-100;
 }
 @utility input {
-  @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20;
+  @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-ink-500 focus:ring-2 focus:ring-ink-500/20;
 }
 @utility label {
-  @apply mb-1.5 block text-[11px] font-semibold tracking-wider text-slate-500 uppercase;
+  @apply mb-1.5 block text-[13px] font-semibold text-slate-600;
 }
 @utility chip {
-  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold;
+  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
 }
 @utility pill-tab {
-  @apply inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100;
+  @apply inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100;
 }
 @utility pill-tab-active {
   @apply bg-navy-900 text-white hover:bg-navy-900;

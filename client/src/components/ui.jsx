@@ -13,7 +13,7 @@ export function PageHeader({ tag, title, subtitle, right }) {
     <div className="card mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
         <div className="flex flex-wrap items-center gap-3">
-          {tag && <span className="chip bg-ink-100 text-ink-700 uppercase">{tag}</span>}
+          {tag && <span className="chip bg-ink-100 text-ink-700">{tag}</span>}
           <h1 className="text-2xl font-extrabold text-ink-900">{title}</h1>
         </div>
         {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
@@ -83,7 +83,7 @@ export function Ring({ value, size = 120, label }) {
       </svg>
       <div className="absolute text-center">
         <div className="text-2xl font-extrabold text-ink-900">{value}</div>
-        {label && <div className="text-[10px] font-semibold text-slate-500 uppercase">{label}</div>}
+        {label && <div className="text-[10px] font-semibold text-slate-500">{label}</div>}
       </div>
     </div>
   );

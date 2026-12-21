@@ -134,7 +134,7 @@ export default function SkillGap() {
                   <div className="space-y-2">
                     {result.missingSkills?.map((m) => (
                       <div key={m.skill} className={`rounded-lg border px-3 py-2 text-xs ${PRIORITY[m.priority] || PRIORITY.low}`}>
-                        <b>{m.skill}</b> <span className="uppercase opacity-70">· {m.priority}</span>
+                        <b>{m.skill}</b> <span className="opacity-70">· {m.priority}</span>
                         <div className="opacity-80">{m.why}</div>
                       </div>
                     ))}
@@ -151,7 +151,7 @@ export default function SkillGap() {
           <div className="grid gap-6 lg:grid-cols-2">
             {result.nextAction && (
               <div className="rounded-2xl bg-gradient-to-br from-ink-900 to-ink-700 p-6 text-white shadow">
-                <span className="chip bg-aqua-400 text-ink-950">NEXT BEST LEARNING ACTION</span>
+                <span className="chip bg-aqua-400 text-onblaze">NEXT BEST LEARNING ACTION</span>
                 <h3 className="mt-4 text-2xl font-extrabold">{result.nextAction.title}</h3>
                 <div className="mt-3 flex flex-wrap gap-2 text-xs">
                   <span className="chip gap-1 bg-white/10">
@@ -163,15 +163,15 @@ export default function SkillGap() {
                 </div>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <div className="rounded-xl bg-white/10 p-3 text-sm">
-                    <div className="text-[10px] font-bold text-aqua-300 uppercase">Mini project</div>
+                    <div className="text-[10px] font-bold text-aqua-300">Mini project</div>
                     {result.nextAction.miniProject}
                   </div>
                   <div className="rounded-xl bg-white/10 p-3 text-sm">
-                    <div className="text-[10px] font-bold text-aqua-300 uppercase">Practice quiz</div>
+                    <div className="text-[10px] font-bold text-aqua-300">Practice quiz</div>
                     {result.nextAction.quiz}
                   </div>
                 </div>
-                <Link to="/app/roadmap" className="btn mt-5 w-full bg-aqua-400 text-ink-950 hover:bg-aqua-300">
+                <Link to="/app/roadmap" className="btn mt-5 w-full bg-aqua-400 text-onblaze hover:bg-aqua-300">
                   Build my roadmap <ArrowRight className="size-4" />
                 </Link>
               </div>

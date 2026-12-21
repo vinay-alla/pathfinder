@@ -45,7 +45,7 @@ export default function Analytics() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {tiles.map(([label, value, Icon, tone]) => (
           <div key={label} className="card">
-            <div className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase ${tone}`}>
+            <div className={`flex items-center gap-1.5 text-xs font-semibold ${tone}`}>
               <Icon className="size-3.5" /> {label}
             </div>
             <div className="mt-2 text-3xl font-extrabold text-ink-900">{value}</div>

@@ -65,7 +65,7 @@ export default function Learn() {
           ["Average quiz score", stats.avgQuiz !== null ? `${stats.avgQuiz}%` : "–"],
         ].map(([l, v]) => (
           <div key={l} className="card">
-            <div className="text-[11px] font-semibold text-slate-500 uppercase">{l}</div>
+            <div className="text-[11px] font-semibold text-slate-500">{l}</div>
             <div className="mt-1 text-2xl font-extrabold text-ink-900">{v}</div>
           </div>
         ))}
@@ -74,7 +74,7 @@ export default function Learn() {
       {d.continue ? (
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-br from-ink-950 to-ink-700 p-6 text-white shadow">
           <div>
-            <div className="text-[11px] font-semibold text-ink-200 uppercase">Continue where you left off</div>
+            <div className="text-[11px] font-semibold text-ink-200">Continue where you left off</div>
             <div className="mt-1 text-xl font-bold">{d.continue.title}</div>
             <div className="text-sm text-ink-100">{d.continue.moduleTitle}</div>
           </div>

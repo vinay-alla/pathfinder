@@ -99,7 +99,7 @@ export default function MentorDashboard() {
                   </div>
                   <div className="text-right">
                     <div className="text-2xl font-extrabold text-ink-900">{m.employability}</div>
-                    <div className="text-[10px] text-slate-500 uppercase">employability</div>
+                    <div className="text-[10px] text-slate-500">employability</div>
                   </div>
                 </div>
                 <div>

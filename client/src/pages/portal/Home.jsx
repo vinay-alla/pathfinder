@@ -4,16 +4,17 @@ import { ArrowRight, Award, BookOpen, Bot, Briefcase, CalendarClock, ClipboardCh
 import { api } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
 import { ErrorNote, ProgressBar } from "../../components/ui.jsx";
-import { Caps } from "../../components/editorial.jsx";
+import { Caps, Topo } from "../../components/editorial.jsx";
 import { STATUS_STYLE, fmtWhen } from "../../lib/notifications.js";
 import { buildJourney } from "../../lib/journey.js";
 import JourneyPath from "../../components/JourneyPath.jsx";
 import Spinner from "../../components/Spinner.jsx";
 import TodayPlan from "../../components/TodayPlan.jsx";
+import WelcomeGuide from "../../components/WelcomeGuide.jsx";
 
 function greeting() {
   const h = new Date().getHours();
-  return h < 12 ? "Good Morning" : h < 17 ? "Good Afternoon" : "Good Evening";
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
 export default function Home() {
@@ -45,22 +46,21 @@ export default function Home() {
   return (
     <div className="space-y-6">
       {/* Hero */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-br from-navy-950 via-navy-900 to-brand-600 p-7 text-white shadow-lg">
-        <div>
-          <span className="chip bg-white/10 text-blue-100">PERSONALIZED HOME HUB</span>
-          <h1 className="mt-3 text-3xl font-extrabold md:text-4xl">
-            {greeting()}, {user.name.split(" ")[0]}! 👋
+      <div className="theme-fixed relative flex flex-wrap items-end justify-between gap-6 overflow-hidden rounded-3xl bg-navy-900 p-7 text-white md:p-9">
+        <Topo className="pointer-events-none absolute inset-0 h-full w-full opacity-25" tone="dark" animate={false} glow={false} />
+        <div className="relative">
+          <h1 className="text-3xl font-extrabold md:text-4xl">
+            {greeting()}, {user.name.split(" ")[0]}
           </h1>
-          <p className="mt-2 text-sm text-blue-100">
-            Role target: <b className="text-white">{user.targetRole || "Not set"}</b> · Employability index:{" "}
-            <span className="chip bg-emerald-400/20 text-emerald-200">{d.employability}%</span>
-          </p>
+          <p className="mt-2 text-ink-100">{user.targetRole ? `On the way to ${user.targetRole}` : "Pick a target role to plan your route"}</p>
         </div>
-        <Link to="/app/skill-gap" className="btn bg-brand-500 text-white hover:bg-brand-600">
-          Analyze my skills <ArrowRight className="size-4" />
-        </Link>
+        <div className="relative text-right">
+          <div className="font-display text-6xl leading-none font-extrabold text-aqua-300 tabular-nums">{d.employability}</div>
+          <div className="mt-1 text-sm text-ink-100">Employability index, out of 100</div>
+        </div>
       </div>
 
+      <WelcomeGuide user={user} />
       <TodayPlan />
 
       {/* Placement journey: where the student is and what to do next */}
@@ -82,7 +82,7 @@ export default function Home() {
           <div className="mt-4 flex justify-between">
             {d.week.map((w) => (
               <div key={w.day} className="text-center">
-                <div className={`grid size-8 place-items-center rounded-full text-[10px] font-bold ${w.active ? "bg-aqua-500 text-ink-950" : "bg-slate-100 text-slate-500"}`}>
+                <div className={`grid size-8 place-items-center rounded-full text-[10px] font-bold ${w.active ? "bg-aqua-500 text-onblaze" : "bg-slate-100 text-slate-500"}`}>
                   {new Date(w.day + "T00:00").toLocaleDateString("en", { weekday: "narrow" })}
                 </div>
               </div>
@@ -129,7 +129,7 @@ export default function Home() {
           {metrics.map(({ label, value, icon: Icon }) => (
             <div key={label} className="card">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase">{label}</span>
+                <span className="text-[11px] font-semibold text-slate-500">{label}</span>
                 <span className="grid size-8 place-items-center rounded-lg bg-ink-100 text-ink-700">
                   <Icon className="size-4" />
                 </span>
@@ -147,7 +147,7 @@ export default function Home() {
       {opps.length > 0 && (
         <div className="card">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-ink-600 uppercase">
+            <h3 className="flex items-center gap-2 text-[11px] font-semibold text-ink-600">
               <Briefcase className="size-4" /> Your opportunities
             </h3>
             <span className="text-xs text-slate-500">{opps.length} recruiter update{opps.length > 1 ? "s" : ""}</span>
@@ -182,7 +182,7 @@ export default function Home() {
       {learn?.modules.length > 0 && (
         <div className="card">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-ink-600 uppercase">
+            <h3 className="flex items-center gap-2 text-[11px] font-semibold text-ink-600">
               <BookOpen className="size-4" /> Synced learning modules
             </h3>
             <Link to="/app/learn" className="text-xs font-semibold text-ink-600 hover:underline">
@@ -263,7 +263,7 @@ export default function Home() {
         ].map(([label, n, sub, Icon]) => (
           <div key={label} className="card">
             <Icon className="size-5 text-ink-600" />
-            <div className="mt-3 text-[11px] font-semibold text-slate-500 uppercase">{label}</div>
+            <div className="mt-3 text-[11px] font-semibold text-slate-500">{label}</div>
             <div className="text-2xl font-extrabold text-ink-900">{n}</div>
             <div className="text-xs text-emerald-600">{sub}</div>
           </div>
@@ -277,7 +277,7 @@ export default function Home() {
             {d.recent.map((a) => (
               <li key={a._id} className="flex items-center justify-between py-2.5 text-sm">
                 <span>
-                  <span className="chip mr-2 bg-slate-100 text-slate-500 uppercase">{a.kind}</span>
+                  <span className="chip mr-2 bg-slate-100 text-slate-500">{a.kind}</span>
                   {a.title}
                 </span>
                 {a.score !== undefined && a.score !== null && <span className="font-semibold text-ink-900">{a.score}</span>}

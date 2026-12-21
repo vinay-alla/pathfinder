@@ -158,7 +158,7 @@ export default function GdSimulator({ onSaved }) {
           {gd.messages.map((m, i) =>
             m.role === "user" ? (
               <div key={i} className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-ink-600 px-4 py-3 text-sm text-white">
-                <div className="mb-0.5 text-[10px] font-bold uppercase opacity-80">You</div>
+                <div className="mb-0.5 text-[10px] font-bold opacity-80">You</div>
                 {m.text}
               </div>
             ) : (
@@ -251,7 +251,7 @@ export default function GdSimulator({ onSaved }) {
           </div>
           {result.bestPoint && (
             <div className="rounded-xl border border-ink-100 bg-ink-50/60 p-4 text-sm">
-              <div className="mb-1 text-xs font-bold text-ink-700 uppercase">Your strongest point</div>"{result.bestPoint}"
+              <div className="mb-1 text-xs font-bold text-ink-700">Your strongest point</div>"{result.bestPoint}"
             </div>
           )}
           <div className="grid gap-4 md:grid-cols-2">

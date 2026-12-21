@@ -67,7 +67,7 @@ export default function LanguageStudio() {
                 key={l.id}
                 aria-pressed={l.id === langId}
                 onClick={() => choose(l.id)}
-                className={`rounded-xl border px-3 py-2 text-left text-sm ${l.id === langId ? "border-brand-500 bg-blue-50 ring-2 ring-brand-500/20" : "border-slate-200 hover:bg-slate-50"}`}
+                className={`rounded-xl border px-3 py-2 text-left text-sm ${l.id === langId ? "border-brand-500 bg-ink-50 ring-2 ring-brand-500/20" : "border-slate-200 hover:bg-slate-50"}`}
               >
                 <span className="block font-semibold text-navy-900">{l.native}</span>
                 <span className="block text-[11px] text-slate-500">

@@ -205,7 +205,7 @@ export default function ProblemBank() {
 function Tile({ label, value }) {
   return (
     <div className="card py-4 text-center">
-      <div className="text-[10px] font-semibold text-slate-500 uppercase">{label}</div>
+      <div className="text-[10px] font-semibold text-slate-500">{label}</div>
       <div className="mt-1 text-2xl font-extrabold text-navy-900">{value}</div>
     </div>
   );
@@ -282,8 +282,8 @@ function Solver({ p, savedCode, solved, verified, notice, onBack, onSave }) {
           </div>
         </div>
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-2xl bg-navy-950 shadow">
-            <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-xs text-blue-200">
+          <div className="theme-fixed code-surface overflow-hidden rounded-2xl bg-navy-950">
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-xs text-ink-200">
               <div role="radiogroup" aria-label="Language" className="flex gap-1">
                 {[
                   ["javascript", "JavaScript"],
@@ -300,14 +300,14 @@ function Solver({ p, savedCode, solved, verified, notice, onBack, onSave }) {
                   </button>
                 ))}
               </div>
-              <span className="hidden text-blue-300/70 sm:inline">Time limit {TIME_LIMIT_MS[lang] / 1000}s</span>
+              <span className="hidden text-ink-300/70 sm:inline">Time limit {TIME_LIMIT_MS[lang] / 1000}s</span>
               <button className="flex items-center gap-1 hover:text-white" onClick={() => setCode(starterFor(lang))}>
                 <RotateCcw className="size-3" /> Reset
               </button>
             </div>
             <textarea
               aria-label="Your solution"
-              className="h-80 w-full resize-y bg-transparent p-4 font-mono text-sm text-blue-50 outline-none"
+              className="h-80 w-full resize-y bg-transparent p-4 font-mono text-sm text-ink-50 outline-none"
               spellCheck="false"
               value={code}
               onChange={(e) => setCode(e.target.value)}

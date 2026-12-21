@@ -29,7 +29,7 @@ function statusText(s, i, current) {
 function Node({ s, i, current, interactive, size = "size-11" }) {
   const isCurrent = i === current && !s.done;
   const look = s.done
-    ? "bg-aqua-400 text-ink-950"
+    ? "bg-aqua-400 text-onblaze"
     : isCurrent
       ? "bg-ink-900 text-white ring-4 ring-aqua-400/35"
       : "border border-cloud-300 bg-white text-slate-500";
@@ -82,11 +82,11 @@ export default function JourneyPath({ journey, interactive = true, animateOnView
       <div aria-hidden={!interactive} className="relative hidden md:block" style={{ aspectRatio: `${W} / ${H}` }}>
         <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
           {/* The road ahead */}
-          <path d={d} fill="none" stroke="#cdd5e3" strokeWidth="2" strokeLinecap="round" strokeDasharray="1 10" />
+          <path d={d} fill="none" stroke="var(--color-slate-300)" strokeWidth="2" strokeLinecap="round" strokeDasharray="1 10" />
           {/* Travelled so far, drawn in */}
           {visible && (
             <g style={{ "--journey-to": 1 - fill }}>
-              <path className="journey-draw" d={d} pathLength="1" fill="none" stroke="#22d3ee" strokeWidth="3" strokeLinecap="round" />
+              <path className="journey-draw" d={d} pathLength="1" fill="none" stroke="var(--color-aqua-400)" strokeWidth="3" strokeLinecap="round" />
             </g>
           )}
         </svg>
@@ -139,7 +139,7 @@ export default function JourneyPath({ journey, interactive = true, animateOnView
 function Label({ s, isCurrent, className }) {
   return (
     <div className={`flex w-28 flex-col items-center text-center ${className}`}>
-      {isCurrent && <span className="chip mb-1 bg-ink-900 text-[9px] tracking-[0.14em] text-white uppercase">You are here</span>}
+      {isCurrent && <span className="chip mb-1 bg-ink-900 text-[9px] text-white">You are here</span>}
       <span
         className={`rounded-full bg-white px-2 py-0.5 text-xs leading-tight font-semibold ${s.done || isCurrent ? "text-ink-950" : "text-slate-500"}`}
       >

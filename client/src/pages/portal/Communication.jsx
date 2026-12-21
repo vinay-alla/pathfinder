@@ -35,7 +35,7 @@ export default function Communication() {
         subtitle="Practise 2-minute speeches, take part in multi-AI group discussions, and track your fluency trends."
         right={
           <div className="rounded-2xl bg-gradient-to-br from-ink-900 to-ink-700 px-5 py-3 text-white shadow">
-            <div className="text-[10px] font-semibold text-ink-200 uppercase">Overall communication score</div>
+            <div className="text-[10px] font-semibold text-ink-200">Overall communication score</div>
             <div className="flex items-center gap-2 text-2xl font-extrabold">
               <Trophy className="size-5 text-amber-300" /> {progress?.overall ?? 0}
               <span className="text-sm font-medium text-ink-200">/ 100</span>

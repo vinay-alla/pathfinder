@@ -74,7 +74,7 @@ function BulletRow({ b, role, onReplace }) {
     <div className={`rounded-xl border p-4 ${issues.length ? "border-amber-200" : "border-ink-950/10"}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] font-semibold text-slate-500 uppercase">
+          <div className="text-[10px] font-semibold text-slate-500">
             {b.section === "experience" ? "Experience" : "Project"} · {b.context}
           </div>
           <p className="mt-1 text-sm text-ink-900">{b.text}</p>
@@ -156,7 +156,7 @@ function FreeForm({ role }) {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && text.trim() && run()}
         />
-        <LoadingButton loading={loading} loadingText="Rewriting..." className="btn bg-aqua-400 text-ink-950 hover:bg-aqua-300" onClick={run} disabled={!text.trim()}>
+        <LoadingButton loading={loading} loadingText="Rewriting..." className="btn bg-aqua-400 text-onblaze hover:bg-aqua-300" onClick={run} disabled={!text.trim()}>
           <Wand2 className="size-4" /> Rewrite
         </LoadingButton>
       </div>

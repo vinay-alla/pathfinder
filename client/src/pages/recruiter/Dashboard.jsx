@@ -248,7 +248,7 @@ function CandidateCard({ c, showMatch, onAct, onSchedule }) {
       <div className="mt-3 grid grid-cols-4 gap-1.5">
         {tiles.map(([l, v]) => (
           <div key={l} className="rounded-lg bg-white/50 py-2 text-center">
-            <div className="text-[9px] font-semibold text-slate-500 uppercase">{l}</div>
+            <div className="text-[9px] font-semibold text-slate-500">{l}</div>
             <div className="text-sm font-bold text-ink-900">{v}%</div>
           </div>
         ))}

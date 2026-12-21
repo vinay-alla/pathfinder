@@ -92,7 +92,7 @@ export default function SpeechPractice({ onSaved }) {
       <div className="card space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            {topic && <span className="chip bg-ink-50 text-ink-700 uppercase">{topic.category}</span>}
+            {topic && <span className="chip bg-ink-50 text-ink-700">{topic.category}</span>}
             <h2 className="mt-2 text-xl font-bold text-ink-900">{topic ? topic.topic : "Loading topic..."}</h2>
           </div>
           <LoadingButton loading={loadingTopic} loadingText="Generating..." className="btn-ghost" onClick={newTopic} disabled={running || analyzing}>
@@ -107,7 +107,7 @@ export default function SpeechPractice({ onSaved }) {
             <div className="grid gap-3 sm:grid-cols-3">
               {topic.hints.map((h, i) => (
                 <div key={i} className="rounded-xl border border-ink-950/10 bg-white/40 p-3 text-sm">
-                  <div className="text-[10px] font-bold text-ink-600 uppercase">Hint #{i + 1}</div>
+                  <div className="text-[10px] font-bold text-ink-600">Hint #{i + 1}</div>
                   {h}
                 </div>
               ))}
@@ -115,11 +115,11 @@ export default function SpeechPractice({ onSaved }) {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-ink-950 px-5 py-4 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-4 theme-fixed rounded-2xl bg-ink-950 px-5 py-4 text-white">
           <div className="flex items-center gap-3">
             <Timer className={`size-6 ${running ? "text-red-400" : "text-aqua-300"}`} />
             <div>
-              <div className="text-[10px] font-semibold text-ink-200 uppercase">Remaining time</div>
+              <div className="text-[10px] font-semibold text-ink-200">Remaining time</div>
               <div className={`font-mono text-2xl font-bold ${left <= 15 && running ? "text-red-400" : ""}`}>
                 {mm}:{ss}
               </div>
@@ -187,7 +187,7 @@ function SpeechResult({ r }) {
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {tiles.map(([l, v, unit]) => (
           <div key={l} className="rounded-xl border border-ink-950/10 p-4">
-            <div className="text-[10px] font-semibold text-slate-500 uppercase">{l}</div>
+            <div className="text-[10px] font-semibold text-slate-500">{l}</div>
             <div className="mt-1 text-2xl font-extrabold text-ink-900">
               {v}
               {v !== "–" && unit}
@@ -211,7 +211,7 @@ function SpeechResult({ r }) {
 export function FeedbackBox({ title, items = [], icon: Icon, cls }) {
   return (
     <div className={`rounded-xl border p-4 ${cls}`}>
-      <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase">
+      <div className="mb-2 flex items-center gap-1.5 text-xs font-bold">
         <Icon className="size-4" /> {title}
       </div>
       {items.length ? (

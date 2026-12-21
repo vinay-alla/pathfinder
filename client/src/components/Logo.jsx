@@ -11,7 +11,7 @@ export default function Logo({ light = false, subtitle = true }) {
           Path<span className="text-brand-500">finder</span>
         </div>
         {subtitle && (
-          <div className={`text-[9px] font-semibold tracking-[0.18em] uppercase ${light ? "text-blue-200" : "text-brand-500"}`}>
+          <div className={`hidden text-[9px] font-semibold tracking-[0.18em] uppercase sm:block ${light ? "text-ink-200" : "text-brand-500"}`}>
             AI Employability Operating System
           </div>
         )}

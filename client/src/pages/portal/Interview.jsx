@@ -224,7 +224,7 @@ function Room({ seconds, session, onExit, onFinished }) {
           </div>
         </div>
         <div className="rounded-2xl bg-gradient-to-br from-ink-950 to-ink-800 p-6 text-white">
-          <div className="mb-3 flex items-center justify-between text-xs font-bold text-aqua-300 uppercase">
+          <div className="mb-3 flex items-center justify-between text-xs font-bold text-aqua-300">
             Strict AI interviewer ({session.difficulty})
             <button onClick={() => speak(q.question)} aria-label="Read question aloud">
               <Volume2 className="size-4" />

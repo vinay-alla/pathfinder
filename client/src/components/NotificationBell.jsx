@@ -32,7 +32,7 @@ export default function NotificationBell({ student = true }) {
       >
         <Bell className="size-5" />
         {unread > 0 && (
-          <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-aqua-500 px-1 text-[10px] leading-4 font-bold text-ink-950 ring-2 ring-white">
+          <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-aqua-500 px-1 text-[10px] leading-4 font-bold text-onblaze ring-2 ring-white">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
@@ -41,7 +41,7 @@ export default function NotificationBell({ student = true }) {
       {open && <button type="button" tabIndex={-1} aria-label="Close notifications" className="fixed inset-0 z-10 cursor-default" onClick={() => setOpen(false)} />}
       {open && (
         <div role="dialog" aria-label="Notifications" className="glass-strong absolute right-0 z-20 mt-3 w-[min(22rem,calc(100vw-2rem))] rounded-3xl p-2">
-          <div className="px-3 pt-2 pb-1 text-[10px] font-semibold tracking-[0.25em] text-ink-700 uppercase">Updates</div>
+          <div className="px-3 pt-2 pb-1 text-[10px] font-semibold text-ink-700">Updates</div>
           {items.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-slate-500">
               {student

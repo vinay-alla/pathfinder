@@ -145,7 +145,7 @@ function Coding() {
             </div>
           </div>
           <div className="space-y-4">
-            <div className="overflow-hidden rounded-2xl bg-ink-950 shadow">
+            <div className="theme-fixed code-surface overflow-hidden rounded-2xl bg-ink-950">
               <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-xs text-ink-200">
                 <span>{set.language}</span>
                 <span>solution</span>
@@ -244,13 +244,13 @@ function StatusChip({ status }) {
     partial: "bg-amber-50 text-amber-700",
     incorrect: "bg-red-50 text-red-600",
   };
-  return <span className={`chip uppercase ${map[status] || "bg-slate-100 text-slate-500"}`}>{status || "Unattempted"}</span>;
+  return <span className={`chip capitalize ${map[status] || "bg-slate-100 text-slate-500"}`}>{status || "Unattempted"}</span>;
 }
 
 function ScoreTile({ label, value, tone = "text-ink-900" }) {
   return (
     <div className="rounded-xl bg-white/50 p-4 text-center">
-      <div className="text-[10px] font-semibold text-slate-500 uppercase">{label}</div>
+      <div className="text-[10px] font-semibold text-slate-500">{label}</div>
       <div className={`mt-1 text-2xl font-extrabold ${tone}`}>{value}</div>
     </div>
   );
@@ -365,7 +365,7 @@ function Mcq() {
         </span>
       </div>
       <h3 className="text-lg font-semibold text-ink-900">{q.question}</h3>
-      {q.code && <pre className="overflow-x-auto rounded-xl bg-ink-950 p-4 font-mono text-sm text-ink-50">{q.code}</pre>}
+      {q.code && <pre className="theme-fixed overflow-x-auto rounded-xl bg-ink-950 p-4 font-mono text-sm text-ink-50">{q.code}</pre>}
       <div className="grid gap-3 sm:grid-cols-2">
         {q.options.map((o, i) => (
           <button

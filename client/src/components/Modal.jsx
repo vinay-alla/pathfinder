@@ -51,7 +51,7 @@ export default function Modal({ label, onClose, children, className = "", align 
 
   return createPortal(
     <div className={`fixed inset-0 z-50 overflow-y-auto p-4 ${align === "center" ? "grid place-items-center" : ""}`}>
-      <button type="button" tabIndex={-1} aria-label="Close dialog" className="fixed inset-0 cursor-default bg-ink-950/30 backdrop-blur-sm" onClick={() => close.current()} />
+      <button type="button" tabIndex={-1} aria-label="Close dialog" className="theme-fixed fixed inset-0 cursor-default bg-ink-950/40 backdrop-blur-sm" onClick={() => close.current()} />
       <div ref={panel} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} className={`relative outline-none ${className}`}>
         {children}
       </div>

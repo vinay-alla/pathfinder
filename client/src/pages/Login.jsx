@@ -87,7 +87,7 @@ export default function Login() {
                   type="button"
                   key={r}
                   onClick={() => setRole(r)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold uppercase ${
+                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold capitalize ${
                     role === r ? "border-aqua-500 bg-ink-50 text-ink-700" : "border-ink-950/10 text-slate-500"
                   }`}
                 >
@@ -185,7 +185,7 @@ export default function Login() {
           </p>
         </form>
 
-        <div className="relative hidden flex-col items-center justify-center gap-6 bg-gradient-to-br from-blue-100 via-white to-blue-50 p-10 md:flex">
+        <div className="relative hidden flex-col items-center justify-center gap-6 bg-gradient-to-br from-ink-100 via-white to-ink-50 p-10 md:flex">
           <Logo subtitle={false} />
           <div className="text-center font-serif text-2xl text-brand-600 italic">
             Learn

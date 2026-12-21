@@ -5,7 +5,7 @@ import { useId } from "react";
 
 /** Small, widely tracked caps label (e.g. "A CALMER TOMORROW") */
 export function Caps({ children, className = "" }) {
-  return <span className={`block text-[10px] font-semibold tracking-[0.32em] uppercase ${className}`}>{children}</span>;
+  return <span className={`block text-[13px] font-semibold ${className}`}>{children}</span>;
 }
 
 /** Thin horizontal accent rule */
@@ -54,14 +54,14 @@ const WAYPOINTS = [
 
 export function Topo({ className = "", tone = "light", animate = true, glow = true }) {
   const id = useId().replace(/:/g, "");
-  const line = tone === "light" ? "#0f1030" : "#ffffff";
+  const line = tone === "light" ? "var(--color-ink-950)" : "var(--color-white)";
   return (
     <svg aria-hidden viewBox="0 0 800 800" className={className} preserveAspectRatio="xMidYMid slice">
       <defs>
         <radialGradient id={`${id}-glow`} cx="58%" cy="38%" r="45%">
-          <stop offset="0" stopColor="#22d3ee" stopOpacity={tone === "light" ? 0.38 : 0.5} />
-          <stop offset=".55" stopColor="#5a5fbf" stopOpacity={tone === "light" ? 0.16 : 0.35} />
-          <stop offset="1" stopColor="#5a5fbf" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--color-aqua-300)" stopOpacity={tone === "light" ? 0.38 : 0.5} />
+          <stop offset=".55" stopColor="var(--color-ink-400)" stopOpacity={tone === "light" ? 0.16 : 0.35} />
+          <stop offset="1" stopColor="var(--color-ink-400)" stopOpacity="0" />
         </radialGradient>
         <filter id={`${id}-blur`} x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="9" />
@@ -79,20 +79,20 @@ export function Topo({ className = "", tone = "light", animate = true, glow = tr
 
       {/* The route: soft glow + crisp line, drawn in */}
       <g style={{ "--journey-to": 0 }}>
-        {glow && <path d={ROUTE} fill="none" stroke="#22d3ee" strokeWidth="12" strokeOpacity=".5" strokeLinecap="round" filter={`url(#${id}-blur)`} pathLength="1" className={animate ? "journey-draw" : undefined} />}
-        <path d={ROUTE} fill="none" stroke="#06b6d4" strokeWidth="4" strokeLinecap="round" strokeDasharray={animate ? undefined : "1 0"} pathLength="1" className={animate ? "journey-draw" : undefined} />
+        {glow && <path d={ROUTE} fill="none" stroke="var(--color-aqua-300)" strokeWidth="12" strokeOpacity=".5" strokeLinecap="round" filter={`url(#${id}-blur)`} pathLength="1" className={animate ? "journey-draw" : undefined} />}
+        <path d={ROUTE} fill="none" stroke="var(--color-aqua-500)" strokeWidth="4" strokeLinecap="round" strokeDasharray={animate ? undefined : "1 0"} pathLength="1" className={animate ? "journey-draw" : undefined} />
       </g>
       {WAYPOINTS.map(([x, y]) => (
-        <circle key={x} cx={x} cy={y} r="7" fill={tone === "light" ? "#ffffff" : "#0f1030"} stroke="#06b6d4" strokeWidth="3" />
+        <circle key={x} cx={x} cy={y} r="7" fill={tone === "light" ? "var(--color-white)" : "var(--color-ink-950)"} stroke="var(--color-aqua-500)" strokeWidth="3" />
       ))}
-      <circle cx="40" cy="760" r="9" fill="#06b6d4" />
+      <circle cx="40" cy="760" r="9" fill="var(--color-aqua-500)" />
 
       {/* Destination pin on the summit */}
       <g transform="translate(478 296)">
-        {glow && <circle r="34" fill="#22d3ee" opacity=".22" />}
-        <circle r="18" fill="#22d3ee" opacity={glow ? 0.35 : 0.25} />
-        <path d="M0,-2 C-14,-18 -20,-30 -20,-40 A20,20 0 1 1 20,-40 C20,-30 14,-18 0,-2Z" fill={tone === "light" ? "#0f1030" : "#ffffff"} />
-        <circle cy="-40" r="7.5" fill="#22d3ee" />
+        {glow && <circle r="34" fill="var(--color-aqua-300)" opacity=".22" />}
+        <circle r="18" fill="var(--color-aqua-300)" opacity={glow ? 0.35 : 0.25} />
+        <path d="M0,-2 C-14,-18 -20,-30 -20,-40 A20,20 0 1 1 20,-40 C20,-30 14,-18 0,-2Z" fill={tone === "light" ? "var(--color-ink-950)" : "var(--color-white)"} />
+        <circle cy="-40" r="7.5" fill="var(--color-aqua-300)" />
       </g>
     </svg>
   );

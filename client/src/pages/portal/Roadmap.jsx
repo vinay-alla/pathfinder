@@ -164,7 +164,7 @@ function Stat({ icon: Icon, label, value }) {
     <div className="flex gap-2">
       <Icon className="mt-0.5 size-4 shrink-0 text-ink-600" />
       <div>
-        <div className="text-[10px] font-semibold text-slate-500 uppercase">{label}</div>
+        <div className="text-[10px] font-semibold text-slate-500">{label}</div>
         <div className="font-semibold text-ink-900">{value}</div>
       </div>
     </div>

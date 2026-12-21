@@ -75,7 +75,7 @@ export default function SkillVault({ vault, onOpenProject }) {
 function Tile({ label, value, tone }) {
   return (
     <div className="card">
-      <div className="text-[11px] font-semibold text-slate-500 uppercase">{label}</div>
+      <div className="text-[11px] font-semibold text-slate-500">{label}</div>
       <div className={`mt-1 text-3xl font-extrabold ${tone}`}>{value}</div>
     </div>
   );

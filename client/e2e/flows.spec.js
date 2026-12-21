@@ -28,6 +28,10 @@ test("onboarding → sign up → skill gap → roadmap", async ({ page }) => {
   await page.getByPlaceholder("••••••••").fill("e2e-password-123");
   await page.getByRole("button", { name: "Create my account" }).click();
   await expect(page).toHaveURL(/\/app$/);
+  // First visit: a short welcome
+  await expect(page.getByRole("dialog", { name: "Welcome to Pathfinder" })).toBeVisible();
+  await page.getByRole("button", { name: "Show me today's plan" }).click();
+  await expect(page.getByRole("heading", { name: "Today's plan" })).toBeVisible();
   await expect(page.getByText("Frontend Developer").first()).toBeVisible();
 
   // Skill gap for the chosen role

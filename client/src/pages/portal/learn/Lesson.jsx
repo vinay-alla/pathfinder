@@ -164,7 +164,7 @@ function Lesson({ stage, topic }) {
         ))}
 
         {l.codeExample && (
-          <div className="overflow-hidden rounded-2xl bg-ink-950 shadow">
+          <div className="theme-fixed code-surface overflow-hidden rounded-2xl bg-ink-950">
             <div className="flex items-center gap-2 border-b border-white/10 px-4 py-2 text-xs text-ink-200">
               <Code2 className="size-4" /> Example {l.codeExample.language && `· ${l.codeExample.language}`}
             </div>

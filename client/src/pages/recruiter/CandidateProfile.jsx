@@ -206,7 +206,7 @@ export default function CandidateProfile() {
                 {c.recent.map((a, i) => (
                   <li key={i} className="flex items-center justify-between py-2.5 text-sm">
                     <span>
-                      <span className="chip mr-2 bg-slate-100 text-slate-500 uppercase">{a.kind}</span>
+                      <span className="chip mr-2 bg-slate-100 text-slate-500">{a.kind}</span>
                       {a.title}
                     </span>
                     {a.score !== undefined && a.score !== null && <span className="font-semibold text-ink-900">{a.score}</span>}

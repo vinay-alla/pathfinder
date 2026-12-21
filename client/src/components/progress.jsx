@@ -8,7 +8,7 @@ import { METRIC_LABELS, fmtDay } from "../lib/progress.js";
 export function StatTile({ label, value, icon: Icon, tone = "text-slate-500", hint }) {
   return (
     <div className="card">
-      <div className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase ${tone}`}>
+      <div className={`flex items-center gap-1.5 text-xs font-semibold ${tone}`}>
         {Icon && <Icon className="size-3.5" />} {label}
       </div>
       <div className="mt-2 text-3xl font-extrabold text-ink-900">{value}</div>
@@ -107,7 +107,7 @@ export function ActivityList({ items }) {
       {items.map((a, i) => (
         <li key={i} className="flex items-center justify-between gap-3 py-2.5 text-sm">
           <span className="min-w-0 truncate">
-            <span className="chip mr-2 bg-slate-100 text-slate-500 uppercase">{a.kind}</span>
+            <span className="chip mr-2 bg-slate-100 text-slate-500">{a.kind}</span>
             {a.title}
           </span>
           <span className="flex shrink-0 items-center gap-3">

@@ -47,7 +47,7 @@ function Overview({ s }) {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {tiles.map(([label, value, Icon]) => (
           <div key={label} className="card">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 uppercase">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
               <Icon className="size-3.5 text-ink-600" /> {label}
             </div>
             <div className="mt-2 text-3xl font-black tracking-tight text-ink-950">{value}</div>
@@ -178,7 +178,7 @@ function UserTable() {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
-            <thead className="text-left text-[11px] text-slate-500 uppercase">
+            <thead className="text-left text-[11px] text-slate-500">
               <tr>
                 <th className="px-3 py-2 font-semibold">User</th>
                 <th className="px-3 py-2 font-semibold">Role</th>

@@ -331,7 +331,7 @@ function AttemptModal({ id, onClose }) {
             {a.kind === "coding" && (
               <>
                 {d.statement && <p className="text-sm text-slate-600">{d.statement}</p>}
-                <pre className="max-h-64 overflow-auto rounded-xl bg-navy-950 p-4 text-xs text-blue-50">{d.code}</pre>
+                <pre className="theme-fixed max-h-64 overflow-auto rounded-xl bg-navy-950 p-4 text-xs text-ink-50">{d.code}</pre>
                 {(d.timeComplexity || d.spaceComplexity) && (
                   <p className="text-sm text-slate-600">
                     Time {d.timeComplexity || "?"} · Space {d.spaceComplexity || "?"}

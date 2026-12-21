@@ -51,7 +51,7 @@ export default function TopicQuiz() {
                   key={s}
                   aria-pressed={on}
                   onClick={() => setSubjects(on ? subjects.filter((x) => x !== s) : [...subjects, s])}
-                  className={`rounded-xl border px-3 py-2 text-left text-sm ${on ? "border-brand-500 bg-blue-50 ring-2 ring-brand-500/20" : "border-slate-200 hover:bg-slate-50"}`}
+                  className={`rounded-xl border px-3 py-2 text-left text-sm ${on ? "border-brand-500 bg-ink-50 ring-2 ring-brand-500/20" : "border-slate-200 hover:bg-slate-50"}`}
                 >
                   <span className="block font-semibold text-navy-900">{s}</span>
                   <span className="block text-xs text-slate-500">
