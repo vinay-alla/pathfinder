@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import Activity from "./Activity.js";
 import { dayOf } from "../services/day.js";
 import { isDemo } from "../services/demo.js";
 import { mailEnabled } from "../services/mailer.js";
@@ -86,6 +87,7 @@ const userSchema = new mongoose.Schema(
     targetDate: String, // YYYY-MM-DD the student wants to be ready by
     dailyPlan: mongoose.Schema.Types.Mixed, // { day, tasks }, see services/plan.js
     snapshots: [{ _id: false, day: String, score: Number }], // employability, at most one a day
+    languageStudio: mongoose.Schema.Types.Mixed, // { last, scores: { [lang]: { [phraseIndex]: best pronunciation score } } }
     vocabDaily: mongoose.Schema.Types.Mixed, // { date, words } cached daily word set
     // Skill Vault: one entry per (skill, project) backed by project evidence
     skillVault: [
@@ -135,5 +137,16 @@ userSchema.methods.markActive = function () {
   const today = dayOf();
   if (!this.activeDays.includes(today)) this.activeDays.push(today);
 };
+
+// Keep the user record small: past the limit, the oldest activity moves to its own collection.
+// Archived first, so a failed save can at worst leave a duplicate, never lose an entry.
+export const ACTIVITY_LIMIT = { value: 1000 };
+userSchema.pre("save", async function () {
+  const extra = (this.activities?.length || 0) - ACTIVITY_LIMIT.value;
+  if (extra <= 0) return;
+  const old = this.activities.slice(0, extra);
+  await Activity.insertMany(old.map((a) => ({ user: this._id, activityId: a._id, kind: a.kind, title: a.title, score: a.score, detail: a.detail, createdAt: a.createdAt })));
+  this.activities.splice(0, extra);
+});
 
 export default mongoose.model("User", userSchema);

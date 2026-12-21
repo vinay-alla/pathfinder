@@ -83,7 +83,7 @@ function WordCard({ w }) {
               <Volume2 className="size-4" />
             </button>
           </div>
-          <span className="chip bg-slate-100 text-slate-500 italic">{w.partOfSpeech}</span>
+          <span className="chip bg-slate-100 text-slate-600 italic">{w.partOfSpeech}</span>
         </div>
       </div>
       <p className="text-sm text-slate-700">{w.meaning}</p>

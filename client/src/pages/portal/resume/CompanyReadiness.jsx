@@ -6,7 +6,7 @@ import { ErrorNote, LoadingButton, ProgressBar, Ring } from "../../../components
 const VERDICT = {
   "Ready to apply": "bg-emerald-50 text-emerald-700 border-emerald-200",
   "Almost there": "bg-amber-50 text-amber-700 border-amber-200",
-  "Not ready yet": "bg-red-50 text-red-600 border-red-200",
+  "Not ready yet": "bg-red-50 text-red-700 border-red-200",
 };
 
 /** How ready the student is to apply to a specific company, out of 100. */
@@ -117,7 +117,7 @@ export default function CompanyReadiness() {
                     <IndianRupee className="size-4" /> Typical fresher package: ₹{report.company.package.min}–{report.company.package.max} LPA
                   </div>
                   {report.packageNote && <div className="mt-1 text-xs text-slate-600">{report.packageNote}</div>}
-                  <div className="mt-1 text-[11px] text-slate-400">Approximate public figures; varies by role, location and year.</div>
+                  <div className="mt-1 text-[11px] text-slate-600">Approximate public figures; varies by role, location and year.</div>
                 </div>
               )}
             </div>
@@ -137,7 +137,7 @@ export default function CompanyReadiness() {
                   <div className="label">Keywords {report.company.name} looks for that your resume lacks</div>
                   <div className="flex flex-wrap gap-1.5">
                     {report.missingKeywords.map((k) => (
-                      <span key={k} className="chip bg-red-50 text-red-600">
+                      <span key={k} className="chip bg-red-50 text-red-700">
                         {k}
                       </span>
                     ))}

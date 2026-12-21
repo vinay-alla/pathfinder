@@ -24,17 +24,18 @@ export default function RecruiterDashboard() {
   const [error, setError] = useState("");
   const [scheduling, setScheduling] = useState(null);
   const [showJobForm, setShowJobForm] = useState(false);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     api("/recruiter/jobs").then((d) => setJobs(d.jobs)).catch((e) => setError(e.message));
   }, []);
 
   const load = useCallback(() => {
-    const params = new URLSearchParams({ ...filters, ...(jobId ? { jobId } : {}) });
+    const params = new URLSearchParams({ ...filters, page, ...(jobId ? { jobId } : {}) });
     return api(`/recruiter/candidates?${params}`)
       .then(setData)
       .catch((e) => setError(e.message));
-  }, [filters, jobId]);
+  }, [filters, jobId, page]);
 
   // Debounce so typing in search/skill doesn't fire a request per key
   useEffect(() => {
@@ -42,7 +43,10 @@ export default function RecruiterDashboard() {
     return () => clearTimeout(t);
   }, [load]);
 
-  const set = (k) => (v) => setFilters((f) => ({ ...f, [k]: v }));
+  const set = (k) => (v) => {
+    setPage(1);
+    setFilters((f) => ({ ...f, [k]: v }));
+  };
   const act = async (c, status) => {
     setError("");
     try {
@@ -71,6 +75,7 @@ export default function RecruiterDashboard() {
         <JobForm
           onCreated={(j) => {
             setJobs((js) => [j, ...js]);
+            setPage(1);
             setJobId(j._id);
             setFilters((f) => ({ ...f, sort: "match" }));
             setShowJobForm(false);
@@ -88,7 +93,10 @@ export default function RecruiterDashboard() {
           <p className="text-sm text-slate-500">Post a job to rank candidates by how well they match its required skills.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => setJobId("")} className={`rounded-xl border px-3 py-2 text-sm ${!jobId ? "border-ink-900 bg-ink-900 text-white" : "border-ink-950/10"}`}>
+            <button onClick={() => {
+                setPage(1);
+                setJobId("");
+              }} className={`rounded-xl border px-3 py-2 text-sm ${!jobId ? "border-ink-900 bg-ink-900 text-white" : "border-ink-950/10"}`}>
               All candidates
             </button>
             {jobs.map((j) => (
@@ -96,7 +104,8 @@ export default function RecruiterDashboard() {
                 <button
                   className="px-3 py-2"
                   onClick={() => {
-                    setJobId(j._id);
+                    setPage(1);
+            setJobId(j._id);
                     setFilters((f) => ({ ...f, sort: "match" }));
                   }}
                 >
@@ -160,7 +169,7 @@ export default function RecruiterDashboard() {
             <Trophy className="size-4 text-amber-500" />
             <span className="text-slate-500">Rank by</span>
             <div className="w-60">
-              <Select value={filters.sort} onChange={set("sort")} options={SORTS} />
+              <Select ariaLabel="Sort candidates by" value={filters.sort} onChange={set("sort")} options={SORTS} />
             </div>
           </div>
         </div>
@@ -169,8 +178,8 @@ export default function RecruiterDashboard() {
             <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" />
             <input className="input pl-9" placeholder="Search candidate name or role..." value={filters.q} onChange={(e) => set("q")(e.target.value)} />
           </label>
-          <Select value={filters.status} onChange={set("status")} options={[["", "All statuses"], ...Object.entries(STATUS_META).map(([k, m]) => [k, m.label])]} />
-          <Select value={filters.college} onChange={set("college")} options={[["", "All colleges"], ...(data?.colleges || [])]} />
+          <Select ariaLabel="Filter by status" value={filters.status} onChange={set("status")} options={[["", "All statuses"], ...Object.entries(STATUS_META).map(([k, m]) => [k, m.label])]} />
+          <Select ariaLabel="Filter by college" value={filters.college} onChange={set("college")} options={[["", "All colleges"], ...(data?.colleges || [])]} />
           <input className="input" placeholder="Filter by skill (e.g. React, Python)" value={filters.skill} onChange={(e) => set("skill")(e.target.value)} />
         </div>
         <label className="flex w-fit items-center gap-2 text-sm text-slate-600">
@@ -188,11 +197,29 @@ export default function RecruiterDashboard() {
             {filters.applied ? "Nobody has applied yet. Students see your open jobs on their Jobs page." : "No candidates match these filters."}
           </p>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {data.candidates.map((c) => (
-              <CandidateCard key={c.id} c={c} showMatch={!!job} onAct={act} onSchedule={() => setScheduling(c)} />
-            ))}
-          </div>
+          <>
+            <p className="text-sm text-slate-500">
+              {data.total} candidate{data.total === 1 ? "" : "s"}
+            </p>
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {data.candidates.map((c) => (
+                <CandidateCard key={c.id} c={c} showMatch={!!job} onAct={act} onSchedule={() => setScheduling(c)} />
+              ))}
+            </div>
+            {data.pages > 1 && (
+              <div className="flex items-center justify-center gap-3 text-sm">
+                <button className="btn-ghost py-1.5" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+                  Previous
+                </button>
+                <span className="text-slate-500">
+                  Page {data.page} of {data.pages}
+                </span>
+                <button className="btn-ghost py-1.5" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>
+                  Next
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -218,8 +245,8 @@ function CandidateCard({ c, showMatch, onAct, onSchedule }) {
     ["Comm", c.metrics.communicationScore],
   ];
   return (
-    <div className={`glass relative rounded-3xl p-4 ${c.status === "rejected" ? "opacity-60" : ""}`}>
-      <span className="chip absolute -top-2.5 left-4 gap-1 bg-amber-500 text-white">
+    <div className={`glass relative rounded-3xl p-4 ${c.status === "rejected" ? "border-dashed" : ""}`}>
+      <span className="chip absolute -top-2.5 left-4 gap-1 bg-amber-200 text-amber-900">
         <Trophy className="size-3" /> RANK #{c.rank}
       </span>
       <div className="mt-2 flex items-start gap-3">
@@ -227,7 +254,7 @@ function CandidateCard({ c, showMatch, onAct, onSchedule }) {
         <div className="min-w-0 flex-1">
           <div className="truncate font-bold text-ink-900">{c.name}</div>
           <div className="truncate text-xs text-ink-600">{c.targetRole}</div>
-          <div className="truncate text-[11px] text-slate-500">{c.college}</div>
+          <div className="truncate text-[11px] text-slate-600">{c.college}</div>
         </div>
         <StatusBadge status={c.status} />
       </div>
@@ -270,13 +297,13 @@ function CandidateCard({ c, showMatch, onAct, onSchedule }) {
         <Link to={`/app/candidates/${c.id}`} className="btn-ghost py-2 text-xs">
           <Eye className="size-3.5" /> View Profile
         </Link>
-        <button className="btn bg-emerald-600 py-2 text-xs text-white hover:bg-emerald-700" disabled={c.status === "shortlisted"} onClick={() => onAct(c, "shortlisted")}>
+        <button className="btn bg-emerald-700 py-2 text-xs text-white hover:bg-emerald-800" disabled={c.status === "shortlisted"} onClick={() => onAct(c, "shortlisted")}>
           <UserCheck className="size-3.5" /> {c.status === "shortlisted" ? "Shortlisted" : "Shortlist"}
         </button>
         <button className="btn bg-ink-600 py-2 text-xs text-white hover:bg-ink-700" onClick={onSchedule}>
           <CalendarClock className="size-3.5" /> {c.status === "interview" ? "Reschedule" : "Schedule"}
         </button>
-        <button className="btn border border-red-200 bg-red-50 py-2 text-xs text-red-600 hover:bg-red-100" disabled={c.status === "rejected"} onClick={() => onAct(c, "rejected")}>
+        <button className="btn border border-red-200 bg-red-50 py-2 text-xs text-red-700 hover:bg-red-100" disabled={c.status === "rejected"} onClick={() => onAct(c, "rejected")}>
           <UserX className="size-3.5" /> {c.status === "rejected" ? "Rejected" : "Reject"}
         </button>
       </div>

@@ -304,7 +304,7 @@ function GoalStep({ data, set }) {
               <input className="input" type="number" min="1" max="200" step="0.5" value={pkg.max} onChange={(e) => setPkg({ max: Number(e.target.value) })} />
             </label>
           </div>
-          {pkg.max < pkg.min && <p className="text-sm text-red-600">Maximum should be at least the minimum.</p>}
+          {pkg.max < pkg.min && <p className="text-sm text-red-700">Maximum should be at least the minimum.</p>}
         </div>
       </div>
     </Section>
@@ -376,7 +376,7 @@ function StudyStep({ data, setWindow }) {
                 );
               })}
             </div>
-            {w.days.length === 0 && <p className="mt-2 text-sm text-red-600">Pick at least one day.</p>}
+            {w.days.length === 0 && <p className="mt-2 text-sm text-red-700">Pick at least one day.</p>}
           </div>
         </div>
 

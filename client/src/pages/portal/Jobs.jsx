@@ -72,8 +72,9 @@ function OpenJobs({ onApplied }) {
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" />
           <input className="input pl-9" aria-label="Search jobs" placeholder="Search by title, company, skill or city" value={filters.q} onChange={(e) => set("q")(e.target.value)} />
         </label>
-        <Select value={filters.type} onChange={set("type")} options={[["", "All types"], "Full-time", "Internship", "Part-time"]} />
+        <Select ariaLabel="Job type" value={filters.type} onChange={set("type")} options={[["", "All types"], "Full-time", "Internship", "Part-time"]} />
         <Select
+          ariaLabel="Sort jobs"
           value={filters.sort}
           onChange={set("sort")}
           options={[
@@ -193,7 +194,7 @@ function JobCard({ job, onApplied }) {
             </span>
           ))}
           {missing.map((s) => (
-            <span key={s} className="chip bg-slate-100 text-slate-500" title="Not on your profile yet">
+            <span key={s} className="chip bg-slate-100 text-slate-600" title="Not on your profile yet">
               {s}
             </span>
           ))}
@@ -309,7 +310,7 @@ function Applications({ apps, onChange, onBrowse }) {
                   <p className="mt-0.5 text-xs text-slate-500">Applied {new Date(a.appliedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  {a.closed && <span className="chip bg-slate-100 text-slate-500">Job closed</span>}
+                  {a.closed && <span className="chip bg-slate-100 text-slate-600">Job closed</span>}
                   {!closed && a.stage !== "hired" && (
                     <button className="btn-ghost py-1.5 text-xs" onClick={() => withdraw(a)}>
                       Withdraw

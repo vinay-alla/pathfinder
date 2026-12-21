@@ -43,7 +43,7 @@ export default function MentorDashboard() {
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile label="Mentees" value={d.mentees.length} icon={Users} />
         <StatTile label="Open goals" value={openGoals} icon={Target} tone="text-ink-600" />
-        <StatTile label="Overdue goals" value={overdue} icon={CalendarClock} tone={overdue ? "text-red-600" : "text-slate-500"} />
+        <StatTile label="Overdue goals" value={overdue} icon={CalendarClock} tone={overdue ? "text-red-700" : "text-slate-500"} />
       </div>
 
       {d.invitations.length > 0 && (
@@ -72,7 +72,7 @@ export default function MentorDashboard() {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-[11px] text-slate-500">Accepting lets you see the student's scores, resume, projects and speaking practice until either of you ends the mentorship.</p>
+          <p className="mt-2 text-[11px] text-slate-600">Accepting lets you see the student's scores, resume, projects and speaking practice until either of you ends the mentorship.</p>
         </div>
       )}
 
@@ -112,7 +112,7 @@ export default function MentorDashboard() {
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                   <span>
                     {m.goals.open} open goal{m.goals.open === 1 ? "" : "s"}
-                    {m.goals.overdue > 0 && <b className="text-red-600"> · {m.goals.overdue} overdue</b>}
+                    {m.goals.overdue > 0 && <b className="text-red-700"> · {m.goals.overdue} overdue</b>}
                   </span>
                   <span>{m.lastActive ? `Active ${m.lastActive}` : "Never active"}</span>
                 </div>
@@ -134,7 +134,7 @@ export default function MentorDashboard() {
                     <li key={g.id}>
                       <Link to={`/app/mentees/${g.student}`} className="block rounded-xl p-2 hover:bg-white/60">
                         <div className="text-sm font-semibold text-ink-950">{g.title}</div>
-                        <div className={`text-xs ${late ? "font-semibold text-red-600" : "text-slate-500"}`}>
+                        <div className={`text-xs ${late ? "font-semibold text-red-700" : "text-slate-500"}`}>
                           {g.studentName} · {late ? "was due" : "due"} {fmtDay(g.dueAt)}
                         </div>
                       </Link>

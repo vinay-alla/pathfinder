@@ -106,6 +106,16 @@ await signIn("aarav@demo.pathfinder.local");
 await go("/app/mentoring");
 await page.getByRole("heading", { name: "Goals from your mentors" }).waitFor();
 await shot("9-mentors-and-college");
+await signIn(PRIYA);
+await go("/app/jobs");
+await page.getByText(/% match/).first().waitFor();
+await shot("10-jobs");
+await go("/app/progress");
+await shot("11-progress");
+await page.evaluate(() => localStorage.setItem("pf_theme", "dark"));
+await go("/app");
+await shot("12-home-dark");
+await page.evaluate(() => localStorage.removeItem("pf_theme"));
 
 if (process.argv.includes("--stills")) {
   await browser.close();

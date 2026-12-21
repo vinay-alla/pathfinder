@@ -158,9 +158,8 @@ export default function PortalLayout() {
               onClick={() => setMenu((m) => !m)}
               aria-haspopup="menu"
               aria-expanded={menu}
-              aria-label={`Account menu for ${user.name}`}
             >
-              <div className="grid size-8 place-items-center rounded-full bg-navy-900 text-sm font-bold text-white">
+              <div aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-navy-900 text-sm font-bold text-white">
                 {user.name[0]?.toUpperCase()}
               </div>
               <div className="hidden text-left leading-tight sm:block">
@@ -168,6 +167,7 @@ export default function PortalLayout() {
                 <div className="text-xs text-slate-500 capitalize">{user.role}</div>
               </div>
               <ChevronDown className="size-4 text-slate-500" />
+              <span className="sr-only">Account menu</span>
             </button>
             {menu && <button type="button" tabIndex={-1} aria-label="Close menu" className="fixed inset-0 z-10 cursor-default" onClick={() => setMenu(false)} />}
             {menu && (
@@ -182,7 +182,7 @@ export default function PortalLayout() {
                 </NavLink>
                 <button
                   role="menuitem"
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-700 hover:bg-red-50"
                   onClick={() => {
                     logout();
                     navigate("/login");

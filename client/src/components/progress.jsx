@@ -70,11 +70,11 @@ export function RiskChips({ risks, max = 3 }) {
   return (
     <div className="flex flex-wrap gap-1">
       {risks.slice(0, max).map((r) => (
-        <span key={r} className="chip gap-1 bg-red-50 text-red-600">
+        <span key={r} className="chip gap-1 bg-red-50 text-red-700">
           <AlertTriangle className="size-3" /> {r}
         </span>
       ))}
-      {risks.length > max && <span className="chip bg-slate-100 text-slate-500">+{risks.length - max}</span>}
+      {risks.length > max && <span className="chip bg-slate-100 text-slate-600">+{risks.length - max}</span>}
     </div>
   );
 }

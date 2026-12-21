@@ -51,7 +51,7 @@ export default function CollegeStudent() {
             <RiskChips risks={s.risks} max={4} />
           </div>
         </div>
-        <button className="btn border border-red-200 bg-red-50 text-red-600 hover:bg-red-100" onClick={() => setRemoving(true)}>
+        <button className="btn border border-red-200 bg-red-50 text-red-700 hover:bg-red-100" onClick={() => setRemoving(true)}>
           <UserMinus className="size-4" /> Not our student
         </button>
       </div>
@@ -107,7 +107,7 @@ export default function CollegeStudent() {
                 <span className="text-xs text-slate-500">No skills listed</span>
               )}
             </div>
-            {s.skillsVerified.length > 0 && <p className="mt-2 text-[11px] text-slate-500">Green skills are backed by a completed project.</p>}
+            {s.skillsVerified.length > 0 && <p className="mt-2 text-[11px] text-slate-600">Green skills are backed by a completed project.</p>}
           </div>
           <div className="card">
             <h3 className="mb-3 font-bold text-ink-900">Recent activity</h3>
@@ -136,7 +136,7 @@ function RemoveStudent({ student, onClose, onDone }) {
   };
   return (
     <Modal label={`Remove ${student.name}`} onClose={onClose} className="glass-strong w-full max-w-md space-y-4 rounded-[2rem] p-6">
-      <h2 className="flex items-center gap-2 font-bold text-red-600">
+      <h2 className="flex items-center gap-2 font-bold text-red-700">
         <UserMinus className="size-5" /> Remove {student.name}?
       </h2>
       <p className="text-sm text-slate-600">

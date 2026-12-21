@@ -110,7 +110,7 @@ export default function CandidateProfile() {
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <button className="btn bg-emerald-600 text-white hover:bg-emerald-700" disabled={p.status === "shortlisted"} onClick={() => act("shortlisted")}>
+          <button className="btn bg-emerald-700 text-white hover:bg-emerald-800" disabled={p.status === "shortlisted"} onClick={() => act("shortlisted")}>
             <UserCheck className="size-4" /> Shortlist
           </button>
           <button className="btn bg-ink-600 text-white hover:bg-ink-700" onClick={() => setScheduling(true)}>
@@ -119,7 +119,7 @@ export default function CandidateProfile() {
           <button className="btn bg-ink-600 text-white hover:bg-ink-700" disabled={p.status === "hired"} onClick={() => act("hired")}>
             <Check className="size-4" /> Mark hired
           </button>
-          <button className="btn border border-red-200 bg-red-50 text-red-600 hover:bg-red-100" disabled={p.status === "rejected"} onClick={() => act("rejected")}>
+          <button className="btn border border-red-200 bg-red-50 text-red-700 hover:bg-red-100" disabled={p.status === "rejected"} onClick={() => act("rejected")}>
             <UserX className="size-4" /> Reject
           </button>
         </div>
@@ -154,7 +154,7 @@ export default function CandidateProfile() {
                 <div className="label mt-4 text-red-500!">Gaps flagged by Pathfinder AI</div>
                 <div className="flex flex-wrap gap-1.5">
                   {c.skillGap.missingSkills.map((m) => (
-                    <span key={m.skill} className="chip bg-red-50 text-red-600">
+                    <span key={m.skill} className="chip bg-red-50 text-red-700">
                       {m.skill}
                     </span>
                   ))}
@@ -168,7 +168,7 @@ export default function CandidateProfile() {
             <LoadingButton loading={savingNotes} loadingText="Saving..." className="btn-ghost w-full" onClick={saveNotes}>
               {notesSaved ? (
                 <>
-                  <Check className="size-4 text-emerald-600" /> Saved
+                  <Check className="size-4 text-emerald-700" /> Saved
                 </>
               ) : (
                 "Save notes"
@@ -240,7 +240,7 @@ function VaultCard({ vault = [] }) {
   return (
     <div className="card">
       <h3 className="mb-1 flex items-center gap-2 font-bold text-ink-900">
-        <BadgeCheck className="size-5 text-emerald-600" /> Skill Vault
+        <BadgeCheck className="size-5 text-emerald-700" /> Skill Vault
       </h3>
       <p className="mb-3 text-xs text-slate-500">Skills backed by Pathfinder projects with milestone checklists. Repository links are submitted by the student.</p>
       {projects.length === 0 ? (

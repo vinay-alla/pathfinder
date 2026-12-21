@@ -96,10 +96,10 @@ export default function Login() {
               ))}
             </div>
             {mode === "signup" && role === "college" && (
-              <p className="mt-2 text-[11px] text-slate-500">For placement cells. A Pathfinder admin verifies college accounts before students can link to them.</p>
+              <p className="mt-2 text-[11px] text-slate-600">For placement cells. A Pathfinder admin verifies college accounts before students can link to them.</p>
             )}
             {mode === "signup" && role === "mentor" && (
-              <p className="mt-2 text-[11px] text-slate-500">Students invite you by this email, or an admin assigns them to you.</p>
+              <p className="mt-2 text-[11px] text-slate-600">Students invite you by this email, or an admin assigns them to you.</p>
             )}
           </div>
 
@@ -133,7 +133,7 @@ export default function Login() {
             </button>
           </div>
 
-          {mode === "signup" && <p className="-mt-2 text-[11px] text-slate-500">At least 8 characters, with a letter and a number.</p>}
+          {mode === "signup" && <p className="-mt-2 text-[11px] text-slate-600">At least 8 characters, with a letter and a number.</p>}
           {mode === "signin" && canEmail && (
             <div className="-mt-2 text-right">
               <Link to="/forgot-password" className="text-xs font-semibold text-ink-700 hover:text-ink-900">

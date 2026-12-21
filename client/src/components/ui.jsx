@@ -23,11 +23,11 @@ export function PageHeader({ tag, title, subtitle, right }) {
   );
 }
 
-export function Select({ label, value, onChange, options }) {
+export function Select({ label, ariaLabel, value, onChange, options }) {
   return (
     <label className="block">
       {label && <span className="label">{label}</span>}
-      <select className="input" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select className="input" aria-label={label ? undefined : ariaLabel} value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => {
           const [v, l] = Array.isArray(o) ? o : [o, o];
           return (

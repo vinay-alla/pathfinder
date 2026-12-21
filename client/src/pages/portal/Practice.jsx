@@ -190,7 +190,7 @@ function Coding() {
           <h2 className="text-xl font-bold text-ink-900">Coding Session Scorecard</h2>
           <div className="grid gap-3 sm:grid-cols-4">
             <ScoreTile label="Overall accuracy" value={`${accuracy}%`} />
-            <ScoreTile label="Problems solved" value={`${solved} / ${set.problems.length}`} tone="text-emerald-600" />
+            <ScoreTile label="Problems solved" value={`${solved} / ${set.problems.length}`} tone="text-emerald-700" />
             <ScoreTile label="Attempted / partial" value={results.length - solved} tone="text-amber-600" />
             <ScoreTile label="Total hints used" value={states.reduce((a, s) => a + s.hints, 0)} />
           </div>
@@ -242,7 +242,7 @@ function StatusChip({ status }) {
   const map = {
     correct: "bg-emerald-50 text-emerald-700",
     partial: "bg-amber-50 text-amber-700",
-    incorrect: "bg-red-50 text-red-600",
+    incorrect: "bg-red-50 text-red-700",
   };
   return <span className={`chip capitalize ${map[status] || "bg-slate-100 text-slate-500"}`}>{status || "Unattempted"}</span>;
 }
@@ -360,7 +360,7 @@ function Mcq() {
             </button>
           ))}
         </div>
-        <span className={`chip gap-1 ${timeLeft < 60 ? "bg-red-50 text-red-600" : "bg-slate-100"}`}>
+        <span className={`chip gap-1 ${timeLeft < 60 ? "bg-red-50 text-red-700" : "bg-slate-100"}`}>
           <Clock className="size-3" /> {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, "0")}
         </span>
       </div>
@@ -383,7 +383,7 @@ function Mcq() {
         </button>
         <div className="flex gap-2">
           <button
-            className="btn-ghost text-red-600"
+            className="btn-ghost text-red-700"
             onClick={() => {
               setDeadline(null);
               setTest(null);

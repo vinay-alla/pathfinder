@@ -10,7 +10,7 @@ const STATUS_ICON = {
   attempted: <CircleDashed className="size-5 text-amber-500" />,
   solved: <CheckCircle2 className="size-5 text-emerald-500" />,
 };
-const DIFF = { Easy: "bg-emerald-50 text-emerald-700", Medium: "bg-amber-50 text-amber-700", Hard: "bg-red-50 text-red-600" };
+const DIFF = { Easy: "bg-emerald-50 text-emerald-700", Medium: "bg-amber-50 text-amber-700", Hard: "bg-red-50 text-red-700" };
 
 /** Curated DSA sheet with per-problem status, bookmarks and notes, synced to the account. */
 export default function Dsa() {

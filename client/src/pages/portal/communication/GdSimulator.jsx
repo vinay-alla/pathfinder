@@ -96,10 +96,10 @@ export default function GdSimulator({ onSaved }) {
             <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold text-white ${COLORS[p.color]}`}>{p.name[0]}</span>
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold text-ink-900">{p.name}</div>
-              <div className="truncate text-[11px] text-slate-500">{p.title}</div>
+              <div className="truncate text-[11px] text-slate-600">{p.title}</div>
             </div>
           </div>
-          <p className="mt-2 line-clamp-3 text-[11px] text-slate-500">{p.focus}</p>
+          <p className="mt-2 line-clamp-3 text-[11px] text-slate-600">{p.focus}</p>
         </div>
       ))}
     </div>

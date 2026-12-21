@@ -97,7 +97,7 @@ export default function ProjectDetail({ project: initial, onClose, onChange }) {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 font-bold text-ink-900">
-              <ShieldCheck className="size-5 text-emerald-600" /> Project verification milestones ({p.milestones.length})
+              <ShieldCheck className="size-5 text-emerald-700" /> Project verification milestones ({p.milestones.length})
             </h3>
             <span className="chip bg-emerald-50 text-emerald-700">
               Progress: {done}/{p.milestones.length} completed ({pct}%)
@@ -108,7 +108,7 @@ export default function ProjectDetail({ project: initial, onClose, onChange }) {
           <div className="space-y-2">
             {p.milestones.map((m, i) => (
               <div key={i} className={`flex items-start gap-3 rounded-xl border p-3 ${m.done ? "border-emerald-200 bg-emerald-50/60" : "border-ink-950/10"}`}>
-                {m.done ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" /> : <Circle className="mt-0.5 size-5 shrink-0 text-slate-300" />}
+                {m.done ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-700" /> : <Circle className="mt-0.5 size-5 shrink-0 text-slate-300" />}
                 <div className={`min-w-0 flex-1 text-sm ${m.done ? "text-emerald-800 line-through decoration-emerald-400" : "text-slate-700"}`}>
                   <b>{m.title}</b>: {m.detail}
                 </div>
@@ -160,7 +160,7 @@ export default function ProjectDetail({ project: initial, onClose, onChange }) {
           <div className="flex flex-wrap gap-2">
             {!completed && (
               <button
-                className="btn border border-red-200 bg-red-50 text-xs text-red-600 hover:bg-red-100"
+                className="btn border border-red-200 bg-red-50 text-xs text-red-700 hover:bg-red-100"
                 onClick={() =>
                   confirm(`Remove "${p.title}" from your library? Its Skill Vault evidence will be removed too.`) &&
                   run("delete", async () => {

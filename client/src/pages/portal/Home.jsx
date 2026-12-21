@@ -265,7 +265,7 @@ export default function Home() {
             <Icon className="size-5 text-ink-600" />
             <div className="mt-3 text-[11px] font-semibold text-slate-500">{label}</div>
             <div className="text-2xl font-extrabold text-ink-900">{n}</div>
-            <div className="text-xs text-emerald-600">{sub}</div>
+            <div className="text-xs text-emerald-700">{sub}</div>
           </div>
         ))}
       </div>

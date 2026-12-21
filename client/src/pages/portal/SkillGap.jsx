@@ -7,7 +7,7 @@ import { COMPANIES, ROLES } from "../../lib/constants.js";
 import { ErrorNote, LoadingButton, MockNote, PageHeader, ProgressBar, Ring } from "../../components/ui.jsx";
 
 const PRIORITY = {
-  high: "bg-red-50 text-red-600 border-red-200",
+  high: "bg-red-50 text-red-700 border-red-200",
   medium: "bg-amber-50 text-amber-700 border-amber-200",
   low: "bg-white/50 text-slate-600 border-ink-950/10",
 };
@@ -112,7 +112,7 @@ export default function SkillGap() {
             <div className="card lg:col-span-2">
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <h3 className="label flex items-center gap-1 text-emerald-600!">
+                  <h3 className="label flex items-center gap-1 text-emerald-700!">
                     <CheckCircle2 className="size-3.5" /> Strongest skills
                   </h3>
                   <div className="flex flex-wrap gap-1.5">

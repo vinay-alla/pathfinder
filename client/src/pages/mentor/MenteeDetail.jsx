@@ -81,7 +81,7 @@ export default function MenteeDetail() {
           <button className="btn-primary" onClick={() => setFeedbackFor({ target: "general", refId: "", refTitle: "" })}>
             <MessageSquarePlus className="size-4" /> Write feedback
           </button>
-          <button className="btn border border-red-200 bg-red-50 text-red-600 hover:bg-red-100" onClick={() => setEnding(true)} aria-label="End mentorship">
+          <button className="btn border border-red-200 bg-red-50 text-red-700 hover:bg-red-100" onClick={() => setEnding(true)} aria-label="End mentorship">
             <UserMinus className="size-4" />
           </button>
         </div>
@@ -125,12 +125,12 @@ export default function MenteeDetail() {
                       <div className="min-w-0 flex-1 text-sm">
                         <div className={`font-semibold ${g.done ? "text-slate-500 line-through" : "text-ink-950"}`}>{g.title}</div>
                         {g.detail && <p className="text-xs text-slate-500">{g.detail}</p>}
-                        <div className={`mt-0.5 flex items-center gap-1 text-xs ${late ? "font-semibold text-red-600" : "text-slate-500"}`}>
+                        <div className={`mt-0.5 flex items-center gap-1 text-xs ${late ? "font-semibold text-red-700" : "text-slate-500"}`}>
                           <CalendarClock className="size-3" />
                           {g.done ? `Done ${fmtDay(g.doneAt)}` : g.dueAt ? `${late ? "Overdue since" : "Due"} ${fmtDay(g.dueAt)}` : "No due date"}
                         </div>
                       </div>
-                      <button className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600" onClick={() => removeGoal(g)} aria-label={`Delete goal ${g.title}`}>
+                      <button className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-700" onClick={() => removeGoal(g)} aria-label={`Delete goal ${g.title}`}>
                         <Trash2 className="size-4" />
                       </button>
                     </li>
@@ -244,7 +244,7 @@ export default function MenteeDetail() {
                       </span>
                       <span className="flex items-center gap-1 text-xs text-slate-500">
                         {fmtDay(f.createdAt)}
-                        <button className="rounded p-1 hover:bg-red-50 hover:text-red-600" onClick={() => removeFeedback(f)} aria-label="Delete feedback">
+                        <button className="rounded p-1 hover:bg-red-50 hover:text-red-700" onClick={() => removeFeedback(f)} aria-label="Delete feedback">
                           <Trash2 className="size-3.5" />
                         </button>
                       </span>

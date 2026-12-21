@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import ResumeImport from "../../components/ResumeImport.jsx";
 import { createPortal } from "react-dom";
 import { Building2, Check, Download, FileText, Loader2, ScanSearch, Wand2 } from "lucide-react";
 import { api, post } from "../../lib/api.js";
@@ -113,8 +114,9 @@ export default function Resume() {
         title="ATS Resume Studio"
         subtitle="Build an ATS-friendly resume, check it against real job keywords, and rewrite weak bullets with AI."
         right={
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <SaveState state={save} />
+            <ResumeImport resume={resume} onImport={setResume} />
             <button className="btn-primary" onClick={() => window.print()}>
               <Download className="size-4" /> Download PDF
             </button>
@@ -184,7 +186,7 @@ function SaveState({ state }) {
     );
   if (state === "error") return <span className="text-xs text-red-500">Not saved</span>;
   return (
-    <span className="flex items-center gap-1 text-xs text-emerald-600">
+    <span className="flex items-center gap-1 text-xs text-emerald-700">
       <Check className="size-3.5" /> Saved
     </span>
   );

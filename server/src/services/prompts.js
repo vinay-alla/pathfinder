@@ -287,3 +287,13 @@ Return JSON:
     quiz: [],
   }),
 });
+
+export const parseResume = ({ text, fallback }) => ({
+  prompt: `Read this resume text and turn it into JSON for a resume builder. Copy facts exactly; never invent anything. Leave a field as "" or [] if the resume doesn't say it. Dates as written (e.g. "Jun 2024", "Present"). Bullets are the resume's own bullet points, one string each.
+Resume text:
+"""
+${text}
+"""
+Return JSON shaped like the example, with real values from the resume.`,
+  fallback: () => fallback,
+});

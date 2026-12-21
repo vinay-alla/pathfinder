@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { requireAuth, signToken } from "../middleware/auth.js";
 import Project from "../models/Project.js";
 import Pipeline from "../models/Pipeline.js";
+import Activity from "../models/Activity.js";
 import Application from "../models/Application.js";
 import Attempt from "../models/Attempt.js";
 import BankProgress from "../models/BankProgress.js";
@@ -145,6 +146,7 @@ router.get("/export", async (req, res) => {
   const data = { exportedAt: new Date(), account: req.user.toPublic(), projects };
   data.signInMethods = Object.keys(req.user.toObject().providers || {});
   data.interviews = await Interview.find({ user: req.user._id }).select("-_id -user -__v").lean();
+  data.olderActivity = await Activity.find({ user: req.user._id }).sort({ createdAt: 1 }).select("-_id -user -activityId -__v").lean();
   data.practiceSessions = await Attempt.find({ user: req.user._id }).select("-_id -user -__v").lean();
   data.practiceProblems = await BankProgress.find({ user: req.user._id }).select("-_id -user -__v").lean();
   data.applications = (await Application.find({ student: req.user._id }).populate("job", "title").lean()).map((a) => ({ job: a.job?.title, note: a.note, appliedAt: a.createdAt }));

@@ -42,8 +42,8 @@ export default function CollegeDashboard() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile label="Students linked" value={d.totals.students} icon={Users} />
             <StatTile label="Avg employability" value={d.totals.avgEmployability} icon={Gauge} tone="text-ink-600" hint="out of 100" />
-            <StatTile label="Active this week" value={d.totals.active7} icon={Activity} tone="text-emerald-600" hint={`${Math.round((d.totals.active7 / d.totals.students) * 100)}% of the cohort`} />
-            <StatTile label="At risk" value={d.totals.atRisk} icon={AlertTriangle} tone="text-red-600" hint="2 or more warning signs" />
+            <StatTile label="Active this week" value={d.totals.active7} icon={Activity} tone="text-emerald-700" hint={`${Math.round((d.totals.active7 / d.totals.students) * 100)}% of the cohort`} />
+            <StatTile label="At risk" value={d.totals.atRisk} icon={AlertTriangle} tone="text-red-700" hint="2 or more warning signs" />
           </div>
 
           <div className="card">

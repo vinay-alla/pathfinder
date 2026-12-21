@@ -251,3 +251,63 @@ describe("progress over time", () => {
     assert.equal((await get("/progress", (await signUp("Rec Rita", { role: "recruiter" })).token)).status, 403);
   });
 });
+
+describe("language studio progress", () => {
+  test("keeps the best score per phrase on the account", async () => {
+    const u = await signUp("Lingo Lata");
+    await put("/communication/languages/te", { index: 2, score: 80 }, u.token);
+    await put("/communication/languages/te", { index: 2, score: 55 }, u.token);
+    const s = (await get("/communication/languages", u.token)).body;
+    assert.equal(s.scores.te["2"], 80);
+    assert.equal(s.last, "te");
+    assert.equal((await put("/communication/languages/__proto__", { index: 1, score: 1 }, u.token)).status, 400);
+    assert.equal((await put("/communication/languages/te", { index: 999, score: 1 }, u.token)).status, 400);
+  });
+});
+
+describe("long histories", () => {
+  test("older activity moves to its own collection and still shows in history", async () => {
+    const { ACTIVITY_LIMIT } = await import("../src/models/User.js");
+    const before = ACTIVITY_LIMIT.value;
+    ACTIVITY_LIMIT.value = 5;
+    try {
+      const u = await signUp("Busy Bala");
+      const doc = await User.findById(u.id);
+      for (let i = 0; i < 8; i++) doc.activities.push({ kind: "mcq", title: `Quiz ${i}`, score: 50 + i, createdAt: new Date(Date.now() - (8 - i) * 6e4) });
+      await doc.save();
+      assert.equal((await User.findById(u.id)).activities.length, 5);
+      const h = (await get("/progress/history?track=quizzes", u.token)).body;
+      assert.equal(h.total, 8);
+      assert.deepEqual(h.items.map((i) => i.title), ["Quiz 7", "Quiz 6", "Quiz 5", "Quiz 4", "Quiz 3", "Quiz 2", "Quiz 1", "Quiz 0"]);
+      assert.equal((await get("/progress", u.token)).body.total, 8);
+    } finally {
+      ACTIVITY_LIMIT.value = before;
+    }
+  });
+});
+
+describe("recruiter candidate list", () => {
+  test("comes back in pages", async () => {
+    const r = await signUp("Paging Pooja", { role: "recruiter" });
+    const d = (await get("/recruiter/candidates?page=1", r.token)).body;
+    assert.equal(d.page, 1);
+    assert.ok(d.pages >= 1);
+    assert.equal(typeof d.total, "number");
+    assert.ok(d.candidates.length <= 24);
+  });
+});
+
+describe("resume import", () => {
+  test("turns pasted resume text into a draft without saving it", async () => {
+    const u = await signUp("Import Indu");
+    const text = "Indu Kumar\nindu@example.com | +91 91234 56789\n\nSkills\nPython, SQL, Pandas\n\nEducation\nB.Sc Statistics | XYZ College | 2021 - 2024";
+    const r = await post("/resume/parse", { text }, u.token);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.resume.personal.name, "Indu Kumar");
+    assert.ok(r.body.resume.skills.includes("Pandas"));
+    assert.equal(r.body.ai, false);
+    const saved = (await get("/resume", u.token)).body.resume;
+    assert.deepEqual(saved.skills, []);
+    assert.equal((await post("/resume/parse", { text: "too short" }, u.token)).status, 400);
+  });
+});

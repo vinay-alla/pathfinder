@@ -22,7 +22,7 @@ export default function Analytics() {
 
   const tiles = [
     ["Total talent", d.totals.talent, Users, "text-slate-500"],
-    ["Strong matches (70+)", d.totals.strongMatches, Award, "text-emerald-600"],
+    ["Strong matches (70+)", d.totals.strongMatches, Award, "text-emerald-700"],
     ["Hire rate", `${d.totals.hireRate}%`, Percent, "text-ink-600"],
     [jobId ? "Avg role match" : "Avg employability", d.totals.avgRoleMatch, Target, "text-ink-600"],
   ];
@@ -36,7 +36,7 @@ export default function Analytics() {
         right={
           jobs.length > 0 && (
             <div className="w-60">
-              <Select value={jobId} onChange={setJobId} options={[["", "Whole talent pool"], ...jobs.map((j) => [j._id, `Match: ${j.title}`])]} />
+              <Select ariaLabel="Candidates to analyse" value={jobId} onChange={setJobId} options={[["", "Whole talent pool"], ...jobs.map((j) => [j._id, `Match: ${j.title}`])]} />
             </div>
           )
         }

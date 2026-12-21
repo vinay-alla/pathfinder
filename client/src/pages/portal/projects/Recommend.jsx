@@ -125,7 +125,7 @@ function RecCard({ r, onStart }) {
         </div>
       )}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-        <div className="flex flex-wrap gap-1 text-[11px] text-slate-500">
+        <div className="flex flex-wrap gap-1 text-[11px] text-slate-600">
           Proves:
           {r.skills.slice(0, 4).map((s) => (
             <b key={s} className="text-ink-900">

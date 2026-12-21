@@ -113,6 +113,31 @@ router.post("/gd/evaluate", async (req, res) => {
   res.json(feedback);
 });
 
+// ---- Language Studio progress ---------------------------------------------------------
+const LANG_ID = /^[a-z]{2,3}(-[a-z]{2,4})?$/;
+const studio = (u) => ({ last: u.languageStudio?.last || "", scores: u.languageStudio?.scores || {} });
+
+router.get("/languages", (req, res) => res.json(studio(req.user)));
+
+// Keeps the best score per phrase; also remembers the language last opened
+router.put("/languages/:lang", async (req, res) => {
+  const { lang } = req.params;
+  if (!LANG_ID.test(lang)) return res.status(400).json({ error: "Unknown language" });
+  const s = studio(req.user);
+  const { index, score } = req.body || {};
+  if (index !== undefined) {
+    if (!Number.isInteger(index) || index < 0 || index > 199 || typeof score !== "number") return res.status(400).json({ error: "Send a phrase number and a score" });
+    if (!s.scores[lang] && Object.keys(s.scores).length >= 30) return res.status(400).json({ error: "Too many languages" });
+    const mine = (s.scores[lang] ||= {});
+    mine[index] = Math.max(mine[index] || 0, clamp(score));
+  }
+  s.last = lang;
+  req.user.languageStudio = s;
+  req.user.markModified("languageStudio");
+  await req.user.save();
+  res.json(s);
+});
+
 // ---- Daily vocabulary ----------------------------------------------------------------
 router.get("/vocab/daily", async (req, res) => {
   const today = dayOf();

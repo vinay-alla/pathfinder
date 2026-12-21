@@ -115,7 +115,7 @@ function BulletRow({ b, role, onReplace }) {
               </button>
             </div>
           ))}
-          <p className="text-[11px] text-slate-500">Replace any [placeholders] with your real numbers in the Builder tab.</p>
+          <p className="text-[11px] text-slate-600">Replace any [placeholders] with your real numbers in the Builder tab.</p>
         </div>
       )}
     </div>

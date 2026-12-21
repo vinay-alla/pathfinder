@@ -13,7 +13,7 @@ const BAR = {
 };
 
 export default function AtsInsights({ ats, roles, role, setRole, jd, setJd, onScan, scanning, error, onAddSkill, skills }) {
-  const verdict = !ats ? null : ats.score >= 80 ? ["Strong", "text-emerald-600"] : ats.score >= 60 ? ["Good, needs polish", "text-amber-600"] : ["Likely filtered out", "text-red-600"];
+  const verdict = !ats ? null : ats.score >= 80 ? ["Strong", "text-emerald-700"] : ats.score >= 60 ? ["Good, needs polish", "text-amber-600"] : ["Likely filtered out", "text-red-700"];
   // Older saved scans don't carry a grade or points, so derive them
   const grade = !ats ? null : ats.grade || GRADE(ats.score);
   const pts = (b) => b.points ?? Math.round((b.score * b.weight) / 100);
@@ -91,7 +91,7 @@ export default function AtsInsights({ ats, roles, role, setRole, jd, setJd, onSc
               </span>
             </div>
             <div>
-              <div className="label text-emerald-600!">Found in your resume</div>
+              <div className="label text-emerald-700!">Found in your resume</div>
               <div className="flex flex-wrap gap-1.5">
                 {ats.keywords.matched.length ? (
                   ats.keywords.matched.map((k) => (
@@ -114,16 +114,16 @@ export default function AtsInsights({ ats, roles, role, setRole, jd, setJd, onSc
                         {k}
                       </span>
                     ) : (
-                      <button key={k} onClick={() => onAddSkill(k)} className="chip gap-1 border border-red-200 bg-red-50 py-1 text-red-600 hover:bg-red-100">
+                      <button key={k} onClick={() => onAddSkill(k)} className="chip gap-1 border border-red-200 bg-red-50 py-1 text-red-700 hover:bg-red-100">
                         <Plus className="size-3" /> {k}
                       </button>
                     )
                   )
                 ) : (
-                  <span className="text-xs text-emerald-600">Great coverage! All target keywords are present.</span>
+                  <span className="text-xs text-emerald-700">Great coverage! All target keywords are present.</span>
                 )}
               </div>
-              <p className="mt-2 text-[11px] text-slate-500">Added skills count after your next scan. Only list skills you can defend in an interview.</p>
+              <p className="mt-2 text-[11px] text-slate-600">Added skills count after your next scan. Only list skills you can defend in an interview.</p>
             </div>
           </div>
 

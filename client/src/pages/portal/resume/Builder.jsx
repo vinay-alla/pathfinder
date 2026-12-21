@@ -132,7 +132,7 @@ function Repeater({ items, blank, onChange, render, addLabel }) {
       {items.map((item, i) => (
         <div key={i} className="relative rounded-xl border border-ink-950/10 p-4">
           <button
-            className="absolute top-3 right-3 rounded-lg p-1 text-slate-500 hover:bg-red-50 hover:text-red-600"
+            className="absolute top-3 right-3 rounded-lg p-1 text-slate-500 hover:bg-red-50 hover:text-red-700"
             onClick={() => onChange(items.filter((_, j) => j !== i))}
             aria-label="Remove"
           >
@@ -196,7 +196,7 @@ function TagInput({ tags, onChange, placeholder }) {
         }}
         onBlur={() => text.trim() && add()}
       />
-      <p className="mt-1 text-[11px] text-slate-500">Press Enter or comma to add. Paste a comma-separated list to add many.</p>
+      <p className="mt-1 text-[11px] text-slate-600">Press Enter or comma to add. Paste a comma-separated list to add many.</p>
     </div>
   );
 }

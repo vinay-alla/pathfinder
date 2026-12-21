@@ -8,14 +8,14 @@ export default function SkillVault({ vault, onOpenProject }) {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-3">
-        <Tile label="Verified skills" value={vault.verifiedCount} tone="text-emerald-600" />
+        <Tile label="Verified skills" value={vault.verifiedCount} tone="text-emerald-700" />
         <Tile label="Skills with evidence in progress" value={evidence.length} tone="text-amber-600" />
         <Tile label="Total skills in vault" value={vault.skills.length} tone="text-ink-900" />
       </div>
 
       <div className="card">
         <h2 className="mb-1 flex items-center gap-2 font-bold text-ink-900">
-          <ShieldCheck className="size-5 text-emerald-600" /> Skill Vault
+          <ShieldCheck className="size-5 text-emerald-700" /> Skill Vault
         </h2>
         <p className="mb-4 text-sm text-slate-500">
           Every skill here is backed by a Pathfinder project with a milestone checklist. <b>Verified</b> means every milestone is done and we
@@ -34,12 +34,12 @@ export default function SkillVault({ vault, onOpenProject }) {
               ([title, list, ok]) =>
                 list.length > 0 && (
                   <div key={title}>
-                    <div className={`label ${ok ? "text-emerald-600!" : "text-amber-600!"}`}>{title}</div>
+                    <div className={`label ${ok ? "text-emerald-700!" : "text-amber-600!"}`}>{title}</div>
                     <div className="grid gap-3 md:grid-cols-2">
                       {list.map((s) => (
                         <div key={s.skill} className={`rounded-xl border p-4 ${ok ? "border-emerald-200 bg-emerald-50/40" : "border-amber-200 bg-amber-50/30"}`}>
                           <div className="flex items-center gap-2 font-semibold text-ink-900">
-                            {ok ? <BadgeCheck className="size-4 text-emerald-600" /> : <Hourglass className="size-4 text-amber-500" />}
+                            {ok ? <BadgeCheck className="size-4 text-emerald-700" /> : <Hourglass className="size-4 text-amber-500" />}
                             {s.skill}
                             <span className="chip ml-auto bg-white text-slate-500">
                               {s.evidence.length} project{s.evidence.length > 1 ? "s" : ""}

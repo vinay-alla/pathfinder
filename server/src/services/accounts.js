@@ -6,6 +6,7 @@ import Mentorship from "../models/Mentorship.js";
 import Goal from "../models/Goal.js";
 import Feedback from "../models/Feedback.js";
 import Interview from "../models/Interview.js";
+import Activity from "../models/Activity.js";
 import Application from "../models/Application.js";
 import Attempt from "../models/Attempt.js";
 import BankProgress from "../models/BankProgress.js";
@@ -21,6 +22,7 @@ export async function deleteUserData(user) {
     Interview.deleteMany({ user: id }),
     Quiz.deleteMany({ user: id }),
     Attempt.deleteMany({ user: id }),
+    Activity.deleteMany({ user: id }),
     BankProgress.deleteMany({ user: id }),
     Application.deleteMany(either("student", "recruiter")),
     LoginLink.deleteMany({ email: user.email }),

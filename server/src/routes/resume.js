@@ -4,6 +4,7 @@ import { generateJSON } from "../services/llm/index.js";
 import * as P from "../services/prompts.js";
 import { ROLE_KEYWORDS, emptyResume, scoreResume } from "../services/ats.js";
 import { COMPANY_NAMES, companyReadiness } from "../services/companies.js";
+import { parseResumeText } from "../services/resumeParse.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -110,6 +111,20 @@ router.post("/rewrite", async (req, res) => {
   const { prompt, fallback } = P.rewriteBullet({ bullet, role, context: str(req.body.context, 200) });
   const r = await generateJSON(prompt, fallback);
   res.json({ rewrites: list(r.rewrites, 5), why: r.why || "", mock: !!r._mock });
+});
+
+// Turns an existing resume's text into a draft for the builder. Nothing is saved: the student
+// reviews the draft and keeps it, which saves it like any other edit.
+router.post("/parse", async (req, res) => {
+  const text = str(req.body.text, 30000).trim();
+  if (text.length < 80) return res.status(400).json({ error: "That's too little text to read as a resume. Paste the whole resume, or upload a PDF that has selectable text." });
+  const rules = parseResumeText(text);
+  const { prompt, fallback } = P.parseResume({ text, fallback: rules });
+  const r = await generateJSON(prompt, fallback);
+  const draft = sanitize(r._mock ? rules : r);
+  // Keep the account's email if the resume didn't have one
+  if (!draft.personal.email) draft.personal.email = req.user.email || "";
+  res.json({ resume: draft, ai: !r._mock });
 });
 
 export default router;

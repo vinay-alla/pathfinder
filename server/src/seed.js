@@ -10,6 +10,7 @@ import { connectDB, disconnectDB } from "./db.js";
 import User from "./models/User.js";
 import Job from "./models/Job.js";
 import Application from "./models/Application.js";
+import Activity from "./models/Activity.js";
 import Attempt from "./models/Attempt.js";
 import BankProgress from "./models/BankProgress.js";
 import Interview from "./models/Interview.js";
@@ -101,6 +102,7 @@ export async function seedDemo({ log = console.log, admin = true } = {}) {
     Application.deleteMany(anyOf("recruiter", "student")),
     Interview.deleteMany(anyOf("user")),
     Attempt.deleteMany(anyOf("user")),
+    Activity.deleteMany(anyOf("user")),
     BankProgress.deleteMany(anyOf("user")),
     Quiz.deleteMany(anyOf("user")),
     Pipeline.deleteMany(anyOf("recruiter", "candidate")),

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import { requireAuth, requireRole } from "../middleware/auth.js";
+import Activity from "../models/Activity.js";
 import Attempt from "../models/Attempt.js";
 import Project from "../models/Project.js";
 import { addDays, dayOf, weekdayOf } from "../services/day.js";
@@ -53,7 +54,7 @@ router.put("/target", async (req, res) => {
 });
 
 // ---- History --------------------------------------------------------------------
-router.get("/", (req, res) => {
+router.get("/", async (req, res) => {
   const acts = (req.user.activities || []).filter((a) => a.createdAt);
   const first = addDays(weekStart(dayOf()), -7 * (WEEKS - 1));
   const weeks = Array.from({ length: WEEKS }, (_, i) => ({ start: addDays(first, i * 7), sessions: 0, sums: {} }));
@@ -70,19 +71,30 @@ router.get("/", (req, res) => {
     weeks: weeks.map(({ sums, ...w }) => ({ ...w, ...Object.fromEntries(Object.keys(TRACKS).map((t) => [t, mean(sums[t])])) })),
     employability: (req.user.snapshots || []).map(({ day, score }) => ({ day, score })),
     activeDays: req.user.activeDays || [],
-    total: acts.length,
+    total: acts.length + (await Activity.countDocuments({ user: req.user._id })),
   });
 });
 
-router.get("/history", (req, res) => {
+// Newest first: the recent entries on the user record, then the archived ones
+router.get("/history", async (req, res) => {
   const kinds = Object.hasOwn(TRACKS, req.query.track) ? TRACKS[req.query.track] : null;
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-  const all = (req.user.activities || []).filter((a) => !kinds || kinds.includes(a.kind)).reverse();
+  const recent = (req.user.activities || []).filter((a) => !kinds || kinds.includes(a.kind)).reverse();
+  const archiveFilter = { user: req.user._id, ...(kinds && { kind: { $in: kinds } }) };
+  const archived = await Activity.countDocuments(archiveFilter);
+  const total = recent.length + archived;
+  const start = (page - 1) * PAGE;
+  let items = recent.slice(start, start + PAGE);
+  if (items.length < PAGE && start + items.length >= recent.length) {
+    const skip = Math.max(0, start - recent.length);
+    const more = await Activity.find(archiveFilter).sort({ createdAt: -1 }).skip(skip).limit(PAGE - items.length).lean();
+    items = [...items, ...more.map((a) => ({ ...a, _id: a.activityId || a._id }))];
+  }
   res.json({
     page,
-    pages: Math.max(1, Math.ceil(all.length / PAGE)),
-    total: all.length,
-    items: all.slice((page - 1) * PAGE, page * PAGE).map((a) => ({
+    pages: Math.max(1, Math.ceil(total / PAGE)),
+    total,
+    items: items.map((a) => ({
       id: String(a._id),
       kind: a.kind,
       title: a.title,

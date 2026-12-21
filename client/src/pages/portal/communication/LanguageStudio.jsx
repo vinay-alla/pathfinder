@@ -1,17 +1,33 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Languages, Mic, Volume2 } from "lucide-react";
 import { ALL_LANGUAGES, phrasesFor } from "../../../lib/languages.js";
 import { canListen, canSpeak, listenOnce, pronunciationScore, speak } from "../../../lib/speech.js";
-import { ProgressBar } from "../../../components/ui.jsx";
+import { ErrorNote, ProgressBar } from "../../../components/ui.jsx";
+import { api } from "../../../lib/api.js";
 
-const KEY = "pf_language_studio";
-const load = () => {
+// Progress is saved to the account. Older versions kept it in this browser; that is moved over once.
+const OLD_KEY = "pf_language_studio";
+const readOld = () => {
   try {
-    return JSON.parse(localStorage.getItem(KEY)) || {};
+    return JSON.parse(localStorage.getItem(OLD_KEY));
   } catch {
-    return {};
+    return null;
   }
 };
+const put = (lang, body) => api(`/communication/languages/${lang}`, { method: "PUT", body });
+
+async function loadProgress() {
+  let s = await api("/communication/languages");
+  const old = readOld();
+  if (old) {
+    for (const [lang, scores] of Object.entries(old))
+      if (lang !== "_last" && scores && typeof scores === "object")
+        for (const [i, score] of Object.entries(scores)) if (Number(score) > (s.scores[lang]?.[i] || 0)) s = await put(lang, { index: Number(i), score: Number(score) }).catch(() => s);
+    if (old._last && !s.last) s = await put(old._last, {}).catch(() => s);
+    localStorage.removeItem(OLD_KEY);
+  }
+  return s;
+}
 const MASTERED = 70; // pronunciation score that counts a phrase as mastered
 
 function shuffle(a) {
@@ -25,38 +41,41 @@ function shuffle(a) {
 
 /** Learn everyday and workplace phrases in 12 languages: listen, speak, get scored, quiz. */
 export default function LanguageStudio() {
-  const [progress, setProgress] = useState(load); // { [langId]: { [phraseIndex]: bestScore } }
-  const [langId, setLangId] = useState(() => load()._last || "hi");
+  const [progress, setProgress] = useState({}); // { [langId]: { [phraseIndex]: bestScore } }
+  const [langId, setLangId] = useState("hi");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    loadProgress()
+      .then((s) => {
+        setProgress(s.scores);
+        if (ALL_LANGUAGES.some((l) => l.id === s.last)) setLangId(s.last);
+      })
+      .catch((e) => setError(`Couldn't load your saved progress. ${e.message}`));
+  }, []);
   const [mode, setMode] = useState("learn");
   const lang = ALL_LANGUAGES.find((l) => l.id === langId);
   const phrases = phrasesFor(langId);
   const mine = progress[langId] || {};
   const mastered = phrases.filter((_, i) => (mine[i] || 0) >= MASTERED).length;
 
-  const record = (patch) =>
-    setProgress((p) => {
-      const n = { ...p, ...patch };
-      try {
-        localStorage.setItem(KEY, JSON.stringify(n));
-      } catch {
-        /* ignore */
-      }
-      return n;
-    });
   const choose = (id) => {
     setLangId(id);
-    record({ _last: id });
+    put(id, {}).catch(() => {});
   };
-  const saveScore = (i, score) => record({ [langId]: { ...mine, [i]: Math.max(mine[i] || 0, score) } });
+  const saveScore = (i, score) => {
+    setProgress((p) => ({ ...p, [langId]: { ...p[langId], [i]: Math.max(p[langId]?.[i] || 0, score) } }));
+    put(langId, { index: i, score }).catch((e) => setError(`Your score wasn't saved. ${e.message}`));
+  };
 
   return (
     <div className="space-y-5">
+      <ErrorNote error={error} />
       <div className="card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-bold text-navy-900">
             <Languages className="size-5 text-brand-600" /> Language Studio
           </h2>
-          <span className="text-xs text-slate-500">Listen, repeat and get a pronunciation score. Progress is saved on this device.</span>
+          <span className="text-xs text-slate-500">Listen, repeat and get a pronunciation score. Progress is saved to your account.</span>
         </div>
         <div className="flex flex-wrap gap-2">
           {ALL_LANGUAGES.map((l) => {
@@ -70,7 +89,7 @@ export default function LanguageStudio() {
                 className={`rounded-xl border px-3 py-2 text-left text-sm ${l.id === langId ? "border-brand-500 bg-ink-50 ring-2 ring-brand-500/20" : "border-slate-200 hover:bg-slate-50"}`}
               >
                 <span className="block font-semibold text-navy-900">{l.native}</span>
-                <span className="block text-[11px] text-slate-500">
+                <span className="block text-[11px] text-slate-600">
                   {l.name}
                   {done ? ` · ${done}✓` : ""}
                 </span>
@@ -151,7 +170,7 @@ function PhraseCard({ p, voice, best, onScore }) {
           <Mic className={`size-4 ${state.busy ? "animate-pulse" : ""}`} /> {state.busy ? "Listening..." : "Say it"}
         </button>
       </div>
-      {state.error && <p className="text-xs text-red-600">{state.error}</p>}
+      {state.error && <p className="text-xs text-red-700">{state.error}</p>}
       {state.score !== null && (
         <p className={`text-xs ${state.score >= MASTERED ? "text-emerald-700" : "text-amber-700"}`} role="status">
           Score <b>{state.score}/100</b>

@@ -137,7 +137,7 @@ export default function TopicQuiz() {
               })}
             </div>
             {p && (
-              <p className={`flex items-start gap-2 text-sm ${p.correct ? "text-emerald-700" : "text-red-600"}`}>
+              <p className={`flex items-start gap-2 text-sm ${p.correct ? "text-emerald-700" : "text-red-700"}`}>
                 {p.correct ? <CheckCircle2 className="size-4 shrink-0" /> : <XCircle className="size-4 shrink-0" />}
                 <span>
                   {p.correct ? "Correct. " : "Not quite. "}

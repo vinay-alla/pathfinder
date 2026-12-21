@@ -89,7 +89,7 @@ export default function Pipeline() {
                         <Link to={`/app/candidates/${c.id}`} className="block truncate text-sm font-semibold text-ink-900 hover:text-ink-600">
                           {c.name}
                         </Link>
-                        <div className="truncate text-[11px] text-slate-500">{c.targetRole}</div>
+                        <div className="truncate text-[11px] text-slate-600">{c.targetRole}</div>
                       </div>
                       <span className="text-xs font-bold text-ink-900">{c.employability}</span>
                     </div>

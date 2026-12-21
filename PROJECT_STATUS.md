@@ -4,7 +4,7 @@ Updated 21 December 2026, after the safety fixes, the five core flows, three new
 
 **What Pathfinder is for.** A student picks a target role, finds out what they are missing, learns and practises it, and builds evidence that recruiters, colleges and mentors can trust.
 
-**How this was checked.** 158 server tests and 80 client tests against an in-memory database, 11 Playwright flows through the built app, lint and build, plus a visual check of the main screens in light and dark mode at desktop and phone widths.
+**How this was checked.** 164 server tests and 82 client tests against an in-memory database, 11 Playwright journeys and 4 automated accessibility checks (axe-core, WCAG 2.1 AA) through the built app, `npm audit` with no warnings, lint and build, plus a visual check of the main screens in light and dark mode at desktop and phone widths.
 
 ---
 
@@ -71,9 +71,9 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 | ✅ | Topic quizzes and AI MCQs | Graded on the server; answers never reach the browser before submitting |
 | ✅ | DSA sheet (149 problems) | Ticks are self-reported, since problems open on LeetCode, and don't change scores |
 | ✅ | Projects and Skill Vault | A skill is verified only by a real, non-fork, non-empty GitHub repository owned by the student |
-| ⚠️ | Communication Lab | Speeches and group discussions are saved. Language Studio progress is still kept only in the browser |
+| ✅ | Communication Lab | Speeches, group discussions and Language Studio progress are saved to the account |
 | ✅ | Resume builder, PDF, ATS score, AI rewrite, recruiter visibility switch | |
-| ❌ | Resume upload and parsing | |
+| ✅ | Resume import | PDF (read in the browser) or pasted text, sorted by AI or built-in rules; reviewed before it replaces anything. Scanned image PDFs and Word files need pasting or saving as PDF |
 | ✅ | Mock interview | Every answer and its feedback is saved as it is graded; continue, review or delete past interviews |
 | ✅ | Jobs | New. Ranked by fit with missing skills, apply with a note, withdraw, follow the stage, add missing skills to the roadmap |
 | ✅ | Progress | New. Weekly trends, employability over time, days practised, history with full feedback |
@@ -85,7 +85,7 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 
 | | Feature | Notes |
 | --- | --- | --- |
-| ✅ | Candidate search and ranking | Only students who opted in or applied to this recruiter; demo and real accounts never mix |
+| ✅ | Candidate search and ranking | Only students who opted in or applied to this recruiter; demo and real accounts never mix; 24 per page |
 | ✅ | Jobs with applicants, close and reopen, pipeline, scheduling, analytics | Bell for new applicants |
 | ✅ | College portal with admin approval | |
 | ✅ | Mentor portal | |
@@ -95,7 +95,7 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 
 | | Feature | Notes |
 | --- | --- | --- |
-| ✅ | CI, automatic deployment, health check | |
+| ✅ | CI (with accessibility checks), automatic deployment, health check | |
 | ❌ | Error monitoring, database backups, usage analytics | |
 
 ---
@@ -105,7 +105,7 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 - **Landing numbers are real counts** of the content in the app (149 DSA problems, 41 coding problems, 28 roles, 22 companies). The invented student and partner numbers are gone.
 - **Sample AI results** appear only without a key or when the AI call fails. They are labelled on screen and saved without a score.
 - **Content kept in code** (needs a deploy to change): DSA sheet, problem bank (the server copy in `server/src/data/problems.json` is exported from the client and a test keeps them in sync), quiz bank, language lessons, project catalog, company profiles, group discussion personas, vocabulary and role keywords. Role keywords cover 17 of the 28 roles; the rest are scored as Software Engineer.
-- **Kept only in the browser:** `pf_language_studio` (Language Studio progress). Older Problem Bank progress (`pf_problem_bank`) is moved to the account once and then removed.
+- **Kept only in the browser:** the theme choice. Older Problem Bank and Language Studio progress kept in the browser by earlier versions is moved to the account once and then removed.
 - **TODOs and dead code:** none marked. Some small helpers are duplicated (speech recognition, shuffle).
 
 ---
@@ -120,9 +120,8 @@ All critical and high items from the first audit are fixed: demo accounts can't 
 | --- | --- |
 | Medium | Live has no email, so verification and password reset are off. A student who forgets a password can still sign in with Google or GitHub, but can't reset it |
 | Medium | The sign-in token lives in `localStorage` for 7 days, so a script injection would expose it |
-| Medium | `npm audit`: 3 critical and 1 moderate in client development tools (Vite, Vitest). Not part of the deployed site |
 | Low | Sign-up reveals whether an email is registered |
-| Low | Recruiter candidate lists have no pages, and each student's activity list grows without limit |
+| Low | Recruiter candidate ranking still scores every visible student on each request before paging; fine for hundreds, not tens of thousands |
 | Low | The resume score bunches up at 96 to 100 and is weak at spotting the wrong role |
 | Low | The interview grader hasn't been checked for consistency on the live model |
 | Low | The server judge runs one submission at a time (20 queued at most) on the free plan's small CPU |
@@ -133,13 +132,11 @@ All critical and high items from the first audit are fixed: demo accounts can't 
 
 ## 5. Roadmap
 
-Done: P0 safety, P1 five core flows, P2 daily plan, progress timeline and job matching, P3 design system, dark mode and first-run welcome.
+Done: P0 safety, P1 five core flows, P2 daily plan, progress timeline and job matching, P3 design system, dark mode and first-run welcome, and from P4: Language Studio on the account, paged candidates, activity archive, resume import, updated tooling with no audit warnings, accessibility checks in CI, and refreshed screenshots.
 
-**Next**
+**Left, and needing the owner's accounts**
 
-1. Set up a free email service and add `SMTP_URL` on Render (turns on verification and password reset). Publish the Google sign-in app.
-2. Move Language Studio progress to the account.
-3. Page the recruiter candidate list and move activity history into its own collection.
-4. Update Vite and Vitest; add error monitoring, backups and accessibility checks in CI.
-5. Resume upload and parsing.
-6. Record a short demo video and refresh the README screenshots with the new design.
+1. Set up a free email service and add `SMTP_URL` on Render (turns on verification and password reset).
+2. Publish the Google sign-in app (it is in Testing mode).
+3. Error monitoring (for example a free Sentry project and `SENTRY_DSN`) and Atlas backups (paid tiers only; or a scheduled `mongodump`).
+4. Record a short demo video for the README.

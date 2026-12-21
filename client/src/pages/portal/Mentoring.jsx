@@ -91,7 +91,7 @@ function GoalItem({ goal: g, onChange }) {
       <div className="min-w-0 flex-1 text-sm">
         <div className={`font-semibold ${g.done ? "text-slate-500 line-through" : "text-ink-950"}`}>{g.title}</div>
         {g.detail && <p className="text-xs text-slate-500">{g.detail}</p>}
-        <div className={`mt-0.5 flex items-center gap-1 text-xs ${late ? "font-semibold text-red-600" : "text-slate-500"}`}>
+        <div className={`mt-0.5 flex items-center gap-1 text-xs ${late ? "font-semibold text-red-700" : "text-slate-500"}`}>
           <CalendarClock className="size-3" />
           {g.done ? `Done ${fmtDay(g.doneAt)}` : g.dueAt ? `${late ? "Overdue since" : "Due"} ${fmtDay(g.dueAt)}` : "No due date"} · from {g.mentor}
         </div>
@@ -227,7 +227,7 @@ function MentorsCard({ mentors, onChange }) {
               <span className={`chip ${m.status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-aqua-50 text-aqua-800"}`}>
                 {m.status === "active" ? (m.invitedBy === "admin" ? "Assigned" : "Active") : "Invited"}
               </span>
-              <button className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600" onClick={() => remove(m)} aria-label={m.status === "pending" ? `Cancel invitation to ${m.mentor.name}` : `End mentorship with ${m.mentor.name}`}>
+              <button className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-700" onClick={() => remove(m)} aria-label={m.status === "pending" ? `Cancel invitation to ${m.mentor.name}` : `End mentorship with ${m.mentor.name}`}>
                 <Trash2 className="size-4" />
               </button>
             </li>
@@ -244,8 +244,8 @@ function MentorsCard({ mentors, onChange }) {
             </LoadingButton>
           </div>
         </label>
-        <p className="text-[11px] text-slate-500">Once they accept, a mentor sees your scores, resume, projects and speaking practice, never recruiter notes. You can end it any time.</p>
-        {sent && <p className="text-sm text-emerald-600">✓ Invitation sent. It shows as “Invited” until they accept.</p>}
+        <p className="text-[11px] text-slate-600">Once they accept, a mentor sees your scores, resume, projects and speaking practice, never recruiter notes. You can end it any time.</p>
+        {sent && <p className="text-sm text-emerald-700">✓ Invitation sent. It shows as “Invited” until they accept.</p>}
         <ErrorNote error={error} />
       </form>
     </div>

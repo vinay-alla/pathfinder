@@ -78,7 +78,7 @@ function Overview({ s }) {
               </div>
             ))}
           </div>
-          <div className="mt-2 flex justify-between text-[11px] text-slate-500">
+          <div className="mt-2 flex justify-between text-[11px] text-slate-600">
             <span>{fmtDay(s.signups[0].day)}</span>
             <span>Today</span>
           </div>
@@ -178,7 +178,7 @@ function UserTable() {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
-            <thead className="text-left text-[11px] text-slate-500">
+            <thead className="text-left text-[11px] text-slate-600">
               <tr>
                 <th className="px-3 py-2 font-semibold">User</th>
                 <th className="px-3 py-2 font-semibold">Role</th>
@@ -219,7 +219,7 @@ function UserTable() {
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex flex-wrap gap-1">
-                        <span className={`chip ${u.disabled ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-700"}`}>{u.disabled ? "Suspended" : "Active"}</span>
+                        <span className={`chip ${u.disabled ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{u.disabled ? "Suspended" : "Active"}</span>
                         {u.role === "college" && (
                           <span className={`chip ${u.verified ? "bg-ink-50 text-ink-700" : "bg-aqua-50 text-aqua-800"}`}>{u.verified ? "Verified" : "Unverified"}</span>
                         )}
@@ -261,7 +261,7 @@ function UserTable() {
                               </>
                             )}
                           </LoadingButton>
-                          <button className="btn border border-red-200 bg-red-50 px-3 py-1.5 text-xs text-red-600 hover:bg-red-100" onClick={() => setConfirmDelete(u)} aria-label={`Delete ${u.name}`}>
+                          <button className="btn border border-red-200 bg-red-50 px-3 py-1.5 text-xs text-red-700 hover:bg-red-100" onClick={() => setConfirmDelete(u)} aria-label={`Delete ${u.name}`}>
                             <Trash2 className="size-3.5" />
                           </button>
                         </div>
@@ -312,7 +312,7 @@ function DeleteUser({ user, onClose, onDone }) {
   };
   return (
     <Modal label={`Delete ${user.name}`} onClose={onClose} className="glass-strong w-full max-w-md space-y-4 rounded-[2rem] p-6">
-      <h2 className="flex items-center gap-2 font-bold text-red-600">
+      <h2 className="flex items-center gap-2 font-bold text-red-700">
         <Trash2 className="size-5" /> Delete account permanently?
       </h2>
       <p className="text-sm text-slate-600">
@@ -372,7 +372,7 @@ function AssignMentor({ student, onClose }) {
           <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="mentor@example.com" />
         </label>
         <ErrorNote error={error} />
-        {done && <p className="text-sm text-emerald-600">✓ {done}</p>}
+        {done && <p className="text-sm text-emerald-700">✓ {done}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-ghost" onClick={onClose}>
             {done ? "Close" : "Cancel"}

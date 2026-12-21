@@ -117,7 +117,7 @@ function TargetDate({ pace, onChange }) {
             Cancel
           </button>
         </div>
-        {error && <p className="text-xs text-red-600">{error}</p>}
+        {error && <p className="text-xs text-red-700">{error}</p>}
       </div>
     );
 

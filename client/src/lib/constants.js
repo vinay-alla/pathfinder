@@ -118,7 +118,7 @@ export const DIFFICULTIES = ["Beginner", "Intermediate", "Advanced"];
 export const DIFF_CHIP = {
   Beginner: "bg-emerald-50 text-emerald-700",
   Intermediate: "bg-amber-50 text-amber-700",
-  Advanced: "bg-red-50 text-red-600",
+  Advanced: "bg-red-50 text-red-700",
 };
 
 /** Minutes between two "HH:MM" times; windows that cross midnight wrap around */

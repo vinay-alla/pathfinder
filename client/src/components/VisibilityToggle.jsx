@@ -36,7 +36,7 @@ export default function VisibilityToggle() {
               ? "Recruiters on Pathfinder can see this resume, your scores and Skill Vault, and can shortlist you."
               : "Only recruiters whose jobs you apply to can see your resume. Turn this on to be found by any recruiter."}
           </p>
-          {error && <p className="mt-1 text-red-600">{error}</p>}
+          {error && <p className="mt-1 text-red-700">{error}</p>}
         </div>
       </div>
       <button role="switch" aria-checked={on} aria-label="Let recruiters find me" disabled={busy} onClick={toggle} className={`relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-60 ${on ? "bg-emerald-500" : "bg-slate-300"}`}>

@@ -79,7 +79,7 @@ export default function NotificationBell({ student = true }) {
                           <CalendarClock className="size-3.5" /> Due {fmtWhen(n.dueAt)}
                         </p>
                       )}
-                      <p className="mt-0.5 text-[11px] text-slate-500">{fmtWhen(n.at)}</p>
+                      <p className="mt-0.5 text-[11px] text-slate-600">{fmtWhen(n.at)}</p>
                     </div>
                   </li>
                 );

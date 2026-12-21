@@ -8,7 +8,7 @@ import { ErrorNote, LoadingButton, PageHeader } from "../components/ui.jsx";
 function Section({ icon: Icon, title, children, danger }) {
   return (
     <div className={`card space-y-4 ${danger ? "border-red-200" : ""}`}>
-      <h2 className={`flex items-center gap-2 font-bold ${danger ? "text-red-600" : "text-ink-900"}`}>
+      <h2 className={`flex items-center gap-2 font-bold ${danger ? "text-red-700" : "text-ink-900"}`}>
         <Icon className="size-5" /> {title}
       </h2>
       {children}
@@ -17,7 +17,7 @@ function Section({ icon: Icon, title, children, danger }) {
 }
 
 function Saved({ show, text = "Saved" }) {
-  return show ? <span className="text-sm text-emerald-600">✓ {text}</span> : null;
+  return show ? <span className="text-sm text-emerald-700">✓ {text}</span> : null;
 }
 
 export default function Settings() {
@@ -125,7 +125,7 @@ export default function Settings() {
                 placeholder={companyField[1]}
                 disabled={companyLocked}
               />
-              {companyLocked && <span className="mt-1 block text-[11px] text-slate-500">Verified by Pathfinder. Ask the admin if your institution's name changes.</span>}
+              {companyLocked && <span className="mt-1 block text-[11px] text-slate-600">Verified by Pathfinder. Ask the admin if your institution's name changes.</span>}
             </label>
           )}
         </div>
@@ -157,7 +157,7 @@ export default function Settings() {
               onChange={(e) => saveProfile({ openToRecruiters: e.target.checked })}
             />
           </label>
-          <p className={`text-xs ${user.openToRecruiters ? "text-emerald-600" : "text-slate-500"}`}>
+          <p className={`text-xs ${user.openToRecruiters ? "text-emerald-700" : "text-slate-500"}`}>
             {user.openToRecruiters ? "Your profile is visible to recruiters." : "Your profile is hidden from recruiters."}
           </p>
         </Section>
@@ -178,7 +178,7 @@ export default function Settings() {
               </label>
             ))}
           </div>
-          <p className="text-[11px] text-slate-500">At least 8 characters, with a letter and a number. Other devices will be signed out.</p>
+          <p className="text-[11px] text-slate-600">At least 8 characters, with a letter and a number. Other devices will be signed out.</p>
           <div className="flex items-center gap-3">
             <LoadingButton loading={pwState.busy} loadingText="Updating..." type="submit">
               {hasPassword ? "Update password" : "Set password"}

@@ -133,7 +133,7 @@ export default function GitHubPanel({ onImport, existingUrls }) {
                       {r.name} <ExternalLink className="size-3" />
                     </a>
                     {r.description && <p className="truncate text-xs text-slate-500">{r.description}</p>}
-                    <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-slate-500">
+                    <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-slate-600">
                       {r.language && <span>{r.language}</span>}
                       <span className="flex items-center gap-0.5">
                         <Star className="size-3" /> {r.stars}

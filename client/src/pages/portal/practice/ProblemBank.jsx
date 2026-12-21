@@ -48,7 +48,7 @@ const chip = (d) =>
   {
     Easy: "bg-emerald-50 text-emerald-700",
     Medium: "bg-amber-50 text-amber-700",
-    Hard: "bg-red-50 text-red-600",
+    Hard: "bg-red-50 text-red-700",
   }[d];
 
 export default function ProblemBank() {
@@ -357,7 +357,7 @@ function RunResult({ r }) {
   const passed = r.results.filter((t) => t.pass).length;
   return (
     <div className="card space-y-3" role="status">
-      <div className={`text-lg font-bold ${passed === r.results.length ? "text-emerald-600" : "text-amber-600"}`}>
+      <div className={`text-lg font-bold ${passed === r.results.length ? "text-emerald-700" : "text-amber-600"}`}>
         {r.passed ? "Accepted. All tests passed!" : `${passed} / ${r.results.length} tests passed`}
       </div>
       {r.results.map((t, i) => (
@@ -370,14 +370,14 @@ function RunResult({ r }) {
                 {typeof t.ms === "number" && <span className="text-slate-400"> · {t.ms} ms</span>}
               </div>
               {/* Hidden inputs stay hidden; only say what kind of failure it was */}
-              {!t.pass && <div className="text-red-600">{/^(Memory|\w*Error)/.test(t.output) ? t.output : "Wrong answer"}</div>}
+              {!t.pass && <div className="text-red-700">{/^(Memory|\w*Error)/.test(t.output) ? t.output : "Wrong answer"}</div>}
             </div>
           ) : (
             <div>
               <div>Input: {t.input}</div>
               {!t.pass && (
                 <div className="text-slate-600">
-                  Expected {t.expected}, got <span className="text-red-600">{t.output}</span>
+                  Expected {t.expected}, got <span className="text-red-700">{t.output}</span>
                 </div>
               )}
             </div>

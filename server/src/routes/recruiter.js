@@ -65,6 +65,8 @@ async function findJob(recruiterId, jobId) {
 }
 
 // ---- Candidates -----------------------------------------------------------
+const CANDIDATE_PAGE = 24;
+
 router.get("/candidates", async (req, res) => {
   // A repeated parameter (?q=a&q=b) arrives as a list, so only accept plain text
   const [q, status, college, skill, sort, jobId, applied] = ["q", "status", "college", "skill", "sort", "jobId", "applied"].map((k) => str(req.query[k]));
@@ -86,8 +88,12 @@ router.get("/candidates", async (req, res) => {
   list.sort((a, b) => key(b) - key(a) || b.employability - a.employability);
   list.forEach((c, i) => (c.rank = i + 1));
 
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   res.json({
-    candidates: list,
+    total: list.length,
+    page,
+    pages: Math.max(1, Math.ceil(list.length / CANDIDATE_PAGE)),
+    candidates: list.slice((page - 1) * CANDIDATE_PAGE, page * CANDIDATE_PAGE),
     colleges: [...new Set(all.map((c) => c.college))].sort(),
     recommended: job ? all.filter((c) => c.roleMatch >= 70 && c.status !== "rejected").length : null,
   });

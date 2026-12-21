@@ -85,7 +85,7 @@ export default function Progress({ data }) {
           {table ? (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-left text-[11px] text-slate-500">
+                <thead className="text-left text-[11px] text-slate-600">
                   <tr>
                     {["Session", "Date", "Topic", "Overall", "Fluency", "Confidence", "Vocab", "Clarity", "WPM"].map((h) => (
                       <th key={h} className="px-2 py-2 font-semibold">

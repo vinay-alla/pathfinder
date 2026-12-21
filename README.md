@@ -47,7 +47,7 @@ Open the [live demo](https://pathfinder-a22q.onrender.com/login), choose the rol
 | **Skill Gap and Roadmap** | Readiness for a target role and company from your saved resume, missing skills, and a roadmap built around them where every topic opens as a lesson with a quiz |
 | **Practice Lab** | 41 coding problems run in the browser in JavaScript or Python and re-checked on the server before they count, 90+ MCQs, and a tracker for 149 must-do DSA problems |
 | **Mock Interview** | HR, technical, behavioral or full-panel rounds, by voice or typing, with a score per answer and adaptive follow-ups. Every answer is saved, so a refresh never loses an interview |
-| **Resume and ATS** | Builder with PDF download, a score out of 100 with points per section, a bullet rewriter, and readiness for 22 companies |
+| **Resume and ATS** | Import an existing resume (PDF or text), builder with PDF download, a score out of 100 with points per section, a bullet rewriter, and readiness for 22 companies |
 | **Communication Lab** | Timed speeches, group discussions with 4 AI personas, daily vocabulary, and workplace phrases in 12 languages |
 | **Project Library** | Project ideas with testable milestones, GitHub import, and a Skill Vault that backs each skill with project evidence |
 | **Jobs** | Openings ranked by how well you fit, with matched and missing skills (one click adds the missing ones to your roadmap), applications you can follow from applied to offer |
@@ -68,6 +68,7 @@ Every module is described in [docs/FEATURES.md](docs/FEATURES.md).
 | --- | --- | --- |
 | ![Home](docs/screenshots/1-home.png) **Home**: placement journey and live scores | ![Skill gap](docs/screenshots/2-skill-gap.png) **Skill Gap**: readiness for a role and company | ![Lesson](docs/screenshots/3-learn-lesson.png) **Learn**: each roadmap topic becomes a lesson |
 | ![Practice](docs/screenshots/4-practice-coding.png) **Practice**: JS/Python graded on hidden and stress tests | ![Mock interview](docs/screenshots/5-mock-interview.png) **Mock Interview**: timed, voice or typed, graded per answer | ![Recruiter pipeline](docs/screenshots/6-recruiter-pipeline.png) **Recruiter Pipeline**: shortlist → interview → hire |
+| ![Jobs](docs/screenshots/10-jobs.png) **Jobs**: ranked by fit, missing skills one click from the roadmap | ![Progress](docs/screenshots/11-progress.png) **Progress**: weekly trends and every past session | ![Dark mode](docs/screenshots/12-home-dark.png) **Dark mode**: with today's plan on Home |
 | ![College dashboard](docs/screenshots/7-college-dashboard.png) **College Portal**: cohort readiness, placements and at-risk students | ![Mentor view of a mentee](docs/screenshots/8-mentor-mentee.png) **Mentor Portal**: scores, goals with due dates and feedback | ![Mentors & College](docs/screenshots/9-mentors-and-college.png) **Mentors & College**: students choose who sees their progress |
 
 ## Engineering highlights
@@ -79,9 +80,9 @@ Every module is described in [docs/FEATURES.md](docs/FEATURES.md).
 
   | Level | Tests | What they cover |
   | --- | --- | --- |
-  | Server | 158 | API, the five core flows, daily plan rules, job matching, server code judge, LLM layer and ATS scorer, against an in-memory MongoDB |
-  | Client | 80 | Components, problem bank and code sandbox (Vitest + React Testing Library) |
-  | End to end | 11 flows | Onboarding to roadmap, coding in both languages, mock interview (including resuming after a refresh), resume, applying to a job, and the recruiter, college, mentor and admin journeys (Playwright) |
+  | Server | 164 | API, the five core flows, resume import, daily plan rules, job matching, server code judge, LLM layer and ATS scorer, against an in-memory MongoDB |
+  | Client | 82 | Components, problem bank and code sandbox (Vitest + React Testing Library) |
+  | End to end | 15 | 11 user journeys (onboarding to roadmap, coding in both languages, mock interview including resuming after a refresh, resume, applying to a job, recruiter, college, mentor and admin) plus axe-core WCAG 2.1 AA checks of the main screens in light and dark mode (Playwright) |
 
 - **Privacy is the student's choice.** Students decide whether recruiters can see them (applying to a job shares the profile with that recruiter only), confirm their own college, and can end a mentorship at any time. Recruiters' private notes never reach students or colleges. Anyone can export their data or delete their account.
 - **Production basics.** Helmet CSP, rate limits, bcrypt, sessions revoked on password change, single-use reset and sign-in links, and Google, Apple and GitHub sign-in when configured.

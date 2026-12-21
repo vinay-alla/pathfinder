@@ -88,7 +88,7 @@ export default function SocialSignIn({ mode, openToRecruiters, onSession, onErro
         {emailOn && <ProviderButton onClick={() => setEmailOpen((o) => !o)} icon={<Mail className="size-4 text-brand-600" />} label="Email me a sign-in link" expanded={emailOpen} />}
         {emailOn && emailOpen && <EmailLinkForm mode={mode} openToRecruiters={openToRecruiters} onError={onError} />}
       </div>
-      <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-400">
+      <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-600">
         <span className="h-px flex-1 bg-slate-200" /> or with a password <span className="h-px flex-1 bg-slate-200" />
       </div>
     </>

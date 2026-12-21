@@ -15,11 +15,13 @@
   },
   "dependencies": {
     "lucide-react": "^0.540.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.8.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.54.2",
     "@tailwindcss/vite": "^4.1.12",
@@ -34,7 +36,7 @@
     "globals": "^17.14.0",
     "jsdom": "^26.1.0",
     "tailwindcss": "^4.1.12",
-    "vite": "^7.1.0",
-    "vitest": "^3.2.4"
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
   }
 }

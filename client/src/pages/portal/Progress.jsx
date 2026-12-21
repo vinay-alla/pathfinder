@@ -141,7 +141,7 @@ function Employability({ points }) {
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-4xl font-extrabold text-ink-900">{last.score}</span>
             {points.length > 1 && (
-              <span className={`text-sm font-semibold ${change > 0 ? "text-emerald-600" : change < 0 ? "text-red-600" : "text-slate-500"}`}>
+              <span className={`text-sm font-semibold ${change > 0 ? "text-emerald-700" : change < 0 ? "text-red-700" : "text-slate-500"}`}>
                 {change > 0 ? "+" : ""}
                 {change} in 30 days
               </span>

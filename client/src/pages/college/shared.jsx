@@ -33,7 +33,7 @@ export function AwaitingVerification({ user }) {
               appears here automatically.
             </p>
             <p>
-              <b className="text-ink-900">Institution name:</b> {user.company || <span className="text-red-600">not set</span>}
+              <b className="text-ink-900">Institution name:</b> {user.company || <span className="text-red-700">not set</span>}
             </p>
             <p className="text-xs text-slate-500">
               Set your institution's full name in Settings first; students search for it when they link their profile, and it is locked after verification.

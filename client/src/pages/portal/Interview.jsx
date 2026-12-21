@@ -215,10 +215,10 @@ function Room({ seconds, session, onExit, onFinished }) {
             {session.mode} Round · {q.primary ? `Question ${turns.slice(0, i + 1).filter((x) => x.primary).length}` : "Follow-up"}
           </span>
           <div className="flex items-center gap-3">
-            <span className={`flex items-center gap-1 font-semibold ${left < 20 ? "text-red-600" : "text-slate-500"}`}>
+            <span className={`flex items-center gap-1 font-semibold ${left < 20 ? "text-red-700" : "text-slate-500"}`}>
               <Clock className="size-3.5" /> {left}s
             </span>
-            <button className="flex items-center gap-1 text-slate-500 hover:text-red-600" onClick={onExit}>
+            <button className="flex items-center gap-1 text-slate-500 hover:text-red-700" onClick={onExit}>
               Save and leave <X className="size-3.5" />
             </button>
           </div>
@@ -331,7 +331,7 @@ function History({ items, onOpen, onRemove }) {
             <button className={x.finishedAt ? "btn-ghost text-xs" : "btn-primary text-xs"} onClick={() => onOpen(x.id)}>
               {x.finishedAt ? "Review" : "Continue"}
             </button>
-            <button className="p-2 text-slate-500 hover:text-red-600" aria-label={`Delete ${x.mode} interview`} onClick={() => window.confirm("Delete this interview and its feedback?") && onRemove(x.id)}>
+            <button className="p-2 text-slate-500 hover:text-red-700" aria-label={`Delete ${x.mode} interview`} onClick={() => window.confirm("Delete this interview and its feedback?") && onRemove(x.id)}>
               <Trash2 className="size-4" />
             </button>
           </li>
