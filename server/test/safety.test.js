@@ -1,5 +1,5 @@
 // The promises that keep real students safe and their scores honest.
-import { before, describe, test } from "node:test";
+import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { PASSWORD, apiUrl, del, get, patch, post, put, signUp, startApi } from "./harness.js";
 
@@ -10,11 +10,9 @@ const { default: Pipeline } = await import("../src/models/Pipeline.js");
 const { DOMAIN, PASSWORD: DEMO_PASSWORD, seedDemo } = await import("../src/seed.js");
 const { migrate } = await import("../src/services/migrate.js");
 
-startApi();
-
 const demo = async (who, role) => (await post("/auth/login", { email: `${who}@${DOMAIN}`, password: DEMO_PASSWORD, role })).body.token;
 let real, recruiter;
-before(async () => {
+startApi(async () => {
   await seedDemo({ admin: true, log: () => {} });
   real = await signUp("Real Riya", { openToRecruiters: true, profile: { targetRole: "Backend Developer", onboarded: true } });
   recruiter = await signUp("Real Recruiter", { role: "recruiter" });

@@ -10,12 +10,17 @@ const { connectDB, disconnectDB } = await import("../src/db.js");
 const { createApp } = await import("../src/app.js");
 
 let base;
-export function startApi() {
+/**
+ * Starts the app for a test file. Pass the file's own set-up here rather than in a second top-level
+ * before(): node:test starts top-level hooks at once, so a second one would race the server.
+ */
+export function startApi(setup) {
   let server;
   before(async () => {
     await connectDB({ ephemeral: true });
     server = createApp({ rateLimits: false }).listen(0);
     base = `http://127.0.0.1:${server.address().port}/api`;
+    await setup?.();
   });
   after(async () => {
     server?.close();
