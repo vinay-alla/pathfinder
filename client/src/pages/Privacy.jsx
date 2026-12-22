@@ -24,7 +24,7 @@ const SECTIONS = [
   },
   {
     title: "How we use it",
-    text: "Only to run Pathfinder: to sign you in, build your roadmap, score your practice and show your progress. We don't sell your data, show ads or use tracking cookies. Information from Google or GitHub sign-in is used only to create your account and sign you in.",
+    text: "Only to run Pathfinder: to sign you in, build your roadmap, score your practice and show your progress. We don't sell your data, show ads or use tracking cookies. We count how often pages and features are used, as daily totals with no link to you, and skip browsers that ask not to be tracked. Information from Google or GitHub sign-in is used only to create your account and sign you in.",
   },
   {
     title: "Who can see it",
@@ -44,6 +44,8 @@ const SECTIONS = [
     items: [
       ["Render and MongoDB Atlas", "Host the website and the database, in Singapore."],
       ["Google and GitHub", "Handle sign-in if you choose them. Google also serves our fonts, and GitHub provides your public repository list when you add your username."],
+      ["Sentry", "If error reports are turned on, receives technical details when something breaks: the error and the code position. We remove your name, email, address on the site and what you typed, and ask it not to record your IP address."],
+      ["GitHub Actions", "If nightly backups are turned on, keeps an encrypted copy of the database for 7 days."],
       ["Codeforces", "Provides your public rating and solved problems if you link it."],
       ["jsDelivr", "Delivers the Python tools when you run Python code. Your code runs in your own browser."],
       ["Your browser's speech service", "Turns your voice into text if you use the microphone. Some browsers, including Chrome, send the audio to their maker to do this. Pathfinder receives only the text."],
@@ -56,7 +58,7 @@ const SECTIONS = [
   },
   {
     title: "Keeping and deleting your data",
-    text: "We keep your data until you delete your account. In Settings you can download a copy, hide your profile from recruiters, or delete your account. Deleting it permanently removes your profile, resume, projects, scores, saved practice sessions, job applications, mentor feedback and recruiter entries from our database. It can't recall text already sent to an AI service.",
+    text: "We keep your data until you delete your account. In Settings you can download a copy, hide your profile from recruiters, or delete your account. Deleting it permanently removes your profile, resume, projects, scores, saved practice sessions, job applications, mentor feedback and recruiter entries from our database. It can't recall text already sent to an AI service, and encrypted backups keep a copy for up to 7 more days. Daily usage totals, which don't identify anyone, are kept for 180 days.",
   },
   {
     title: "Age",

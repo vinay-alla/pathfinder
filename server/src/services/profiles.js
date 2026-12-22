@@ -75,6 +75,10 @@ const leetcode = { name: "LeetCode", pattern: /^[\w-]{1,30}$/, linkOnly: true };
 
 export const SITES = { github, codeforces, leetcode };
 export const SYNCED = ["github", "codeforces"];
+export const PROFILE_SOURCES = [
+  { id: "github", name: "GitHub", homepage: "https://github.com", about: "Public repositories and activity of linked accounts", limit: process.env.GITHUB_TOKEN ? "5,000 requests an hour" : "60 requests an hour, so 15 profiles a day" },
+  { id: "codeforces", name: "Codeforces", homepage: "https://codeforces.com", about: "Public rating and solved problems of linked accounts", limit: "1 request every 2 seconds" },
+].map((s) => ({ ...s, enabled: () => isOn(s.id) }));
 export const isOn = (kind) => {
   const v = (process.env.PROFILE_SYNC || "github,codeforces").toLowerCase().split(",").map((s) => s.trim());
   return SITES[kind].linkOnly || v.includes(kind);

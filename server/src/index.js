@@ -2,6 +2,9 @@ import { migrate } from "./services/migrate.js";
 import { connectDB, disconnectDB } from "./db.js";
 import { providerLabel } from "./services/llm/index.js";
 import { createApp } from "./app.js";
+import { log } from "./services/log.js";
+import { flushReports, startMonitoring } from "./services/monitoring.js";
+import { flushUsage } from "./services/usage.js";
 import { startScheduler } from "./services/scheduler.js";
 import { attachRealtime, closeRealtime } from "./realtime.js";
 
@@ -21,6 +24,7 @@ if (production && !process.env.MONGODB_URI) {
   process.exit(1);
 }
 
+const reporting = await startMonitoring();
 const app = createApp();
 const port = process.env.PORT || 5000;
 
@@ -33,8 +37,8 @@ try {
 }
 
 const server = app.listen(port, () => {
-  console.log(`Pathfinder running on http://localhost:${port}`);
-  console.log(`AI provider: ${providerLabel()}`);
+  log.info(`Pathfinder running on http://localhost:${port}`);
+  log.info({ ai: providerLabel(), errorReports: reporting ? "Sentry" : "off" }, "services");
 });
 attachRealtime(server);
 const stopScheduler = startScheduler();
@@ -47,6 +51,7 @@ for (const sig of ["SIGINT", "SIGTERM"]) {
     stopScheduler();
     await closeRealtime(); // also closes the HTTP server
     server.close();
+    await Promise.allSettled([flushUsage(), flushReports()]);
     await disconnectDB();
     process.exit(0);
   });

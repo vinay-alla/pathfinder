@@ -3,6 +3,7 @@ import { requireAuth } from "../middleware/auth.js";
 import BankProgress from "../models/BankProgress.js";
 import User from "../models/User.js";
 import { PROBLEMS, judge, judgePython, pythonOn } from "../services/judge.js";
+import { logError } from "../services/log.js";
 import { notifyUser } from "../realtime.js";
 
 // Problem Bank progress. The browser runs the code for instant feedback; accepted code is run
@@ -73,7 +74,7 @@ router.post("/:id/solve", async (req, res) => {
   req.user.markActive();
   await req.user.save();
   res.json({ solvedAt: now, verified: verified || !!before?.verifiedAt, checking: checkLater });
-  if (checkLater) checkPython(req.user._id, id, code, now).catch((e) => console.error("[judge] python check failed:", e.message));
+  if (checkLater) checkPython(req.user._id, id, code, now).catch((e) => logError(e, "Python check failed"));
 });
 
 async function checkPython(user, problem, code, startedAt) {

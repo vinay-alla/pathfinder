@@ -5,6 +5,7 @@
 // JOB_FEEDS picks the sources ("remotive,arbeitnow"); "none" turns them off.
 import ExternalJob, { MAX_AGE_DAYS } from "../../models/ExternalJob.js";
 import FeedRun from "../../models/FeedRun.js";
+import { log } from "../log.js";
 import { extractSkills, isTechnical, roleOf } from "../skills.js";
 import { arbeitnow } from "./arbeitnow.js";
 import { remotive } from "./remotive.js";
@@ -12,6 +13,8 @@ import { remotive } from "./remotive.js";
 const ADAPTERS = { remotive, arbeitnow };
 export const SOURCES = Object.values(ADAPTERS).map(({ id, name, homepage, about }) => ({ id, name, homepage, about }));
 const STALE_AFTER = 24 * 36e5;
+
+export const allFeeds = () => Object.values(ADAPTERS);
 
 export function enabledFeeds() {
   const wanted = process.env.JOB_FEEDS?.trim().toLowerCase();
@@ -72,7 +75,7 @@ async function refreshFeed(adapter) {
     return { source: adapter.id, ...result, added };
   } catch (e) {
     const error = String(e.message || e).slice(0, 200);
-    console.warn(`[feeds] ${adapter.id}: ${error}`);
+    log.warn({ source: adapter.id, reason: error }, "job feed failed");
     await FeedRun.findByIdAndUpdate(adapter.id, { $set: { triedAt, error, errorAt: triedAt }, $inc: { runs: 1, failures: 1 } }, { upsert: true });
     return { source: adapter.id, error, added: [] };
   }

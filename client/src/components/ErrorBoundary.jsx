@@ -1,5 +1,6 @@
 import { Component } from "react";
 import { AlertTriangle } from "lucide-react";
+import { reportError } from "../lib/monitoring.js";
 
 // Catches render errors so one broken page shows a recovery screen instead of a blank app
 export default class ErrorBoundary extends Component {
@@ -11,6 +12,7 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     console.error("UI error:", error, info.componentStack);
+    reportError(error);
   }
 
   componentDidUpdate(prev) {

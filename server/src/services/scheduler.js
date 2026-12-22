@@ -2,6 +2,7 @@
 // Actions, .github/workflows/scheduled.yml), the admin page, and a check while the server is awake.
 // Render's free plan sleeps, so the first is the dependable one and the last fills gaps.
 import JobRun from "../models/JobRun.js";
+import { log, logError } from "./log.js";
 import { refreshJobs } from "./refreshJobs.js";
 import { aggregateDemand } from "./skillDemand.js";
 import { syncProfiles } from "./profiles.js";
@@ -27,11 +28,12 @@ export async function runJob(name, { trigger = "manual" } = {}) {
   try {
     outcome = { ok: true, result: await JOBS[name].run() };
   } catch (e) {
-    console.error(`[jobs] ${name} failed:`, e);
+    logError(e, "scheduled job failed", { job: name });
     outcome = { ok: false, error: String(e.message || e).slice(0, 300) };
   }
   const finishedAt = new Date();
   await JobRun.updateOne({ _id: name }, { $set: { finishedAt, lockedUntil: new Date(0), error: outcome.error || "", result: outcome.result ?? null, ...(outcome.ok && { okAt: finishedAt }) } });
+  log.info({ job: name, trigger, ok: outcome.ok, ms: finishedAt - startedAt }, "scheduled job");
   return { ...outcome, ms: finishedAt - startedAt };
 }
 
@@ -46,7 +48,7 @@ export async function runDueJobs() {
 
 export function startScheduler() {
   if (process.env.SCHEDULER === "off") return () => {};
-  const check = () => runDueJobs().catch((e) => console.error("[jobs] check failed:", e.message));
+  const check = () => runDueJobs().catch((e) => logError(e, "checking for due jobs failed"));
   const first = setTimeout(check, 15_000); // let the first visitor's page load go first
   const timer = setInterval(check, 15 * 60_000);
   return () => {

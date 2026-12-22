@@ -43,6 +43,8 @@ A push to `main` redeploys the live site on Render. One service serves both the 
 
 **Days are India time by default.** Use `services/day.js` (`APP_TIMEZONE`), never `toISOString().slice(0, 10)`.
 
+**Logging:** use `log` and `logError` (`services/log.js`), not `console`. `logError` also reports to Sentry, so use it only for things to fix, and never put personal data in a message. New pages or features that should be counted go in the lists in `services/usage.js`.
+
 **Problem bank** lives in the client; `server/src/data/problems.json` is generated from it by `client/scripts/export-problems.mjs`, and a test fails if they drift.
 
 **Styling** is token-based (`client/src/index.css`): `ink` is spruce green, `aqua` is trail-marker yellow, and `navy`/`brand` alias `ink`. Dark mode mirrors each colour scale, so `bg-x-50 text-x-700` pairs work in both themes with no `dark:` variants; `.theme-fixed` opts a subtree out. The axe checks in `e2e/a11y.spec.js` enforce contrast in both.

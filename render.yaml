@@ -28,6 +28,18 @@ services:
         sync: false # optional; 24+ random characters, same as the GitHub secret. Runs scheduled jobs
       - key: JOB_FEEDS
         sync: false # optional; empty = remotive,arbeitnow; none = no live job listings
+      - key: SENTRY_DSN
+        sync: false # optional; server error reports to Sentry
+      - key: VITE_SENTRY_DSN
+        sync: false # optional; browser error reports. Read while building, so redeploy after changing it
+      - key: SENTRY_AUTH_TOKEN
+        sync: false # optional; lets the build upload source maps, with the next two
+      - key: SENTRY_ORG
+        sync: false # optional
+      - key: SENTRY_PROJECT
+        sync: false # optional; the browser project
+      - key: LOG_LEVEL
+        sync: false # optional; debug | info | warn | error (default info)
       - key: PYTHON_JUDGE
         sync: false # optional; "off" stops re-running Python solutions, which needs about 150 MB
       - key: PROFILE_SYNC

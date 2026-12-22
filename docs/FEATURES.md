@@ -25,6 +25,7 @@ The [README](../README.md) is the short version. This is everything that ships t
 | Market pulse | Every night the live listings are counted into skill demand per target role, with top employers and places. An advert repeated for several cities counts once. Home, Skill Gap and the college dashboard chart it; missing skills and roadmap topics carry a chip such as "Demand: High ↑ 12% this week"; skill-gap priorities and new roadmaps take it into account. A role needs 10 adverts for its own figures (otherwise all technology jobs are used, and it says so), a weekly change needs 5 mentions in both weeks, and every figure states its sources, sample size and age |
 | Coding profiles | Students can link GitHub and Codeforces (official APIs, refreshed daily or on request every 10 minutes) and add a LeetCode link. Numbers count only once the student proves the account is theirs: by GitHub sign-in, or a one-time code in the public profile. A proven Codeforces account can raise the coding score (40% weight, never lowers it); GitHub adds up to 20 portfolio points. Recruiters see proven profiles of students who chose to be visible. LeetCode is never read, because its terms forbid it. Unlink in Settings; included in the data export |
 | Scheduled jobs | `POST /api/internal/jobs/:name` with the `x-internal-cron-token` header, called by GitHub Actions. While awake, the server also runs anything overdue. A lock stops double runs |
+| Admin operations | **Usage**: page views and feature use as daily totals, by page, feature and kind of account, with demo accounts left out unless asked for. **Data sources**: every feed's last run, item counts, failures and the source's own limit, plus "Refresh now". Error reports to Sentry with personal details removed, JSON logs with request ids, and nightly encrypted backups that are test-restored. Reports and backups are set up in [DEPLOYMENT](DEPLOYMENT.md) |
 | Streaming AI | Interview follow-ups, the AI code review, the resume rewriter and group-discussion replies appear as they are written (server-sent events from Gemini or Claude), with a typing cursor and a Stop button. It is one AI call: the reply is still checked against its schema, and the score is saved and shown only after the whole reply passes. Stopping cancels the call and saves nothing. If the AI fails or the quota runs out, the labelled sample appears instead |
 | Live updates | Socket.IO on the same server and port as the API (`/api/socket`), signed in with the session cookie. Events only say that something changed, and the page refetches through the normal permission-checked API: new applicant, stage change, interview scheduled, mentor feedback and goals, college approval. All of a person's open tabs update together, reconnecting is automatic and catches up on anything missed, and notifications fall back to a check every minute. Changing a password or suspending an account cuts its live connections |
 | Account | Light, dark or match-device theme in the sidebar. Settings (profile, recruiter visibility (also switchable on the resume page), company name for recruiters, password change, data export, account deletion) and a forgot-password flow by email |
@@ -57,6 +58,8 @@ server/src
   routes/progress.js  today's plan, target date, weekly trends, history
   routes/bank.js      Problem Bank progress and server-checked solves
   services/judge.js   runs JavaScript in QuickJS (judge.worker.js) and Python in Pyodide (judge.python.mjs); data/problems.json is exported from the client
+  services/log.js, monitoring.js, health.js  logs, Sentry, /api/health
+  services/usage.js, sources.js  admin usage counts and data sources
   services/session.js cookies, CSRF tokens
   services/candidates.js  stored student summaries, ranked and paged by the database
   services/plan.js, matching.js  daily plan rules and job fit
@@ -95,11 +98,13 @@ client/src
   lib/useSpeechInput.js       browser speech-to-text hook
   components/         PortalLayout, Modal (accessible dialog), NotificationBell, ErrorBoundary, editorial visuals, ui helpers
   lib/                api client, auth, roles, countdown + speech hooks, notifications
-  pages/admin/        AdminConsole
+  pages/admin/        AdminConsole, Usage, Sources
   pages/PasswordReset.jsx  forgot / reset password
 client/public         icons, manifest, Open Graph image, robots.txt, code-runner + python-runner workers
 client/test           Vitest + React Testing Library (components, problem bank, sandbox worker)
 client/e2e            Playwright flows and the README screenshot/GIF capture script
+scripts/backup.sh, restore.sh  encrypted database backups
+.github/workflows/backup.yml  nightly backup with a test restore
 .github/workflows/ci.yml  lint + unit tests + build + Playwright on every push
 Dockerfile, render.yaml  deployment
 ```

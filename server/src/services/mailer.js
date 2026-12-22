@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { logError } from "./log.js";
 
 // Sends email through any SMTP provider (SMTP_URL, e.g. smtp://user:pass@smtp.example.com:2525).
 // Set-up steps, including the ports Render's free plan blocks, are in docs/DEPLOYMENT.md.
@@ -28,7 +29,7 @@ export async function sendMail({ to, subject, text, html }) {
 
 /** Sends without making the caller wait (or fail). */
 export const sendLater = (mail) => {
-  sendMail(mail).catch((err) => console.error(`[mail] "${mail.subject}" failed:`, err.message));
+  sendMail(mail).catch((err) => logError(err, "email not sent", { subject: mail.subject }));
 };
 
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

@@ -56,4 +56,10 @@ export async function getJSON(service, url, { headers, retries = 2, timeout = TI
   throw error;
 }
 
+/** For the admin page: whether a service is being left alone, and until when */
+export function serviceState(service) {
+  const until = breakers.get(service)?.openUntil || 0;
+  return { pausedUntil: until > Date.now() ? new Date(until) : null };
+}
+
 export const resetBreakers = () => breakers.clear();

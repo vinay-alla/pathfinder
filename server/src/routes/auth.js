@@ -1,3 +1,4 @@
+import { log, logError } from "../services/log.js";
 import { Router } from "express";
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
@@ -50,7 +51,7 @@ router.post("/register", async (req, res) => {
   if (mailEnabled()) {
     const base = linkBase(req);
     if (!base) {
-      console.error("[auth] APP_URL is not set; cannot send sign-up links in production.");
+      log.error("APP_URL is not set, so sign-up links can't be sent");
       return res.status(503).json({ error: "Email sign-up isn't available right now. Use Google or GitHub instead." });
     }
     // The link proves the inbox; the cookie proves it's the same person who chose this password.
@@ -132,7 +133,7 @@ router.post("/forgot", async (req, res) => {
 
   const base = linkBase(req);
   if (!base) {
-    console.error("[auth] APP_URL is not set; cannot send password reset links in production.");
+    log.error("APP_URL is not set, so password reset links can't be sent");
     return res.json({ message: GENERIC });
   }
   const url = `${base}/reset-password?token=${token}`;
@@ -180,7 +181,7 @@ async function sendVerification(req, user) {
   try {
     await sendMail({ to: user.email, ...verifyEmail({ name: user.name, url }) });
   } catch (err) {
-    console.error("[mail] verification email failed:", err.message);
+    logError(err, "verification email not sent");
   }
   return url;
 }

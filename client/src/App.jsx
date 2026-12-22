@@ -5,6 +5,7 @@ import Landing from "./pages/Landing.jsx";
 import Onboarding from "./pages/Onboarding.jsx";
 import Login from "./pages/Login.jsx";
 import PortalLayout from "./components/PortalLayout.jsx";
+import { useCountViews } from "./lib/usage.js";
 import { isAdmin, portalOf } from "./lib/roles.js";
 import Spinner from "./components/Spinner.jsx";
 import Privacy from "./pages/Privacy.jsx";
@@ -37,6 +38,8 @@ const CollegeStudent = lazy(() => import("./pages/college/StudentDetail.jsx"));
 const MentorDashboard = lazy(() => import("./pages/mentor/Dashboard.jsx"));
 const MenteeDetail = lazy(() => import("./pages/mentor/MenteeDetail.jsx"));
 const AdminConsole = lazy(() => import("./pages/admin/AdminConsole.jsx"));
+const AdminUsage = lazy(() => import("./pages/admin/Usage.jsx"));
+const AdminSources = lazy(() => import("./pages/admin/Sources.jsx"));
 const Jobs = lazy(() => import("./pages/portal/Jobs.jsx"));
 const Progress = lazy(() => import("./pages/portal/Progress.jsx"));
 const Settings = lazy(() => import("./pages/Settings.jsx"));
@@ -73,6 +76,8 @@ function portalRoutes(user) {
         <Route path="analytics" element={<Analytics />} />
         <Route path="candidates/:id" element={<CandidateProfile />} />
         {isAdmin(user) && <Route path="admin" element={<AdminConsole />} />}
+        {isAdmin(user) && <Route path="admin/usage" element={<AdminUsage />} />}
+        {isAdmin(user) && <Route path="admin/sources" element={<AdminSources />} />}
       </>
     );
   return (
@@ -99,6 +104,7 @@ export default function App() {
   const { user } = useAuth();
   // Only the signed-in app has a dark theme; pages outside it are always light
   const { pathname } = useLocation();
+  useCountViews();
   useEffect(() => {
     if (!pathname.startsWith("/app")) document.documentElement.classList.remove("dark");
   }, [pathname]);

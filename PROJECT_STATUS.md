@@ -102,7 +102,11 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 | | Feature | Notes |
 | --- | --- | --- |
 | ✅ | CI (with accessibility checks), automatic deployment, health check | |
-| ❌ | Error monitoring, database backups, usage analytics | |
+| ✅ | Structured logs, health report | JSON lines with a request id; `/api/health` covers the database, live connection, AI and job feeds |
+| ✅ | Usage counts | Daily totals of page views and feature use on the admin's Usage page. Nobody is identified |
+| ✅ | Data sources page | Each feed's last run, counts, errors and limit, with "Refresh now" |
+| ⚠️ | Error reports (Sentry) | Built, tested against a stand-in server, off until `SENTRY_DSN` and `VITE_SENTRY_DSN` are set |
+| ⚠️ | Nightly encrypted backups | The scripts are tested with a real MongoDB; the workflow hasn't run on GitHub yet and does nothing until its two secrets are set |
 
 ---
 
@@ -129,6 +133,7 @@ All critical and high items from the first audit are fixed: demo accounts can't 
 | Low | Python needs a JavaScript engine around it, so its sandbox is several layers (separate process, no environment, no files, no network) rather than one sealed one |
 | Low | Recruiter analytics still reads a few numbers for every visible student on each request |
 | Low | The resume score knows a role only by its keywords, so it can't judge depth or truth |
+| Medium | Backups are stored as public artifacts, because the repository is public. They are encrypted, so their safety rests on the passphrase |
 | Low | The interview grader hasn't been checked for consistency on the live model |
 | Low | The server judge runs one submission per language at a time (20 queued at most) on the free plan's small CPU |
 

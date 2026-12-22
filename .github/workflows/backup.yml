@@ -1,0 +1,67 @@
+name: Database backup
+
+# Every night: dump the database, encrypt it, prove that it restores, and keep it for 7 days.
+# Needs the repository secrets MONGODB_URI and BACKUP_PASSPHRASE; without them nothing runs.
+# The repository is public, so any signed-in GitHub user can download the artifact. It is only ever
+# stored encrypted (AES-256). Restoring: docs/DEPLOYMENT.md#backups
+on:
+  schedule:
+    - cron: "23 21 * * *" # 02:53 in India
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Back up and test the restore
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    services:
+      scratch: # the restore is tried out here, never on the real database
+        image: mongo:7.0
+        ports: ["27017:27017"]
+    env:
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      HAS_SECRETS: ${{ secrets.MONGODB_URI != '' && secrets.BACKUP_PASSPHRASE != '' }}
+    steps:
+      - name: Check the secrets
+        if: env.HAS_SECRETS != 'true'
+        run: echo "::warning::MONGODB_URI and BACKUP_PASSPHRASE aren't both set, so there is no backup."
+      - uses: actions/checkout@v4
+        if: env.HAS_SECRETS == 'true'
+        with:
+          persist-credentials: false
+      - name: Install MongoDB's tools
+        if: env.HAS_SECRETS == 'true'
+        run: |
+          curl -fsSLo tools.deb --retry 3 https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2404-x86_64-100.13.0.deb
+          sudo apt-get install -y -qq ./tools.deb > /dev/null
+      - name: Dump and encrypt
+        if: env.HAS_SECRETS == 'true'
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+        run: bash scripts/backup.sh pathfinder.archive.gz.gpg
+      - name: Try the restore on a scratch database
+        if: env.HAS_SECRETS == 'true'
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/
+        run: |
+          bash scripts/restore.sh pathfinder.archive.gz.gpg
+          count=$(docker exec ${{ job.services.scratch.id }} mongosh --quiet --eval '
+            db.getMongo().getDBNames().filter((n) => !["admin", "config", "local"].includes(n))
+              .reduce((t, n) => t + db.getSiblingDB(n).users.countDocuments(), 0)')
+          [ "$count" -gt 0 ] || { echo "::error::The backup restored without any users in it."; exit 1; }
+          echo "The backup restores correctly."
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_SECRETS == 'true'
+        with:
+          name: pathfinder-backup-${{ github.run_id }}
+          path: pathfinder.archive.gz.gpg
+          retention-days: 7
+          if-no-files-found: error

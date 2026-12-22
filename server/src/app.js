@@ -6,8 +6,10 @@ import cors from "cors";
 import helmet from "helmet";
 import compression from "compression";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
-import mongoose from "mongoose";
-import { aiEnabled } from "./services/llm/index.js";
+import { health } from "./services/health.js";
+import { logError, requestId, requestLog } from "./services/log.js";
+import { browserReportOrigin } from "./services/monitoring.js";
+import { countFeatures } from "./services/usage.js";
 import authRoutes from "./routes/auth.js";
 import socialRoutes from "./routes/social.js";
 import aiRoutes from "./routes/ai.js";
@@ -29,6 +31,7 @@ import progressRoutes from "./routes/progress.js";
 import marketRoutes from "./routes/market.js";
 import profileRoutes from "./routes/profiles.js";
 import internalRoutes from "./routes/internal.js";
+import usageRoutes from "./routes/usage.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(here, "../../client/dist");
@@ -40,6 +43,7 @@ export function createApp({ rateLimits = true } = {}) {
   const app = express();
   // Behind Render/Railway/Nginx the client IP comes from X-Forwarded-For
   app.set("trust proxy", 1);
+  app.use("/api", requestLog());
 
   app.use(
     helmet({
@@ -50,7 +54,7 @@ export function createApp({ rateLimits = true } = {}) {
           styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://accounts.google.com/gsi/style"],
           fontSrc: ["'self'", "https://fonts.gstatic.com"],
           imgSrc: ["'self'", "data:", "https://avatars.githubusercontent.com"],
-          connectSrc: ["'self'", "https://accounts.google.com/gsi/"],
+          connectSrc: ["'self'", "https://accounts.google.com/gsi/", ...[browserReportOrigin()].filter(Boolean)],
           frameSrc: ["https://accounts.google.com/gsi/", "https://appleid.apple.com"],
           frameAncestors: ["'none'"],
           // Hosts terminate HTTPS themselves; forcing upgrades breaks plain-http installs (e.g. Docker on a LAN)
@@ -90,10 +94,12 @@ export function createApp({ rateLimits = true } = {}) {
   }
 
   // Used by the hosting platform's health check: 503 tells it to restart/hold traffic
-  app.get("/api/health", (_req, res) => {
-    const up = mongoose.connection.readyState === 1;
-    res.status(up ? 200 : 503).json({ ok: up, db: up ? "connected" : "disconnected", ai: aiEnabled() });
+  app.get("/api/health", async (_req, res) => {
+    const h = await health();
+    res.status(h.ok ? 200 : 503).json(h);
   });
+  app.use(countFeatures);
+  app.use("/api/usage", usageRoutes);
   app.use("/api/auth", authRoutes);
   app.use("/api/auth", socialRoutes);
   app.use("/api/account", accountRoutes);
@@ -130,6 +136,8 @@ export function createApp({ rateLimits = true } = {}) {
       res.setHeader("Content-Security-Policy", `default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' ${PYODIDE}; connect-src ${PYODIDE}`);
       next();
     });
+    // Source maps are for Sentry only, even if deleting them after the upload failed
+    app.use(/.*\.map$/, (_req, res) => res.status(404).end());
     app.use(
       express.static(CLIENT_DIST, {
         index: false,
@@ -146,13 +154,14 @@ export function createApp({ rateLimits = true } = {}) {
   }
 
   // Express 5 forwards async errors here
-  app.use((err, _req, res, _next) => {
+  app.use((err, req, res, _next) => {
     if (err.name === "AbortError" && res.destroyed) return; // they pressed Stop or left
     if (err.type === "entity.parse.failed") return res.status(400).json({ error: "Invalid JSON body" });
     if (err.type === "entity.too.large") return res.status(413).json({ error: "Request is too large" });
     if (err.name === "CastError" || err.name === "ValidationError") return res.status(400).json({ error: "Invalid data" });
-    console.error(err);
-    res.status(500).json({ error: "Something went wrong on the server" });
+    logError(err, "request failed", { method: req.method, path: req.originalUrl.split("?")[0].slice(0, 200) });
+    if (res.headersSent) return res.end();
+    res.status(500).json({ error: "Something went wrong on the server", requestId: requestId() });
   });
 
   return app;

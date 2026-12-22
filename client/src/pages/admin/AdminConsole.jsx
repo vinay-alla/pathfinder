@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { Activity, Ban, BadgeCheck, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, HeartHandshake, Search, ShieldCheck, Trash2, Users, X } from "lucide-react";
 import { api } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
-import { ErrorNote, LoadingButton, PageHeader, Select } from "../../components/ui.jsx";
+import { ErrorNote, LoadingButton, Select } from "../../components/ui.jsx";
+import DayBars from "../../components/DayBars.jsx";
+import AdminTabs from "./AdminTabs.jsx";
 import Modal from "../../components/Modal.jsx";
 import Spinner from "../../components/Spinner.jsx";
 
 const ROLES = ["student", "recruiter", "college", "mentor", "admin"];
-const fmtDay = (d) => new Date(d + "T00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
 export default function AdminConsole() {
   const [stats, setStats] = useState(null);
@@ -19,7 +20,7 @@ export default function AdminConsole() {
 
   return (
     <div className="space-y-6">
-      <PageHeader tag="Admin" title="Admin Console" subtitle="Platform health, growth and user management." />
+      <AdminTabs title="Admin Console" subtitle="Platform health, growth and user management." />
       <ErrorNote error={error} />
       {stats ? <Overview s={stats} /> : !error && <div className="grid h-40 place-items-center"><Spinner /></div>}
       <UserTable />
@@ -39,7 +40,6 @@ function Overview({ s }) {
     ["AI provider", s.services.ai, s.services.aiProvider || "Live", "Sample responses"],
     ["Email", s.services.email, "SMTP configured", "Console only"],
   ];
-  const max = Math.max(1, ...s.signups.map((d) => d.signups));
   const total30 = s.signups.reduce((a, d) => a + d.signups, 0);
 
   return (
@@ -61,27 +61,7 @@ function Overview({ s }) {
             <h2 className="font-bold text-ink-900">New sign-ups</h2>
             <span className="text-xs text-slate-500">{total30} in the last 30 days</span>
           </div>
-          {/* Single-series bars; each bar has a hover tooltip, and the summary is announced for screen readers */}
-          <p className="sr-only">
-            {s.signups.map((d) => `${fmtDay(d.day)}: ${d.signups}`).join(", ")}
-          </p>
-          <div aria-hidden className="flex h-40 items-end gap-[3px]">
-            {s.signups.map((d) => (
-              <div key={d.day} className="group relative flex h-full flex-1 items-end">
-                <div
-                  className="w-full rounded-t-[4px] bg-ink-600 transition group-hover:bg-aqua-500"
-                  style={{ height: d.signups ? `max(${(d.signups / max) * 100}%, 4px)` : "2px", opacity: d.signups ? 1 : 0.25 }}
-                />
-                <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded-lg bg-ink-950 px-2 py-1 text-[11px] whitespace-nowrap text-white group-hover:block">
-                  {fmtDay(d.day)}: {d.signups}
-                </span>
-              </div>
-            ))}
-          </div>
-          <div className="mt-2 flex justify-between text-[11px] text-slate-600">
-            <span>{fmtDay(s.signups[0].day)}</span>
-            <span>Today</span>
-          </div>
+          <DayBars data={s.signups.map((d) => ({ day: d.day, n: d.signups }))} />
         </div>
         <div className="card space-y-3">
           <h2 className="font-bold text-ink-900">Services</h2>

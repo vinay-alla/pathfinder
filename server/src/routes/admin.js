@@ -10,6 +10,9 @@ import { deleteUserData } from "../services/accounts.js";
 import { aiEnabled, llmStats, providerLabel } from "../services/llm/index.js";
 import { addDays, dayOf } from "../services/day.js";
 import { isDemo } from "../services/demo.js";
+import { dataSources } from "../services/sources.js";
+import { JOBS, runJob } from "../services/scheduler.js";
+import { flushUsage, usageReport } from "../services/usage.js";
 import { mailEnabled } from "../services/mailer.js";
 import { disconnectUser, notifyUser } from "../realtime.js";
 
@@ -53,6 +56,23 @@ router.get("/stats", async (_req, res) => {
     jobs,
     services: { ai: aiEnabled(), aiProvider: providerLabel(), aiStats: llmStats(), email: mailEnabled(), database: mongoose.connection.readyState === 1 },
   });
+});
+
+// ---- Usage and data sources ------------------------------------------------------
+router.get("/usage", async (req, res) => {
+  await flushUsage(); // include the last few seconds
+  const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+  res.json(await usageReport({ days, demo: req.query.demo === "1" }));
+});
+
+router.get("/sources", async (_req, res) => res.json(await dataSources()));
+
+router.post("/jobs/:name/run", async (req, res) => {
+  if (!Object.hasOwn(JOBS, req.params.name)) return res.status(404).json({ error: "Unknown job" });
+  const r = await runJob(req.params.name, { trigger: "admin" });
+  if (r.busy) return res.status(409).json({ error: "It's already running. Check again in a minute." });
+  // A failed run is a result to show, not a failed request
+  res.json({ ok: r.ok, error: r.error || "", result: r.result ?? null, sources: await dataSources() });
 });
 
 router.get("/users", async (req, res) => {

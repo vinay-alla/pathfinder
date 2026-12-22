@@ -59,6 +59,9 @@ docker run -p 5000:5000 -e NODE_ENV=production -e MONGODB_URI="mongodb+srv://...
 | `INTERNAL_CRON_TOKEN` | no | Random string that lets GitHub Actions start scheduled jobs. See [Scheduled jobs](#scheduled-jobs) |
 | `JOB_FEEDS` | no | Which job sources to use, e.g. `remotive,arbeitnow`. `none` turns live listings off |
 | `PROFILE_SYNC` | no | Which coding profiles to read, e.g. `github,codeforces`. `none` turns it off |
+| `SENTRY_DSN`, `VITE_SENTRY_DSN` | no | Error reports from the server and the browser. See [Error reports](#error-reports) |
+| `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | no | Let the build upload source maps, so browser errors show real code |
+| `LOG_LEVEL` | no | `debug`, `info` (default), `warn` or `error` |
 | `PYTHON_JUDGE` | no | `off` stops the server re-running Python solutions, which needs about 100 MB while one runs. Python solves then don't score |
 
 ## Email
@@ -102,6 +105,47 @@ Live job listings, skill demand and coding profiles are refreshed on a timer, bu
 3. In GitHub, open **Actions → Scheduled jobs → Run workflow** to check it.
 
 If your site isn't at the address in the workflow, add a repository variable named `SITE_URL`. GitHub pauses schedules after 60 days without a commit.
+
+## Error reports
+
+Off until configured. Reports contain the error and where in the code it happened. Names, emails, cookies, page addresses, request bodies and IP addresses are removed before sending (`services/monitoring.js`, `client/src/lib/monitoring.js`).
+
+1. Create a free account at sentry.io and two projects: **Node.js** and **React**.
+2. In Render, set `SENTRY_DSN` to the Node.js project's DSN and `VITE_SENTRY_DSN` to the React project's DSN.
+3. For readable browser errors, create an organization token in Sentry (**Settings → Auth Tokens**) and set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` (its short name) and `SENTRY_PROJECT` (the React project's short name).
+4. Redeploy: the `VITE_` and source-map settings are read during the build. Source maps are uploaded to Sentry, deleted from the build, and never served.
+
+## Logs and health
+
+Logs are JSON, one line per request, without query strings, bodies or headers. Each line has a `req` id that is also returned as `X-Request-Id` and included in "Something went wrong" replies, so one failure can be found in Render's log search.
+
+`GET /api/health` reports the database, live connection, AI provider's last result, last job-feed refresh and uptime. Only a lost database makes it answer 503.
+
+## Backups
+
+`.github/workflows/backup.yml` runs every night: it dumps the database, encrypts it with AES-256 before writing it to disk, restores it into a throwaway database to prove it works, and keeps it for 7 days as a GitHub artifact.
+
+**This repository is public, so anyone signed in to GitHub can download the artifact.** Its passphrase is all that protects it, and a copy someone downloads can be attacked for years. Use a long random passphrase, or make the repository private.
+
+1. In Atlas, open **Database Access** and add a user for backups with only the built-in role **Only read any database**.
+2. In GitHub, open **Settings → Secrets and variables → Actions** and add:
+   - `MONGODB_URI`: that user's connection string, including the database name
+   - `BACKUP_PASSPHRASE`: a random passphrase of at least 20 characters, for example from a password manager. **Keep a copy there too**: without it no backup can be opened.
+3. Open **Actions → Database backup → Run workflow** to check it.
+
+Without both secrets the workflow does nothing.
+
+**To restore**, download the artifact from the workflow run and unzip it. You need `bash`, `gpg` and MongoDB's database tools. Restore under another name first and look at it. The address must **not** include a database name; the names come from the backup:
+
+```bash
+MONGODB_URI="mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/" BACKUP_PASSPHRASE="..." bash scripts/restore.sh pathfinder.archive.gz.gpg --nsFrom "pathfinder.*" --nsTo "restored.*"
+```
+
+To replace the live data, run it with `--drop` instead of the `--ns` options, as a user that can write. That deletes each collection in the backup before restoring it, so anything newer than the backup is lost.
+
+## Usage counts
+
+The admin console's **Usage** page shows page views and feature use, counted by Pathfinder itself as daily totals (`services/usage.js`). No ids, IP addresses or devices are stored, browsers that send Do Not Track or Global Privacy Control aren't counted, and totals are deleted after 180 days. **Data sources** shows each feed's last run, item counts and errors, with a button to refresh now.
 
 **Upgrading from a version before cookie sessions:** everyone is signed out once and has to sign in again.
 

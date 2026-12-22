@@ -1,5 +1,6 @@
 // "Continue with Google / Apple / GitHub / email link".
 // Each provider only works once its keys are configured; /providers tells the client which are on.
+import { log, logError } from "../services/log.js";
 import { Router } from "express";
 import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
@@ -179,7 +180,7 @@ router.get("/github/callback", async (req, res) => {
     startSession(req, res, result.account);
     res.redirect(`${base}/oauth/complete`);
   } catch (err) {
-    console.error("[github]", err.message);
+    logError(err, "GitHub sign-in failed");
     fail("github_failed");
   }
 });
@@ -198,7 +199,7 @@ router.post("/email-link", async (req, res) => {
 
   const base = baseUrl(req);
   if (!base) {
-    console.error("[auth] APP_URL is not set; cannot send sign-in links in production.");
+    log.error("APP_URL is not set, so sign-in links can't be sent");
     return res.json({ message: GENERIC });
   }
   const token = crypto.randomBytes(32).toString("base64url");

@@ -19,6 +19,9 @@ export async function userFromToken(token) {
   return { user };
 }
 
+/** Who is asking, if anyone. For pages that work signed out too. */
+export const currentUser = async (req) => (await userFromToken(sessionToken(req.headers.cookie))).user || null;
+
 export async function requireAuth(req, res, next) {
   const token = sessionToken(req.headers.cookie);
   const { user, status, error } = await userFromToken(token);

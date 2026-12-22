@@ -5,6 +5,7 @@
 // - Offline (or after a failure) the feature's sample response is returned with _mock: true.
 // - Every reply is parsed and validated against the sample's shape (see schema.js). An invalid
 //   reply is retried once with the validation errors fed back to the model.
+import { log } from "../log.js";
 import { schemaFrom, validate } from "./schema.js";
 import { partialJSON } from "./sse.js";
 import { gemini } from "./providers/gemini.js";
@@ -32,7 +33,17 @@ export const providerLabel = () => {
 // Counters for the admin console and the eval scripts
 const stats = { calls: 0, ok: 0, retries: 0, invalid: 0, errors: 0, fallbacks: 0 };
 export const llmStats = () => ({ ...stats });
-export const resetLlmStats = () => Object.keys(stats).forEach((k) => (stats[k] = 0));
+const last = { okAt: null, errorAt: null };
+export const resetLlmStats = () => {
+  Object.keys(stats).forEach((k) => (stats[k] = 0));
+  Object.assign(last, { okAt: null, errorAt: null });
+};
+/** off: no key. idle: not used since the server started. */
+export function llmHealth() {
+  const provider = activeProvider();
+  const status = !provider ? "off" : !last.okAt && !last.errorAt ? "idle" : last.okAt >= last.errorAt ? "ok" : "failing";
+  return { status, provider: provider?.name || null, lastOkAt: last.okAt };
+}
 
 /** Pulls the JSON object out of a reply that may have fences or stray prose around it. */
 export function extractJSON(text) {
@@ -93,15 +104,17 @@ export async function generateJSON(prompt, fallback, opts = {}) {
       const v = validate(parsed, schema);
       if (v.ok) {
         stats.ok++;
+        last.okAt = new Date();
         return v.value;
       }
       stats.invalid++;
-      console.warn(`[llm] ${provider.name} reply failed validation (attempt ${attempt + 1}):`, v.errors.slice(0, 4).join("; "));
+      log.warn({ provider: provider.name, attempt: attempt + 1, problems: v.errors.slice(0, 4) }, "AI reply failed validation");
       ask = `${prompt}\n\nYour previous reply did not match the required JSON shape:\n- ${v.errors.join("\n- ")}\nReply again with ONLY the corrected JSON object.`;
     } catch (err) {
       if (opts.signal?.aborted) throw Object.assign(new Error("Stopped"), { name: "AbortError" });
       stats.errors++;
-      console.error(`[llm] ${provider.name} call failed:`, err.message);
+      last.errorAt = new Date();
+      log.warn({ provider: provider.name, status: err.status, reason: err.message }, "AI call failed");
       // Rate limits and server errors are worth one more try; bad keys and bad requests are not
       if (!(err.status === 429 || err.status >= 500 || err.name === "TimeoutError")) break;
       await sleep(800 * (attempt + 1));
