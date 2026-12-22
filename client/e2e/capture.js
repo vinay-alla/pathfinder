@@ -1,5 +1,5 @@
 // Captures the README media from a freshly seeded local instance:
-//   docs/screenshots/*.png  - nine key screens
+//   docs/screenshots/*.png  - the key screens
 //   docs/demo.gif           - a ~60-second tour (needs ffmpeg: FFMPEG=path or ffmpeg on PATH)
 //
 //   npm run build && npm run screenshots          (PW_CHANNEL=chrome to use installed Chrome)
@@ -109,6 +109,11 @@ await page.getByText(/% match/).first().waitFor();
 await shot("10-jobs");
 await go("/app/progress");
 await shot("11-progress");
+await signIn("admin@demo.pathfinder.local", "admin");
+await go("/app/admin/sources");
+await page.getByRole("region", { name: "Remotive" }).waitFor();
+await shot("13-data-sources");
+await signIn(PRIYA);
 await page.evaluate(() => localStorage.setItem("pf_theme", "dark"));
 await go("/app");
 await shot("12-home-dark");
@@ -190,6 +195,21 @@ await t("button", /Run ATS scan/).click();
 await pause(3000);
 await scroll(700);
 await pause(1500);
+// Live update: a recruiter, signed in elsewhere, moves this student while their page is open
+const tourAsStudent = "arjun@demo.pathfinder.local";
+await tour.request.post(`${BASE}/api/auth/login`, { data: { email: tourAsStudent, password: "demo1234", role: "student" } });
+await tour.goto(`${BASE}/app/jobs`);
+await pause(2500);
+await t("tab", /My applications/).click();
+await pause(1500);
+const elsewhere = await browser.newContext();
+await elsewhere.request.post(`${BASE}/api/auth/login`, { data: { email: "recruiter@demo.pathfinder.local", password: "demo1234", role: "recruiter" } });
+const csrf = (await elsewhere.cookies()).find((c) => c.name === "pf_csrf").value;
+const { candidates } = await (await elsewhere.request.get(`${BASE}/api/recruiter/candidates?limit=50`)).json();
+const arjun = candidates.find((c) => c.name.startsWith("Arjun"));
+await elsewhere.request.patch(`${BASE}/api/recruiter/pipeline/${arjun.id || arjun._id}`, { headers: { "X-CSRF-Token": csrf }, data: { status: "hired" } });
+await tour.locator('[aria-current="step"]').filter({ hasText: "Offer" }).first().waitFor();
+await pause(3000);
 // The college and mentor portals: swap the session, then load that role's home page
 const tourAs = async (email, role) => {
   await tour.request.post(`${BASE}/api/auth/login`, { data: { email, password: "demo1234", role } });

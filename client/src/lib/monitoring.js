@@ -12,6 +12,9 @@ const MASKS = [
 ];
 export const mask = (s) => MASKS.reduce((t, [rx, to]) => t.replace(rx, to), String(s)).slice(0, 500);
 
+// A frame of the page itself is named after the page's address, which can hold a sign-in token
+const frame = ({ vars: _vars, abs_path: _path, ...f }) => ({ ...f, ...(f.filename && { filename: String(f.filename).replace(/[?#].*$/, "") }) });
+
 export function scrub(event) {
   const { event_id, timestamp, platform, level, release, environment, sdk, debug_meta } = event;
   return {
@@ -19,7 +22,7 @@ export function scrub(event) {
     sdk: { ...sdk, settings: { infer_ip: "never" } }, // otherwise Sentry notes the visitor's address
     ...(event.message && { message: mask(event.message) }),
     exception: event.exception && {
-      values: event.exception.values?.map((e) => ({ type: e.type, value: mask(e.value || ""), mechanism: e.mechanism && { type: e.mechanism.type, handled: e.mechanism.handled }, stacktrace: e.stacktrace })),
+      values: event.exception.values?.map((e) => ({ type: e.type, value: mask(e.value || ""), mechanism: e.mechanism && { type: e.mechanism.type, handled: e.mechanism.handled }, stacktrace: e.stacktrace && { frames: e.stacktrace.frames?.map(frame) } })),
     },
   };
 }

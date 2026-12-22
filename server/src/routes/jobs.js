@@ -54,15 +54,16 @@ router.get("/", async (req, res) => {
   ]);
   const applied = new Set(mine.map((a) => String(a.job)));
   const wanted = marketFilter(req.query);
+  // Rank first, then write out only the page that's asked for
   const list = [
-    ...jobs.map((j) => ({ ...publicJob(j, jobMatch(me, j)), source: "platform", applied: applied.has(String(j._id)) })).filter(wanted),
-    ...live
-      .filter((j) => (!source || source === "market" || j.source === source) && wanted(j))
-      .map((j) => ({ ...publicMarketJob(j), match: jobMatch(me, j) })),
+    ...jobs.filter((j) => wanted({ ...j, postedAt: j.createdAt })).map((j) => ({ j, at: +j.createdAt, match: jobMatch(me, j), own: true })),
+    ...live.filter((j) => (!source || source === "market" || j.source === source) && wanted(j)).map((j) => ({ j, at: +j.postedAt, match: jobMatch(me, j) })),
   ];
-  if (req.query.sort === "new") list.sort((a, b) => new Date(b.postedAt) - new Date(a.postedAt));
-  else list.sort((a, b) => b.match.score - a.match.score || new Date(b.postedAt) - new Date(a.postedAt));
-  res.json({ market, total: list.length, page, pages: Math.max(1, Math.ceil(list.length / PAGE)), jobs: list.slice((page - 1) * PAGE, page * PAGE), skillsKnown: me.skills.length });
+  list.sort(req.query.sort === "new" ? (a, b) => b.at - a.at : (a, b) => b.match.score - a.match.score || b.at - a.at);
+  const shown = list
+    .slice((page - 1) * PAGE, page * PAGE)
+    .map(({ j, match, own }) => (own ? { ...publicJob(j, match), source: "platform", applied: applied.has(String(j._id)) } : { ...publicMarketJob(j), match }));
+  res.json({ market, total: list.length, page, pages: Math.max(1, Math.ceil(list.length / PAGE)), jobs: shown, skillsKnown: me.skills.length });
 });
 
 router.get("/applications", async (req, res) => {

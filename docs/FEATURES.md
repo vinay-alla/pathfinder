@@ -103,6 +103,7 @@ client/src
 client/public         icons, manifest, Open Graph image, robots.txt, code-runner + python-runner workers
 client/test           Vitest + React Testing Library (components, problem bank, sandbox worker)
 client/e2e            Playwright flows and the README screenshot/GIF capture script
+docs/PERFORMANCE.md        load-test results (server/scripts/load-test.js)
 scripts/backup.sh, restore.sh  encrypted database backups
 .github/workflows/backup.yml  nightly backup with a test restore
 .github/workflows/ci.yml  lint + unit tests + build + Playwright on every push

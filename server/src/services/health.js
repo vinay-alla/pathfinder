@@ -2,7 +2,7 @@
 // or a failing AI provider is reported, but must not make the host restart the site.
 import mongoose from "mongoose";
 import { realtimeStatus } from "../realtime.js";
-import { enabledFeeds, marketStatus } from "./jobFeeds/index.js";
+import { clearMarketCache, enabledFeeds, marketStatus } from "./jobFeeds/index.js";
 import { aiEnabled, llmHealth } from "./llm/index.js";
 
 const REMEMBER = 60_000; // the host asks every few seconds
@@ -18,7 +18,10 @@ async function feedHealth() {
   feeds = { at: Date.now(), value: { status, updatedAt } };
   return feeds.value;
 }
-export const forgetFeedHealth = () => (feeds = { at: 0, value: null });
+export const forgetFeedHealth = () => {
+  clearMarketCache();
+  feeds = { at: 0, value: null };
+};
 
 export async function health() {
   const up = mongoose.connection.readyState === 1;

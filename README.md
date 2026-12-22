@@ -13,9 +13,9 @@ It finds your skill gaps, builds your roadmap, drills you on code and interviews
 ![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white)
 ![Playwright](https://img.shields.io/badge/E2E-Playwright-2EAD33)
 
-[Try it](#try-it-in-two-minutes) · [Features](#what-it-does) · [Engineering](#engineering-highlights) · [Architecture](#architecture) · [Run locally](#run-it-locally) · [Docs](#documentation)
+[Try it](#try-it-in-two-minutes) · [Features](#what-it-does) · [Engineering](#engineering-highlights) · [Architecture](#architecture) · [Real time](#real-time-architecture) · [Run locally](#run-it-locally) · [Docs](#documentation)
 
-![60-second tour: skill gap, roadmap, lesson, coding practice, mock interview, ATS scan, college and mentor portals](docs/demo.gif)
+![60-second tour: skill gap, roadmap, lesson, coding practice, mock interview, ATS scan, a live application update, college and mentor portals](docs/demo.gif)
 
 </div>
 
@@ -50,7 +50,9 @@ Open the [live demo](https://pathfinder-a22q.onrender.com/login), choose the rol
 | **Resume and ATS** | Import an existing resume (PDF or text), builder with PDF download, a score out of 100 with points per section, a bullet rewriter, and readiness for 22 companies |
 | **Communication Lab** | Timed speeches, group discussions with 4 AI personas, daily vocabulary, and workplace phrases in 12 languages |
 | **Project Library** | Project ideas with testable milestones, GitHub import, and a Skill Vault that backs each skill with project evidence |
-| **Jobs** | Openings ranked by how well you fit, with matched and missing skills (one click adds the missing ones to your roadmap), applications you can follow from applied to offer |
+| **Jobs** | Openings from recruiters on Pathfinder and live listings from other job sites, ranked by how well you fit, with matched and missing skills (one click adds the missing ones to your roadmap). Applications update live from applied to offer |
+| **Skill demand** | What employers ask for right now, worked out from the live listings, always with the number of adverts behind it |
+| **Coding profiles** | GitHub and Codeforces, synced daily and counted only after you prove the account is yours |
 | **Progress** | Weekly score trends, your employability index over time, days practised, and a history where every past review, speech and interview can be read again |
 
 | For everyone else | |
@@ -58,7 +60,7 @@ Open the [live demo](https://pathfinder-a22q.onrender.com/login), choose the rol
 | **Recruiters** | Job posts with applicants, candidates ranked by verified scores, job matching, a drag-and-drop pipeline, interview scheduling and talent analytics |
 | **Colleges** | Cohort readiness bands, at-risk students and placement outcomes, after an admin verifies the institution |
 | **Mentors** | Mentees' progress, written feedback, and goals with due dates |
-| **Admins** | Platform stats, service health, user management and college verification |
+| **Admins** | Platform stats, anonymous usage counts, the health of every data source with "Refresh now", user management and college verification |
 
 Every module is described in [docs/FEATURES.md](docs/FEATURES.md).
 
@@ -70,22 +72,23 @@ Every module is described in [docs/FEATURES.md](docs/FEATURES.md).
 | ![Practice](docs/screenshots/4-practice-coding.png) **Practice**: JS/Python graded on hidden and stress tests | ![Mock interview](docs/screenshots/5-mock-interview.png) **Mock Interview**: timed, voice or typed, graded per answer | ![Recruiter pipeline](docs/screenshots/6-recruiter-pipeline.png) **Recruiter Pipeline**: shortlist → interview → hire |
 | ![Jobs](docs/screenshots/10-jobs.png) **Jobs**: ranked by fit, missing skills one click from the roadmap | ![Progress](docs/screenshots/11-progress.png) **Progress**: weekly trends and every past session | ![Dark mode](docs/screenshots/12-home-dark.png) **Dark mode**: with today's plan on Home |
 | ![College dashboard](docs/screenshots/7-college-dashboard.png) **College Portal**: cohort readiness, placements and at-risk students | ![Mentor view of a mentee](docs/screenshots/8-mentor-mentee.png) **Mentor Portal**: scores, goals with due dates and feedback | ![Mentors & College](docs/screenshots/9-mentors-and-college.png) **Mentors & College**: students choose who sees their progress |
+| ![Data sources](docs/screenshots/13-data-sources.png) **Data sources**: when each live feed last worked, and refresh now | | |
 
 ## Engineering highlights
 
 - **Swappable LLM provider with validated output.** All 19 AI features go through one `generateJSON()` call. `LLM_PROVIDER` picks Gemini or Claude, and without a key the app runs on built-in samples. Every reply is checked against a schema taken from that feature's sample, and an invalid reply is retried with the exact errors sent back to the model ([details](docs/EVALS.md#2-schema-validation-and-retry-for-every-ai-json-response)).
-- **Scoring that is tested, with its limits written down.** The ATS scorer is deterministic, so the same resume always gets the same score. A 15-resume golden set checks score bands and rankings, and it exposed two real limitations: strong resumes all score 96–100, and applying for the wrong role costs too little ([results](docs/EVALS.md#1-ats-scorer-golden-set)).
-- **Two sandboxes for student code.** In the browser, code runs in a Web Worker with its own Content-Security-Policy and no DOM access, for instant feedback. An accepted JavaScript solution is then run again on the server inside QuickJS (a JavaScript engine compiled to WebAssembly) in a worker thread with memory, stack and time limits, so a score can't be faked from the browser. The 41 problems share 127 hidden edge cases, and 14 add a stress input that brute force can't finish in time. Every case is checked against a reference solution, in both sandboxes.
+- **Scoring that is tested, with its limits written down.** The ATS scorer is deterministic, so the same resume always gets the same score. A golden set of 27 resumes checks score bands and rankings. It exposed two faults, strong resumes bunching at 96–100 and the wrong role costing too little, and guided the recalibration that fixed them ([results](docs/EVALS.md#1-ats-scorer-golden-set)).
+- **Two sandboxes for student code.** In the browser, code runs in a Web Worker with its own Content-Security-Policy and no DOM access, for instant feedback. An accepted solution is then run again on the server, so a score can't be faked from the browser: JavaScript inside QuickJS (a JavaScript engine compiled to WebAssembly) in a worker thread, Python in a separate process with no files, network, environment or child processes. Both have memory and time limits. The 41 problems share 127 hidden edge cases, and 14 add a stress input that brute force can't finish in time. Every case is checked against a reference solution, in both sandboxes.
 - **Tested at three levels, all in CI.**
 
   | Level | Tests | What they cover |
   | --- | --- | --- |
-  | Server | 164 | API, the five core flows, resume import, daily plan rules, job matching, server code judge, LLM layer and ATS scorer, against an in-memory MongoDB |
-  | Client | 82 | Components, problem bank and code sandbox (Vitest + React Testing Library) |
-  | End to end | 15 | 11 user journeys (onboarding to roadmap, coding in both languages, mock interview including resuming after a refresh, resume, applying to a job, recruiter, college, mentor and admin) plus axe-core WCAG 2.1 AA checks of the main screens in light and dark mode (Playwright) |
+  | Server | 267 | API, core flows, sessions and CSRF, live updates, streaming, job feeds and their failure modes, both code judges, LLM layer, ATS scorer and error-report scrubbing, against an in-memory MongoDB with no network |
+  | Client | 86 | Components, problem bank and code sandbox (Vitest + React Testing Library) |
+  | End to end | 24 | User journeys for every role, a live update across two browsers, a streamed interview reply, job listings with the feeds on and off, and axe-core WCAG 2.1 AA checks in light and dark mode (Playwright) |
 
 - **Privacy is the student's choice.** Students decide whether recruiters can see them (applying to a job shares the profile with that recruiter only), confirm their own college, and can end a mentorship at any time. Recruiters' private notes never reach students or colleges. Anyone can export their data or delete their account.
-- **Production basics.** Helmet CSP, rate limits, bcrypt, sessions revoked on password change, single-use reset and sign-in links, and Google, Apple and GitHub sign-in when configured.
+- **Production basics.** httpOnly session cookies with CSRF protection, Helmet CSP, rate limits, sessions revoked on password change, JSON logs with request ids, error reports with personal details removed, nightly encrypted backups that are test-restored, and Google, Apple and GitHub sign-in when configured.
 
 ## Architecture
 
@@ -105,10 +108,59 @@ flowchart TB
   LLM -. "no key or failure" .-> S["Built-in samples"]
 ```
 
+## Real-time architecture
+
+```mermaid
+flowchart LR
+  subgraph Sources
+    R["Remotive"]
+    A["Arbeitnow"]
+    P["GitHub and Codeforces"]
+  end
+  GA["GitHub Actions schedule"] -- "protected endpoint" --> S["Scheduler<br/>one run at a time"]
+  T["Timer while awake"] --> S
+  R & A & P -- "8s timeout, retry,<br/>circuit breaker" --> S
+  S --> DB[("MongoDB<br/>listings, daily skill demand,<br/>profiles, last run of each feed")]
+  DB --> API["Express API<br/>checks who may see what"]
+  API -- "JSON" --> UI["React app"]
+  API -- "Socket.IO: something changed" --> UI
+  L["Gemini or Claude"] -- "text as it is written" --> API
+  API -- "SSE stream" --> UI
+```
+
+- **Events carry no data.** A socket event only says "your applications changed"; the browser then asks the API, which checks permissions as always. A live connection can't show anyone more than a page load would, and a missed event costs a refresh, not a wrong screen.
+- **Text streams, scores don't.** Follow-up questions, code reviews and rewrites appear as they are written. A score is shown only once the whole reply has arrived and passed its schema check.
+- **Every source can fail.** If a feed is down, the page keeps the last listings and says when they were updated. With no data, it says so and never fills in numbers.
+- **The schedule survives a sleeping server.** The free plan stops the process when nobody visits, so GitHub Actions wakes it and starts each job. A database lock stops two runs overlapping.
+
+### Measured
+
+| | On a laptop | On 0.1 CPU, like the free plan |
+| --- | --- | --- |
+| A recruiter's click until every open tab of the student hears | 6 ms (100 tabs, 500 connections) | 99 ms (40 tabs, 200 connections) |
+| Live listings, requests a second | 5,164 | 90 |
+| Jobs ranked for a student, requests a second | 552, up from 223 | 10 |
+| One page of 5,000 ranked candidates | 2.1 ms, down from 1,935 ms | not measured |
+
+Medians, with method and limits in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+
+### Data sources
+
+| Source | Used for | Refreshed | Terms |
+| --- | --- | --- | --- |
+| [Remotive](https://remotive.com) | Remote jobs worldwide | Every 6 hours (Remotive publishes to its API 24 hours late) | Named and linked on every listing, and open to everyone without an account |
+| [Arbeitnow](https://www.arbeitnow.com) | Jobs, mostly in Germany | Every 6 hours | Linked on every listing. Free for non-commercial use |
+| [GitHub](https://docs.github.com/rest) | Repositories and activity of linked accounts | Daily | Public data through the official API |
+| [Codeforces](https://codeforces.com/apiHelp) | Rating and solved problems of linked accounts | Daily | Public data, one request every 2 seconds |
+
+Adzuna, the one source with Indian listings, needs a paid licence for this use, and LeetCode forbids scraping, so neither is used ([why](docs/REALTIME_PLAN.md)).
+
+## Built with
+
 | Layer | Built with |
 | --- | --- |
-| Client | React 19, React Router 7, Vite 7, Tailwind CSS 4, Web Workers, Pyodide, Web Speech API |
-| Server | Node.js, Express 5, Mongoose 9, JWT, bcrypt, Helmet |
+| Client | React 19, React Router 7, Vite 7, Tailwind CSS 4, Socket.IO, Web Workers, Pyodide, Web Speech API |
+| Server | Node.js 22, Express 5, Mongoose 9, Socket.IO, QuickJS, Pyodide, pino, JWT, bcrypt, Helmet |
 | AI | Gemini or Claude behind one interface, with offline samples as the fallback |
 | Quality | Vitest, React Testing Library, node:test, Playwright, ESLint, GitHub Actions |
 | Hosting | Render and MongoDB Atlas from [render.yaml](render.yaml), or Docker |
@@ -125,7 +177,7 @@ flowchart TB
 
 ## Run it locally
 
-You need Node.js 20.19 or later. No database or API key is required.
+You need Node.js 20.19 or later (22.15 or later for Python solutions to be re-checked and scored). No database or API key is required.
 
 ```bash
 git clone https://github.com/vinay-alla/pathfinder.git
@@ -152,6 +204,7 @@ Re-running the seed replaces only `@demo.pathfinder.local` accounts. Don't run i
 | --- | --- |
 | Lint, server tests, client tests and build | `npm run check` |
 | Playwright end-to-end flows | `npm run e2e` |
+| Load test | `npm run load-test --prefix server` |
 | Interview grader eval (needs an AI key) | `npm run eval:interview` |
 | Re-capture the screenshots and GIF | `npm run build --prefix client && npm run screenshots --prefix client` |
 
@@ -159,7 +212,9 @@ Re-running the seed replaces only `@demo.pathfinder.local` accounts. Don't run i
 
 - The interview grader's consistency eval (20 answers × 3 runs) is built, but so far it has only run on the offline samples, not a live model.
 - Voice input needs Chrome or Edge. Typing works everywhere.
-- The ATS scorer separates weak from strong resumes well, but not good from excellent.
+- The live listings are mostly remote or in Germany. There is no free source for India whose terms allow this use.
+- The ATS scorer knows a role only by its keywords, so it can't judge depth or truth.
+- Everything runs on one small free server. [PERFORMANCE](docs/PERFORMANCE.md) shows where that stops being enough.
 
 ## Documentation
 
@@ -167,5 +222,7 @@ Re-running the seed replaces only `@demo.pathfinder.local` accounts. Don't run i
 | --- | --- |
 | [Features](docs/FEATURES.md) | Every module in detail, plus the project structure |
 | [Evaluations](docs/EVALS.md) | ATS golden set, AI output validation, grader eval and code runner limits |
-| [Deployment](docs/DEPLOYMENT.md) | Render + MongoDB Atlas, Docker, environment variables and security notes |
+| [Performance](docs/PERFORMANCE.md) | Load tests of live updates and the jobs endpoints |
+| [Deployment](docs/DEPLOYMENT.md) | Render + MongoDB Atlas, Docker, environment variables, backups and security notes |
+| [Project status](PROJECT_STATUS.md) | What works, what doesn't, and the open risks |
 | [Demo script](docs/DEMO_SCRIPT.md) | A 10-minute walkthrough covering all five roles |

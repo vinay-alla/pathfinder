@@ -1,10 +1,10 @@
 # Pathfinder: project status
 
-Updated 21 December 2026, after the safety fixes, the five core flows, three new features and the redesign. The first audit (at commit `3cdf065`) is in this file's git history.
+Updated 22 December 2026, after the eight-phase real-time work (plan and data-source terms in [docs/REALTIME_PLAN.md](docs/REALTIME_PLAN.md)). **None of that work is live yet:** the live site runs commit `64a3e6b` until the newer commits are pushed.
 
 **What Pathfinder is for.** A student picks a target role, finds out what they are missing, learns and practises it, and builds evidence that recruiters, colleges and mentors can trust.
 
-**How this was checked.** 164 server tests and 82 client tests against an in-memory database, 11 Playwright journeys and 4 automated accessibility checks (axe-core, WCAG 2.1 AA) through the built app, `npm audit` with no warnings, lint and build, plus a visual check of the main screens in light and dark mode at desktop and phone widths.
+**How this was checked.** 267 server tests and 86 client tests, 24 Playwright tests through the built app (including accessibility checks, axe-core WCAG 2.1 AA, in light and dark mode), lint and build, a load test ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)), and the backup and restore scripts against a real MongoDB. The job sites' real replies were checked by hand once; the tests use recorded shapes.
 
 ---
 
@@ -13,9 +13,9 @@ Updated 21 December 2026, after the safety fixes, the five core flows, three new
 | Part | What is used |
 | --- | --- |
 | Frontend | React 19, Vite 7, Tailwind CSS 4 (design tokens, light and dark themes), React Router. Student code runs in browser workers (JavaScript, and Python through Pyodide loaded from a CDN) |
-| Backend | Node 20.19+, Express 5, Mongoose 9, Helmet, rate limiting. Accepted JavaScript solutions are re-run in QuickJS (WebAssembly) in a worker thread |
+| Backend | Node 20.19+, Express 5, Mongoose 9, Helmet, rate limiting. Accepted solutions are re-run on the server: JavaScript in QuickJS in a worker thread, Python in a locked-down process. Socket.IO for live updates |
 | Database | MongoDB. Atlas free cluster when live. Locally, an embedded MongoDB starts by itself if `MONGODB_URI` is not set |
-| Auth | Email and password (bcrypt), 7-day JWT with revocation, Google, GitHub, Apple, email link, password reset, email verification |
+| Auth | Email and password (bcrypt), 7-day session in an httpOnly cookie, with CSRF protection and revocation, Google, GitHub, Apple, email link, password reset, email verification |
 | AI | Gemini or Anthropic behind one service. Falls back to clearly flagged sample results that never count as scores |
 | Email | Nodemailer, only if `SMTP_URL` is set |
 | Hosting | Render free plan (one service serves API and client), deployed on every push to `main` |
@@ -101,6 +101,7 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 
 | | Feature | Notes |
 | --- | --- | --- |
+| ✅ | Load test | Live updates and jobs endpoints, on a laptop and in a container the size of the free plan |
 | ✅ | CI (with accessibility checks), automatic deployment, health check | |
 | ✅ | Structured logs, health report | JSON lines with a request id; `/api/health` covers the database, live connection, AI and job feeds |
 | ✅ | Usage counts | Daily totals of page views and feature use on the admin's Usage page. Nobody is identified |
@@ -137,6 +138,20 @@ All critical and high items from the first audit are fixed: demo accounts can't 
 | Low | The interview grader hasn't been checked for consistency on the live model |
 | Low | The server judge runs one submission per language at a time (20 queued at most) on the free plan's small CPU |
 
+**Remaining risks after the real-time work**, from a review of everything changed since `64a3e6b`
+
+| | Risk | What would fix it |
+| --- | --- | --- |
+| High | This is a large change (about 175 files) going live in one deploy. It touches sign-in for every request, and everyone has to sign in once more | Take a database backup first, deploy at a quiet time, then sign in, submit a solution and open Jobs on the live site. Render can roll back to the previous deploy in one click |
+| High | The live site has 0.1 CPU. In a container that size it ranks jobs for about 10 students a second, and a class opening the page together would wait | A paid instance; the code has no obvious slow step left |
+| Medium | Live data depends on two small free sources. Either can change its format or terms, and neither covers India. Arbeitnow allows non-commercial use only | Watch the Data sources page; get a licensed Indian source and Arbeitnow's agreement before charging money |
+| Medium | Several parts have never run for real: Sentry, the backup and schedule workflows, email, and streaming with the live model. They were tested against stand-ins | Set them up (list below) and check each once |
+| Medium | Python solutions run in a process on the web server. It has no files, network, secrets or child processes, but it isn't a container, and it shares the free plan's 512 MB | Move code checking to its own service when there is money for one, or set `PYTHON_JUDGE=off` |
+| Medium | One server only. Live events, usage counts waiting to be saved, job caches and circuit breakers are kept in memory | Socket.IO's Redis adapter and a shared cache, before adding a second instance |
+| Low | GitHub turns schedules off after 60 days without a commit, which would quietly stop refreshes and backups | Check the Actions tab, and the dates on the Data sources page |
+| Low | Page views can be inflated by anyone who sends requests on purpose, since nobody is identified | Treat the counts as a guide |
+| Low | A tab signed out from another tab keeps its live connection until it's closed. Events carry no data, so nothing leaks | Close connections per session |
+
 **Fresh clone:** works with no `.env`. The first run downloads a MongoDB program; end-to-end tests need a Playwright browser; the live demo takes up to a minute to wake.
 
 ---
@@ -147,7 +162,7 @@ Done: P0 safety, P1 five core flows, P2 daily plan, progress timeline and job ma
 
 **Left, and needing the owner's accounts**
 
-1. Set up a free email service and add `SMTP_URL` on Render (turns on verification and password reset).
+1. Set up a free email service and add `SMTP_URL` on Render, using port 2525 (turns on verification and password reset).
 2. Publish the Google sign-in app (it is in Testing mode).
-3. Error monitoring (for example a free Sentry project and `SENTRY_DSN`) and Atlas backups (paid tiers only; or a scheduled `mongodump`).
+3. Set `INTERNAL_CRON_TOKEN` on Render and as a GitHub secret (dependable refreshes), `MONGODB_URI` and `BACKUP_PASSPHRASE` as GitHub secrets (backups), and `SENTRY_DSN` and `VITE_SENTRY_DSN` on Render (error reports). Steps in [DEPLOYMENT](docs/DEPLOYMENT.md).
 4. Record a short demo video for the README.

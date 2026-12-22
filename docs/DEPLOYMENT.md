@@ -51,7 +51,7 @@ docker run -p 5000:5000 -e NODE_ENV=production -e MONGODB_URI="mongodb+srv://...
 | `APP_URL` | yes, live | Your public URL (e.g. `https://pathfinder.onrender.com`). Email links are only built from this in production, and an `https` address makes the session cookie `Secure` |
 | `SMTP_URL` | no | Turns on email: verification, sign-in links, password reset and private sign-up. See [Email](#email) below; **on Render's free plan the port must be 2525 (Brevo) or 2587 (Resend)** |
 | `MAIL_FROM` | with `SMTP_URL` | Sender, e.g. `Pathfinder <you@example.com>`. It must be an address the provider has verified |
-| `CLIENT_ORIGIN` | no | Only if you host the frontend on a different domain |
+| `CLIENT_ORIGIN` | no | Lets pages on another address read the public API. The app itself must be served from the same address as the API, because sessions are cookies |
 | `GOOGLE_CLIENT_ID` | no | Turns on "Continue with Google". Create an OAuth client ID (Web) in Google Cloud Console and add your site to Authorized JavaScript origins |
 | `APPLE_CLIENT_ID` | no | Turns on "Continue with Apple" (a Services ID; needs a paid Apple developer account). Register your domain and `<APP_URL>/login` as the return URL |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | no | Turns on "Continue with GitHub". Create an OAuth App with callback `<APP_URL>/api/auth/github/callback` |

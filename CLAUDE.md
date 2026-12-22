@@ -12,6 +12,7 @@ npm run server                         # API on :5000 (embedded MongoDB in serve
 npm run client                         # Vite on :5173, proxies /api to :5000
 npm run seed --prefix server           # demo data; stop the server first (embedded DB allows one process)
 npm run check                          # lint, server tests, client tests, client build
+npm run load-test --prefix server      # API and live-update load test (docs/PERFORMANCE.md)
 npm run e2e                            # builds the client, then Playwright (PW_CHANNEL=chrome uses installed Chrome)
 
 # a single test

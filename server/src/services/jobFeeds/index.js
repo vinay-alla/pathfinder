@@ -90,7 +90,8 @@ export async function refreshFeeds() {
 
 // Listings change a few times a day but are read on every visit to Jobs, so keep them in memory
 let cache = null;
-export const clearMarketCache = () => (cache = null);
+let statusCache = null;
+export const clearMarketCache = () => (cache = statusCache = null);
 export async function marketJobs() {
   if (cache?.until > Date.now()) return cache.jobs;
   const on = enabledFeeds().map((f) => f.id);
@@ -101,7 +102,11 @@ export async function marketJobs() {
 
 /** How fresh the listings are, for the "Updated ... ago" line. */
 export async function marketStatus() {
-  const [runs, counts] = await Promise.all([FeedRun.find().lean(), ExternalJob.aggregate([{ $group: { _id: "$source", n: { $sum: 1 } } }])]);
+  if (!(statusCache?.until > Date.now())) {
+    const [runs, counts] = await Promise.all([FeedRun.find().lean(), ExternalJob.aggregate([{ $group: { _id: "$source", n: { $sum: 1 } } }])]);
+    statusCache = { runs, counts, until: Date.now() + 60_000 };
+  }
+  const { runs, counts } = statusCache;
   const sources = enabledFeeds().map(({ id, name, homepage, about }) => {
     const run = runs.find((r) => r._id === id);
     return { id, name, homepage, about, count: counts.find((c) => c._id === id)?.n || 0, updatedAt: run?.okAt || null, failing: Boolean(run?.error) };
