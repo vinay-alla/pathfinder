@@ -10,6 +10,8 @@ import { buildJourney } from "../../lib/journey.js";
 import JourneyPath from "../../components/JourneyPath.jsx";
 import Spinner from "../../components/Spinner.jsx";
 import TodayPlan from "../../components/TodayPlan.jsx";
+import MarketPulse from "../../components/MarketPulse.jsx";
+import { useDemand } from "../../lib/demand.js";
 import WelcomeGuide from "../../components/WelcomeGuide.jsx";
 
 function greeting() {
@@ -23,6 +25,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [learn, setLearn] = useState(null);
   const [opps, setOpps] = useState([]);
+  const demand = useDemand(user.targetRole);
 
   useEffect(() => {
     api("/dashboard").then(setD).catch((e) => setError(e.message));
@@ -121,6 +124,17 @@ export default function Home() {
           )}
         </div>
       </div>
+
+      <MarketPulse
+        demand={demand}
+        role={user.targetRole}
+        limit={6}
+        action={
+          <Link to="/app/skill-gap" className="btn-ghost py-1.5 text-xs">
+            Compare with my skills <ArrowRight className="size-3.5" />
+          </Link>
+        }
+      />
 
       {/* Metrics */}
       <div>

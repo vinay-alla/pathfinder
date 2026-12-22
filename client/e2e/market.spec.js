@@ -40,3 +40,18 @@ test("market jobs: with the feeds off, Pathfinder jobs still work and the page s
   await expect(page.getByText("Live listings from other job sites aren't available right now.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Graduate Full Stack Engineer" })).toBeVisible();
 });
+
+test("market pulse: Home charts live demand for the student's role, with its source and trend", async ({ page }) => {
+  await signInWithToken(page, demo("sneha"));
+  await page.goto("/app");
+  const pulse = page.getByRole("region", { name: "Market pulse" });
+  await expect(pulse.getByRole("listitem").first()).toHaveText(/SQL.*up 20% this week.*60%/);
+  await expect(pulse.getByText(/Based on 40 Data Analyst adverts/)).toBeVisible();
+  // Every row shares one scale, so a bigger share is always a longer bar
+  const widths = await pulse.getByRole("listitem").evaluateAll((rows) => rows.map((r) => r.querySelector("[aria-hidden] > .block").getBoundingClientRect().width));
+  expect(widths).toEqual([...widths].sort((a, b) => b - a));
+  expect(widths[1] / widths[0]).toBeCloseTo(50 / 60, 1);
+  await feeds(page, false);
+  await page.reload();
+  await expect(pulse.getByText(/isn't enough live job data/)).toBeVisible();
+});

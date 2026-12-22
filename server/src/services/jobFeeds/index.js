@@ -5,7 +5,7 @@
 // JOB_FEEDS picks the sources ("remotive,arbeitnow"); "none" turns them off.
 import ExternalJob, { MAX_AGE_DAYS } from "../../models/ExternalJob.js";
 import FeedRun from "../../models/FeedRun.js";
-import { extractSkills, roleOf } from "../skills.js";
+import { extractSkills, isTechnical, roleOf } from "../skills.js";
 import { arbeitnow } from "./arbeitnow.js";
 import { remotive } from "./remotive.js";
 
@@ -37,7 +37,7 @@ export function toJob(adapter, raw, now = Date.now()) {
   const role = roleOf(job.title);
   const skills = extractSkills(`${job.title}\n${text}`);
   // The feeds also carry nurses, drivers and sales reps; and without skills there is nothing to match on
-  if (skills.length < (role ? 1 : 3)) return null;
+  if (role ? !skills.length : skills.filter(isTechnical).length < 3) return null;
   return { ...job, source: adapter.id, role, skills: skills.slice(0, 20), description: text.length > 500 ? `${text.slice(0, 500).replace(/\s\S*$/, "")} …` : text, fingerprint: fingerprint(job) };
 }
 

@@ -4,6 +4,8 @@ import { AlertTriangle, ArrowRight, Building2, CheckCircle2, Clock, Gauge, Spark
 import { post } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
 import { COMPANIES, ROLES } from "../../lib/constants.js";
+import MarketPulse, { DemandChip } from "../../components/MarketPulse.jsx";
+import { demandIn, useDemand } from "../../lib/demand.js";
 import { ErrorNote, LoadingButton, MockNote, PageHeader, ProgressBar, Ring } from "../../components/ui.jsx";
 
 const PRIORITY = {
@@ -20,6 +22,7 @@ export default function SkillGap() {
   const [result, setResult] = useState(user.skillGap || null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const demand = useDemand(result?.role || role);
 
   const analyze = async () => {
     setLoading(true);
@@ -134,7 +137,7 @@ export default function SkillGap() {
                   <div className="space-y-2">
                     {result.missingSkills?.map((m) => (
                       <div key={m.skill} className={`rounded-lg border px-3 py-2 text-xs ${PRIORITY[m.priority] || PRIORITY.low}`}>
-                        <b>{m.skill}</b> <span className="opacity-70">· {m.priority}</span>
+                        <b>{m.skill}</b> <span className="opacity-70">· {m.priority}</span> <DemandChip skill={demandIn(demand, m.skill)} demand={demand} />
                         <div className="opacity-80">{m.why}</div>
                       </div>
                     ))}
@@ -177,10 +180,14 @@ export default function SkillGap() {
               </div>
             )}
 
+            {demand?.available ? (
+              <MarketPulse demand={demand} role={result.role} />
+            ) : (
             <div className="card">
-              <h3 className="mb-4 flex items-center gap-2 font-bold text-ink-900">
+              <h3 className="flex items-center gap-2 font-bold text-ink-900">
                 <TrendingUp className="size-5 text-ink-600" /> Industry demand
               </h3>
+              <p className="mb-4 text-xs text-slate-500">The AI&apos;s own estimate. Live job data isn&apos;t available for this right now.</p>
               <div className="space-y-3">
                 {result.industryDemand?.map((s) => (
                   <div key={s.skill}>
@@ -193,6 +200,7 @@ export default function SkillGap() {
                 ))}
               </div>
             </div>
+            )}
           </div>
         </>
       )}

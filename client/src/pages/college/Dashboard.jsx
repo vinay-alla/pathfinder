@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import { Activity, AlertTriangle, ArrowRight, Award, Briefcase, Gauge, Users } from "lucide-react";
 import { api } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
-import { ErrorNote, PageHeader } from "../../components/ui.jsx";
+import { ErrorNote, PageHeader, Select } from "../../components/ui.jsx";
+import MarketPulse from "../../components/MarketPulse.jsx";
+import { useDemand } from "../../lib/demand.js";
 import { BarCard, Loading, RiskChips, StatTile } from "../../components/progress.jsx";
 import { STATUS_META } from "../recruiter/status.js";
 import { Avatar } from "../recruiter/shared.jsx";
@@ -80,6 +82,8 @@ export default function CollegeDashboard() {
             />
           </div>
 
+          <CohortMarket roles={d.targetRoles} />
+
           <div className="card">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="flex items-center gap-2 font-bold text-ink-900">
@@ -121,6 +125,24 @@ export default function CollegeDashboard() {
         </>
       )}
     </div>
+  );
+}
+
+function CohortMarket({ roles }) {
+  const [role, setRole] = useState(roles[0]?.role || "");
+  const demand = useDemand(role);
+  return (
+    <MarketPulse
+      demand={demand}
+      role={role}
+      action={
+        roles.length > 0 && (
+          <div className="w-64">
+            <Select ariaLabel="Target role" value={role} onChange={setRole} options={roles.map((r) => [r.role, `${r.role} (${r.count})`])} />
+          </div>
+        )
+      }
+    />
   );
 }
 

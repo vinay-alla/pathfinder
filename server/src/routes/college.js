@@ -56,11 +56,14 @@ router.get("/overview", requireVerified, async (req, res) => {
   const stats = cohortStats(cohort);
   const allPipes = cohort.flatMap((c) => c._pipes);
   const count = (s) => allPipes.filter((p) => p.status === s).length;
+  const byRole = new Map();
+  for (const { targetRole: r } of cohort) if (r !== "Not set") byRole.set(r, (byRole.get(r) || 0) + 1);
   const studentsAt = (s) => cohort.filter((c) => c.placement === s).length;
 
   res.json({
     institution: institution(req.user),
     ...stats,
+    targetRoles: [...byRole].map(([role, count]) => ({ role, count })).sort((a, b) => b.count - a.count),
     placements: {
       // Pipeline entries across all recruiters, and distinct students by their furthest stage
       entries: STATUSES.filter((s) => s !== "new").map((s) => ({ status: s, count: count(s) })),

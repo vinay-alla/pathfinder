@@ -47,9 +47,9 @@ Weight skills by what ${company || "top tech companies"} asks for in ${role} int
   }),
 });
 
-export const roadmap = ({ role, level, hours, gaps = [], interests = [] }) => ({
+export const roadmap = ({ role, level, hours, gaps = [], wanted = [], interests = [] }) => ({
   prompt: `Create a placement-preparation roadmap for a ${level} student targeting "${role}", studying ${hours} hours/day.
-${gaps.length ? `Their skill-gap analysis says they are missing: ${gaps.slice(0, 8).map((g) => `${g.skill} (${g.priority})`).join(", ")}. Cover every high-priority one.\n` : ""}${interests.length ? `Interests: ${interests.slice(0, 10).join(", ")}.\n` : ""}Return JSON:
+${gaps.length ? `Their skill-gap analysis says they are missing: ${gaps.slice(0, 8).map((g) => `${g.skill} (${g.priority})`).join(", ")}. Cover every high-priority one, in that order.\n` : ""}${wanted.length ? `Share of current job adverts for this role that ask for each skill: ${wanted.join(", ")}. Teach the more wanted ones earlier where prerequisites allow.\n` : ""}${interests.length ? `Interests: ${interests.slice(0, 10).join(", ")}.\n` : ""}Return JSON:
 {
   "stages": [
     {

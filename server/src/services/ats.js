@@ -28,6 +28,17 @@ export const ROLE_KEYWORDS = {
   "Product Manager": ["Product Strategy", "Roadmapping", "User Research", "A/B Testing", "SQL", "Analytics", "Agile", "Stakeholder Management", "PRD", "Jira", "Wireframing", "Metrics"],
   "UI / UX Designer": ["Figma", "User Research", "Wireframing", "Prototyping", "Design Systems", "Usability Testing", "Accessibility", "Interaction Design", "Information Architecture", "Adobe XD", "HTML", "CSS"],
   "Cybersecurity Engineer": ["Network Security", "Linux", "Python", "Penetration Testing", "OWASP", "SIEM", "Firewalls", "Cryptography", "Incident Response", "Wireshark", "Vulnerability Assessment", "Burp Suite"],
+  "Computer Vision Engineer": ["Python", "OpenCV", "Computer Vision", "Deep Learning", "PyTorch", "TensorFlow", "Image Processing", "Object Detection", "YOLO", "C++", "NumPy", "CUDA"],
+  "Cloud Solutions Architect": ["AWS", "Azure", "GCP", "Kubernetes", "Terraform", "Docker", "Microservices", "System Design", "Serverless", "Networking", "IAM", "Cost Optimization"],
+  "Security Analyst (SOC)": ["SIEM", "Splunk", "Incident Response", "Threat Detection", "Log Analysis", "Wireshark", "Linux", "Networking", "MITRE ATT&CK", "Firewalls", "Vulnerability Assessment", "Python"],
+  "Blockchain Developer": ["Solidity", "Ethereum", "Smart Contracts", "Web3.js", "Hardhat", "JavaScript", "Node.js", "Cryptography", "DeFi", "Rust", "React", "Git"],
+  "Game Developer": ["Unity", "C#", "Unreal Engine", "C++", "3D Math", "Game Physics", "Shaders", "Blender", "Animation", "Multiplayer", "OOP", "Git"],
+  "Embedded / IoT Engineer": ["Embedded C", "C++", "Microcontrollers", "RTOS", "Arduino", "Raspberry Pi", "I2C", "SPI", "UART", "MQTT", "Linux", "PCB Design"],
+  "Database Administrator": ["SQL", "MySQL", "PostgreSQL", "Oracle", "SQL Server", "MongoDB", "Performance Tuning", "Backup and Recovery", "Replication", "Indexing", "Linux", "Bash"],
+  "Business Analyst": ["SQL", "Excel", "Power BI", "Tableau", "Requirements Gathering", "Stakeholder Management", "User Stories", "Process Mapping", "Data Analysis", "UAT", "Agile", "Jira"],
+  "Technical Support Engineer": ["Troubleshooting", "Linux", "Windows", "Networking", "Active Directory", "Ticketing", "SQL", "Customer Support", "ServiceNow", "Zendesk", "Office 365", "Jira"],
+  "Salesforce Developer": ["Salesforce", "Apex", "SOQL", "Lightning Web Components", "Visualforce", "JavaScript", "REST API", "Triggers", "Flows", "Salesforce DX", "CRM", "Git"],
+  "SAP Consultant": ["SAP", "SAP S/4HANA", "ABAP", "SAP HANA", "SAP Fiori", "SAP FICO", "SAP MM", "SAP SD", "ERP", "Business Processes", "Requirements Gathering", "Data Migration"],
 };
 
 const STRONG_VERBS = [

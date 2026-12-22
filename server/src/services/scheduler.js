@@ -3,9 +3,11 @@
 // Render's free plan sleeps, so the first is the dependable one and the last fills gaps.
 import JobRun from "../models/JobRun.js";
 import { refreshJobs } from "./refreshJobs.js";
+import { aggregateDemand } from "./skillDemand.js";
 
 export const JOBS = {
   refreshJobs: { everyHours: 6, about: "Fetches live job listings and tells students about strong matches", run: refreshJobs },
+  aggregateDemand: { everyHours: 24, about: "Works out which skills the listings ask for, per role", run: aggregateDemand },
 };
 
 const LOCK = 10 * 60_000;

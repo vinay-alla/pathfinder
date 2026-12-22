@@ -80,6 +80,7 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 | ✅ | Mentor and college links | |
 | ✅ | Notifications | Pushed live to the in-app bell over Socket.IO; checked every minute while the connection is down. No email or phone push |
 | ⚠️ | Live job listings | Remotive and Arbeitnow, refreshed every 6 hours, on Jobs and a public page. No India-specific source: Adzuna needs a paid licence for this use. Arbeitnow is free for non-commercial use only |
+| ⚠️ | Skill demand | Real figures from the live listings, with sample size shown. The sample is small and mostly German or remote, so it says little about India. Trends appear after a week of collecting |
 | ⚠️ | Scheduled jobs | Work while the server is awake. The dependable GitHub schedule needs `INTERNAL_CRON_TOKEN` set in both places |
 | ✅ | Streaming AI | Follow-up questions, code review, bullet rewrites and discussion replies type out live, with Stop. Scores wait for the complete, validated reply |
 | ✅ | Live updates | Applications, mentor feedback, the recruiter board and applicants, and college approval update without a reload. A Live indicator shows the connection |

@@ -3,6 +3,8 @@ import { CalendarDays, CheckCircle2, ChevronDown, Circle, ExternalLink, Layers, 
 import { api, post } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
 import { LEVELS, ROLES } from "../../lib/constants.js";
+import { DemandChip, DemandSource } from "../../components/MarketPulse.jsx";
+import { demandIn, useDemand } from "../../lib/demand.js";
 import { ErrorNote, LoadingButton, MockNote, PageHeader, ProgressBar, Ring, Select } from "../../components/ui.jsx";
 
 export default function Roadmap() {
@@ -44,6 +46,7 @@ export default function Roadmap() {
     }
   };
 
+  const demand = useDemand(user.targetRole || role);
   const stages = roadmap?.stages || [];
   const topics = stages.flatMap((s) => s.topics);
   const progress = topics.length ? Math.round((topics.filter((t) => t.done).length / topics.length) * 100) : 0;
@@ -89,6 +92,7 @@ export default function Roadmap() {
 
       {stages.length > 0 && (
         <div className="space-y-3">
+          {demand?.available && <DemandSource demand={demand} />}
           {stages.map((s, i) => {
             const done = s.topics.filter((t) => t.done).length;
             const pct = s.topics.length ? Math.round((done / s.topics.length) * 100) : 0;
@@ -122,6 +126,7 @@ export default function Roadmap() {
                       <div key={j} className="rounded-xl border border-ink-950/10 p-4">
                         <div className="flex items-center justify-between gap-3">
                           <span className={`font-medium ${t.done ? "text-slate-500 line-through" : "text-ink-900"}`}>{t.title}</span>
+                          <span className="ml-auto">{!t.done && <DemandChip skill={demandIn(demand, t.title)} demand={demand} />}</span>
                           <button onClick={() => toggle(i, j, !t.done)} aria-label="Toggle topic">
                             {t.done ? <CheckCircle2 className="size-5 text-emerald-500" /> : <Circle className="size-5 text-slate-300 hover:text-ink-600" />}
                           </button>

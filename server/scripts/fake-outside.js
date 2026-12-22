@@ -5,6 +5,9 @@ import http from "node:http";
 import ExternalJob from "../src/models/ExternalJob.js";
 import FeedRun from "../src/models/FeedRun.js";
 import { clearMarketCache, refreshFeeds } from "../src/services/jobFeeds/index.js";
+import SkillDemand from "../src/models/SkillDemand.js";
+import { addDays, dayOf } from "../src/services/day.js";
+import { clearDemandCache } from "../src/services/skillDemand.js";
 import { arbeitnowReply, remotiveReply } from "../test/fixtures/feeds.js";
 
 let reply = null;
@@ -32,7 +35,21 @@ export async function setFeeds(on) {
   process.env.JOB_FEEDS = on ? "remotive,arbeitnow" : "none";
   await Promise.all([ExternalJob.deleteMany(), FeedRun.deleteMany()]);
   clearMarketCache();
-  if (on) await refreshFeeds();
+  await SkillDemand.deleteMany();
+  clearDemandCache();
+  if (!on) return;
+  await refreshFeeds();
+  const snapshot = (day, sql) => ({
+    day,
+    role: "Data Analyst",
+    listings: 40,
+    sources: ["remotive", "arbeitnow"],
+    skills: [["SQL", sql], ["Python", 50], ["Power BI", 30], ["Excel", 20]].map(([skill, share]) => ({ skill, share, n: (share * 40) / 100 })),
+    companies: [{ name: "Nordwerk GmbH", n: 4 }],
+    locations: [{ name: "Remote", n: 22 }, { name: "Berlin", n: 9 }],
+    at: new Date(),
+  });
+  await SkillDemand.create([snapshot(addDays(dayOf(), -7), 50), snapshot(dayOf(), 60)]);
 }
 
 /** Wraps the app with the test-only switches. */

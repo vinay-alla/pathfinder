@@ -3,7 +3,11 @@
 import { ROLE_KEYWORDS } from "./ats.js";
 
 // Too vague in an advert ("great analytics", "networking events") to count as a skill someone asks for
-const VAGUE = new Set(["Metrics", "Analytics", "Networking", "Monitoring", "Debugging", "Dashboards", "Authentication", "Test Cases"]);
+const VAGUE = new Set(["Metrics", "Analytics", "Networking", "Monitoring", "Debugging", "Dashboards", "Authentication", "Test Cases", "Animation", "Multiplayer", "Replication", "Indexing", "Ticketing", "Triggers", "Flows", "Customer Support", "Business Processes"]);
+
+// Asked for in every kind of office job, so on their own they don't make a listing a technology job
+const OFFICE = new Set(["Excel", "CRM", "ERP", "SAP", "Jira", "Agile", "Stakeholder Management", "Data Analysis", "Troubleshooting", "Windows", "Office 365", "Requirements Gathering"]);
+export const isTechnical = (skill) => !OFFICE.has(skill);
 
 // How a skill is written when it isn't simply its name. Short or everyday words only count in the
 // exact capitals people use for the technology.
@@ -43,6 +47,32 @@ const WRITTEN = {
   "User Research": /\buser research\b|\bUX research\b/i,
   "Responsive Design": /\bresponsive (?:web )?design\b/i,
   iOS: /\biOS\b/,
+  Unity: /\bUnity(?:3D)?\b/,
+  Blender: /\bBlender\b/,
+  Rust: /\bRust\b/,
+  Oracle: /\bOracle\b/,
+  Apex: /\bApex\b|\bAPEX\b/,
+  Windows: /\bWindows\b/,
+  Splunk: /\bSplunk\b/i,
+  GCP: /\bGCP\b|google cloud/i,
+  IAM: /\bIAM\b|identity and access management/i,
+  SPI: /\bSPI\b/,
+  UAT: /\bUAT\b|user acceptance test/i,
+  CRM: /\bCRM\b/,
+  ERP: /\bERP\b/,
+  SAP: /\bSAP\b/,
+  DeFi: /\bDeFi\b/,
+  "SAP S/4HANA": /\bS\/4\s*HANA\b/i,
+  "SAP HANA": /\bSAP HANA\b/i,
+  "SAP FICO": /\bSAP[- ]FI(?:\/?CO)?\b/i,
+  "SQL Server": /\b(?:MS|Microsoft)?\s?SQL[- ]Server\b|\bMSSQL\b/i,
+  "Embedded C": /\bembedded[- ]C\b/i,
+  "Smart Contracts": /\bsmart contracts?\b/i,
+  "Web3.js": /\bweb3\b/i,
+  Microcontrollers: /\bmicro-?controllers?\b|\bmikrocontroller/i,
+  "User Stories": /\buser stor(?:y|ies)\b/i,
+  "Office 365": /\b(?:Office|Microsoft|M) ?365\b/i,
+  "Requirements Gathering": /\brequirements? (?:gathering|elicitation|analysis|engineering)\b/i,
 };
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
