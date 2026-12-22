@@ -82,6 +82,9 @@ const userSchema = new mongoose.Schema(
     verifyTokenExpires: Date,
     verifySentAt: Date,
 
+    // Public profiles the student linked, by site (services/profiles.js)
+    codingProfiles: mongoose.Schema.Types.Mixed,
+
     // AI outputs
     skillGap: mongoose.Schema.Types.Mixed,
     roadmap: { stages: [stageSchema], generatedAt: Date },
@@ -128,6 +131,7 @@ userSchema.methods.toPublic = function () {
   delete o.dailyPlan;
   delete o.snapshots;
   delete o.jobAlert;
+  delete o.codingProfiles; // GET /api/profiles
   delete o.resetTokenHash;
   delete o.resetTokenExpires;
   delete o.verifyTokenHash;

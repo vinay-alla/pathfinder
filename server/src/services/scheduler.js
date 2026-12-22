@@ -4,10 +4,12 @@
 import JobRun from "../models/JobRun.js";
 import { refreshJobs } from "./refreshJobs.js";
 import { aggregateDemand } from "./skillDemand.js";
+import { syncProfiles } from "./profiles.js";
 
 export const JOBS = {
   refreshJobs: { everyHours: 6, about: "Fetches live job listings and tells students about strong matches", run: refreshJobs },
   aggregateDemand: { everyHours: 24, about: "Works out which skills the listings ask for, per role", run: aggregateDemand },
+  syncProfiles: { everyHours: 24, about: "Refreshes linked GitHub and Codeforces profiles", run: syncProfiles },
 };
 
 const LOCK = 10 * 60_000;

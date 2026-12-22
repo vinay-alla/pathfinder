@@ -1,4 +1,8 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { BadgeCheck, ExternalLink, Hourglass, ShieldCheck } from "lucide-react";
+import { ProfileFacts, ProfileIcon } from "../../../components/profileStats.jsx";
+import { api } from "../../../lib/api.js";
 
 export default function SkillVault({ vault, onOpenProject }) {
   if (!vault) return null;
@@ -68,6 +72,37 @@ export default function SkillVault({ vault, onOpenProject }) {
           </div>
         )}
       </div>
+      <PublicEvidence />
+    </div>
+  );
+}
+
+function PublicEvidence() {
+  const [sites, setSites] = useState({});
+  useEffect(() => {
+    api("/profiles").then((r) => setSites(r.profiles)).catch(() => {});
+  }, []);
+  const linked = Object.entries(sites).filter(([, s]) => s.profile?.stats);
+  return (
+    <div className="card space-y-3">
+      <h2 className="font-bold text-ink-900">From your coding profiles</h2>
+      {linked.map(([kind, s]) => (
+        <div key={kind} className="flex items-start gap-3 text-sm text-slate-600">
+          <ProfileIcon kind={kind} className="mt-0.5 size-4 shrink-0 text-ink-600" />
+          <div>
+            <b className="text-ink-900">
+              {s.name}: {s.profile.username}
+            </b>{" "}
+            <span className={`chip ${s.profile.verified ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{s.profile.verified ? "Self-linked, publicly verified" : "Self-linked, not proven yet"}</span>
+            <div>
+              <ProfileFacts kind={kind} stats={s.profile.stats} />
+            </div>
+          </div>
+        </div>
+      ))}
+      <Link to="/app/settings" className="inline-block text-sm font-semibold text-ink-700 underline">
+        {linked.length ? "Manage profiles in Settings" : "Link GitHub or Codeforces in Settings"}
+      </Link>
     </div>
   );
 }

@@ -27,6 +27,7 @@ import bankRoutes from "./routes/bank.js";
 import jobRoutes from "./routes/jobs.js";
 import progressRoutes from "./routes/progress.js";
 import marketRoutes from "./routes/market.js";
+import profileRoutes from "./routes/profiles.js";
 import internalRoutes from "./routes/internal.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -107,6 +108,7 @@ export function createApp({ rateLimits = true } = {}) {
   app.use("/api/jobs", jobRoutes);
   app.use("/api/progress", progressRoutes);
   app.use("/api/market", marketRoutes);
+  app.use("/api/profiles", profileRoutes);
   app.use("/api/internal", internalRoutes);
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 

@@ -11,10 +11,18 @@ import { clearDemandCache } from "../src/services/skillDemand.js";
 import { arbeitnowReply, remotiveReply } from "../test/fixtures/feeds.js";
 
 let reply = null;
+let githubBio = "";
+function github(url) {
+  const now = new Date().toISOString();
+  if (url.includes("/repos")) return [{ fork: false, size: 9, language: "TypeScript", stargazers_count: 1, pushed_at: now }, { fork: false, size: 9, language: "Python", stargazers_count: 0, pushed_at: now }];
+  if (url.includes("/events")) return [{ type: "PushEvent", created_at: now }];
+  return { id: 9001, login: "e2e-student", bio: githubBio };
+}
 const realFetch = globalThis.fetch;
 globalThis.fetch = (url, opts) => {
   if (String(url).startsWith("https://remotive.com/")) return Promise.resolve(Response.json(remotiveReply()));
   if (String(url).startsWith("https://www.arbeitnow.com/")) return Promise.resolve(Response.json(arbeitnowReply()));
+  if (String(url).startsWith("https://api.github.com/")) return Promise.resolve(Response.json(github(String(url))));
   if (!String(url).startsWith("https://generativelanguage.googleapis.com/")) return realFetch(url, opts);
   const pieces = JSON.stringify(reply).match(/.{1,8}/gs);
   const enc = new TextEncoder();
@@ -60,6 +68,10 @@ export function withFakeOutside(app) {
     for await (const c of req) body += c;
     if (req.url === "/__e2e/feeds") {
       await setFeeds(JSON.parse(body).on);
+      return res.end("ok");
+    }
+    if (req.url === "/__e2e/github") {
+      githubBio = JSON.parse(body).bio;
       return res.end("ok");
     }
     reply = JSON.parse(body || "{}").reply || null;

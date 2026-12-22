@@ -28,6 +28,10 @@ services:
         sync: false # optional; 24+ random characters, same as the GitHub secret. Runs scheduled jobs
       - key: JOB_FEEDS
         sync: false # optional; empty = remotive,arbeitnow; none = no live job listings
+      - key: PROFILE_SYNC
+        sync: false # optional; empty = github,codeforces; none = linked profiles aren't read
+      - key: GITHUB_TOKEN
+        sync: false # optional; a token with no permissions, for more GitHub requests an hour
       - key: RECRUITER_SIGNUP_CODE
         sync: false # optional; leave empty to close recruiter sign-up
       - key: APP_URL

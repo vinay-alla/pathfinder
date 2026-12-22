@@ -7,14 +7,14 @@ name: Scheduled jobs
 on:
   schedule:
     - cron: "17 */6 * * *" # refreshJobs
-    - cron: "47 20 * * *" # aggregateDemand, 02:17 in India
+    - cron: "47 20 * * *" # aggregateDemand and syncProfiles, 02:17 in India
   workflow_dispatch:
     inputs:
       job:
         description: Job to run
         default: refreshJobs
         type: choice
-        options: [refreshJobs, aggregateDemand]
+        options: [refreshJobs, aggregateDemand, syncProfiles]
 
 permissions: {}
 
@@ -41,7 +41,7 @@ jobs:
           fi
           case "$SCHEDULE" in
             "") jobs="$CHOSEN" ;;
-            "47 20 * * *") jobs="aggregateDemand" ;;
+            "47 20 * * *") jobs="aggregateDemand syncProfiles" ;;
             *) jobs="refreshJobs" ;;
           esac
           curl -fsS --retry 12 --retry-delay 10 --retry-all-errors --max-time 60 "$SITE/api/health"

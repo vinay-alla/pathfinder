@@ -18,6 +18,7 @@ import { openJobs } from "./jobs.js";
 import { jobMatch } from "../services/matching.js";
 import { candidateSummary } from "../services/metrics.js";
 import { blockDemo, isDemo } from "../services/demo.js";
+import { ownProfiles } from "../services/profiles.js";
 import { disconnectUser } from "../realtime.js";
 
 const router = Router();
@@ -160,6 +161,7 @@ router.post("/notifications/seen", async (req, res) => {
 router.get("/export", async (req, res) => {
   const projects = await Project.find({ user: req.user._id }).lean();
   const data = { exportedAt: new Date(), account: req.user.toPublic(), projects };
+  data.codingProfiles = Object.fromEntries(Object.entries(ownProfiles(req.user)).filter(([, s]) => s.profile).map(([kind, s]) => [kind, s.profile]));
   data.signInMethods = Object.keys(req.user.toObject().providers || {});
   data.interviews = await Interview.find({ user: req.user._id }).select("-_id -user -__v").lean();
   data.olderActivity = await Activity.find({ user: req.user._id }).sort({ createdAt: 1 }).select("-_id -user -activityId -__v").lean();

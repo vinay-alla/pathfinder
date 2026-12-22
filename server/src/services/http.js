@@ -36,7 +36,7 @@ export async function getJSON(service, url, { headers, retries = 2, timeout = TI
       error = new ServiceError(`${service} answered ${res.status}`, res.status);
       // "Not found" and "not allowed" are answers, not outages: asking again won't change them
       if (res.status < 500 && res.status !== 429) {
-        if (res.status === 404) b.failures = 0;
+        if ([400, 404, 422].includes(res.status)) b.failures = 0;
         else b.failures++;
         break;
       }

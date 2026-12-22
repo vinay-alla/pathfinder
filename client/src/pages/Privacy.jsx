@@ -6,7 +6,7 @@ import { Caps } from "../components/editorial.jsx";
 
 // Keep this in step with the code: what User.js stores, who the college/mentor/recruiter routes show it to,
 // and which outside services are called. Change the date whenever the meaning changes.
-const UPDATED = "21 December 2026";
+const UPDATED = "22 December 2026";
 const CONTACT = "https://github.com/vinay-alla/pathfinder/issues";
 
 const SECTIONS = [
@@ -17,6 +17,7 @@ const SECTIONS = [
       ["Google or GitHub sign-in", "Your name, email and account ID from that service, plus your GitHub username. We never see your Google or GitHub password, and we can't read your Gmail, Drive or private repositories."],
       ["Career details", "Your target role, level, study plan and resume, including any contact details you put in it."],
       ["Your work", "Practice results and the code you save, your mock interview answers, speeches and group discussions with the feedback they got, projects, notes, your daily plan and target date, and the days you were active."],
+      ["Coding profiles you link", "If you add a GitHub or Codeforces username, we read that public profile from the site once a day until you unlink it in Settings. We only store a LeetCode link."],
       ["Job applications", "The jobs you apply to and any note you add for the recruiter."],
       ["People you work with", "Links to your college and mentors, goals and feedback from mentors, and recruiters' hiring stages, interview dates and notes."],
     ],
@@ -28,7 +29,7 @@ const SECTIONS = [
   {
     title: "Who can see it",
     items: [
-      ["Recruiters", "If you turn on “Let recruiters find me”, every recruiter can see your name, email, scores, resume, skill gaps and project evidence. If you apply to a job, the recruiter who posted it can see the same, plus your note, until you withdraw."],
+      ["Recruiters", "If you turn on “Let recruiters find me”, every recruiter can see your name, email, scores, resume, skill gaps, project evidence and proven coding profiles. If you apply to a job, the recruiter who posted it can see the same, plus your note, until you withdraw."],
       ["Your college", "Only if you link to it. It sees your name, email, progress, recent activity and hiring stage, but not your resume or recruiters' notes."],
       ["Mentors", "Mentors you invite, or that an admin assigns to you. They see your name, email, progress, resume and projects."],
       ["Admins", "The people who run Pathfinder can manage accounts and have access to the database."],
@@ -43,6 +44,7 @@ const SECTIONS = [
     items: [
       ["Render and MongoDB Atlas", "Host the website and the database, in Singapore."],
       ["Google and GitHub", "Handle sign-in if you choose them. Google also serves our fonts, and GitHub provides your public repository list when you add your username."],
+      ["Codeforces", "Provides your public rating and solved problems if you link it."],
       ["jsDelivr", "Delivers the Python tools when you run Python code. Your code runs in your own browser."],
       ["Your browser's speech service", "Turns your voice into text if you use the microphone. Some browsers, including Chrome, send the audio to their maker to do this. Pathfinder receives only the text."],
     ],

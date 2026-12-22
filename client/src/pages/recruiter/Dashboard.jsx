@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { BadgeCheck, Briefcase, CalendarClock, Eye, Filter, Lock, LockOpen, Plus, Search, Sparkles, Trash2, Trophy, UserCheck, UserX } from "lucide-react";
 import { api, post } from "../../lib/api.js";
 import { ROLES } from "../../lib/constants.js";
+import { ProfileChips } from "../../components/profileStats.jsx";
 import { ErrorNote, LoadingButton, PageHeader, Select } from "../../components/ui.jsx";
 import Spinner from "../../components/Spinner.jsx";
 import { Avatar, ScheduleModal, StatusBadge } from "./shared.jsx";
@@ -274,6 +275,7 @@ function CandidateCard({ c, showMatch, onAct, onSchedule }) {
         )}
         {c.skills.length > 4 && <span className="chip text-slate-500">+{c.skills.length - 4}</span>}
       </div>
+      <ProfileChips profiles={c.profiles} />
       <div className="mt-3 grid grid-cols-4 gap-1.5">
         {tiles.map(([l, v]) => (
           <div key={l} className="rounded-lg bg-white/50 py-2 text-center">

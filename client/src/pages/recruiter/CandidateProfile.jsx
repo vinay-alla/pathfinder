@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, BadgeCheck, CalendarClock, Check, ExternalLink, Mail, UserCheck, UserX } from "lucide-react";
 import { api } from "../../lib/api.js";
+import { LinkedProfiles } from "../../components/profileStats.jsx";
 import { ErrorNote, LoadingButton, ProgressBar, Ring } from "../../components/ui.jsx";
 import Spinner from "../../components/Spinner.jsx";
 import ResumePreview from "../portal/resume/ResumePreview.jsx";
@@ -199,6 +200,7 @@ export default function CandidateProfile() {
             {c.resume ? <ResumePreview resume={c.resume} /> : <p className="p-10 text-center text-sm text-slate-500">This candidate hasn't built a resume yet.</p>}
           </div>
           <VaultCard vault={c.vault} />
+          <LinkedProfiles profiles={c.profiles} />
           {c.recent.length > 0 && (
             <div className="card">
               <h3 className="mb-3 font-bold text-ink-900">Recent Pathfinder activity</h3>

@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BellRing, Download, Eye, KeyRound, Trash2, UserRound } from "lucide-react";
+import { BellRing, Code2, Download, Eye, KeyRound, Trash2, UserRound } from "lucide-react";
 import { api, getToken, setToken } from "../lib/api.js";
 import { useAuth } from "../lib/auth.jsx";
+import CodingProfiles from "../components/CodingProfiles.jsx";
 import { ErrorNote, LoadingButton, PageHeader } from "../components/ui.jsx";
 
 function Section({ icon: Icon, title, children, danger }) {
@@ -160,6 +161,12 @@ export default function Settings() {
           <p className={`text-xs ${user.openToRecruiters ? "text-emerald-700" : "text-slate-500"}`}>
             {user.openToRecruiters ? "Your profile is visible to recruiters." : "Your profile is hidden from recruiters."}
           </p>
+        </Section>
+      )}
+
+      {student && (
+        <Section icon={Code2} title="Coding profiles">
+          <CodingProfiles isDemo={user.isDemo} />
         </Section>
       )}
 

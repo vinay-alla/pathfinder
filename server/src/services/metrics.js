@@ -1,5 +1,6 @@
 import { dayOf, daysBetween } from "./day.js";
 import { jobMatch } from "./matching.js";
+import { codeforcesScore, githubPoints } from "./profiles.js";
 
 // Score calculations shared by the student dashboard and the recruiter, college and mentor
 // portals, so every side always sees the same numbers.
@@ -31,14 +32,18 @@ export function computeMetrics(u) {
   const verifiedProjects = projectIds("verified");
   const evidenceProjects = [...projectIds("evidence")].filter((id) => !verifiedProjects.has(id));
 
+  // A proven Codeforces account can raise the coding score, never lower it
+  const practice = avg(coding);
+  const codingScore = Math.max(practice, Math.round(practice * 0.6 + codeforcesScore(u) * 0.4));
+
   const metrics = {
     skillReadiness: u.skillGap?._mock ? 0 : clamp(u.skillGap?.readiness),
-    codingScore: avg(coding),
+    codingScore,
     assessmentScore: avg(mcq),
     interviewReadiness: avg(interviews),
     resumeScore: u.resumeAts?.score ?? 0,
     communicationScore: avg(communication.filter((a) => Number.isFinite(a.score)).slice(-10)),
-    portfolioScore: Math.min(100, verifiedProjects.size * 40 + evidenceProjects.length * 15),
+    portfolioScore: Math.min(100, verifiedProjects.size * 40 + evidenceProjects.length * 15 + githubPoints(u)),
     roadmapProgress,
   };
   // Weighted employability index, same idea as the "Recruiter Readiness Score"

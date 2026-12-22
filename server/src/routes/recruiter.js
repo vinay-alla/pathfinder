@@ -7,6 +7,7 @@ import Job from "../models/Job.js";
 import Pipeline, { STATUSES } from "../models/Pipeline.js";
 import { candidateSummary, roleMatch } from "../services/metrics.js";
 import { isDemo, sameWorld } from "../services/demo.js";
+import { recruiterProfiles } from "../services/profiles.js";
 import { mailEnabled } from "../services/mailer.js";
 import { notifyRole, notifyUser } from "../realtime.js";
 
@@ -50,6 +51,7 @@ async function loadPool(recruiter, job) {
     const p = byCandidate.get(c.id);
     return {
       ...c,
+      profiles: recruiterProfiles(u),
       roleMatch: roleMatch(c, job),
       status: p?.status || "new",
       interviewAt: p?.interviewAt || null,
@@ -111,6 +113,7 @@ router.get("/candidates/:id", async (req, res) => {
   res.json({
     candidate: {
       ...candidateSummary(u),
+      profiles: recruiterProfiles(u),
       resume: u.resume || null,
       ats: u.resumeAts ? { score: u.resumeAts.score, breakdown: u.resumeAts.breakdown, role: u.resumeAts.role } : null,
       skillGap: u.skillGap ? { readiness: u.skillGap.readiness, missingSkills: u.skillGap.missingSkills, summary: u.skillGap.summary } : null,
