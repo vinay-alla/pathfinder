@@ -8,6 +8,7 @@ process.env.RECRUITER_SIGNUP_CODE = "test-code";
 
 const { connectDB, disconnectDB } = await import("../src/db.js");
 const { createApp } = await import("../src/app.js");
+const { attachRealtime, closeRealtime } = await import("../src/realtime.js");
 
 let base;
 /**
@@ -19,10 +20,12 @@ export function startApi(setup) {
   before(async () => {
     await connectDB({ ephemeral: true });
     server = createApp({ rateLimits: false }).listen(0);
+    attachRealtime(server);
     base = `http://127.0.0.1:${server.address().port}/api`;
     await setup?.();
   });
   after(async () => {
+    await closeRealtime();
     server?.close();
     await disconnectDB();
   });

@@ -2,6 +2,7 @@ import { migrate } from "./services/migrate.js";
 import { connectDB, disconnectDB } from "./db.js";
 import { providerLabel } from "./services/llm/index.js";
 import { createApp } from "./app.js";
+import { attachRealtime, closeRealtime } from "./realtime.js";
 
 const production = process.env.NODE_ENV === "production";
 
@@ -34,12 +35,14 @@ const server = app.listen(port, () => {
   console.log(`Pathfinder running on http://localhost:${port}`);
   console.log(`AI provider: ${providerLabel()}`);
 });
+attachRealtime(server);
 
 let closing = false;
 for (const sig of ["SIGINT", "SIGTERM"]) {
   process.on(sig, async () => {
     if (closing) return;
     closing = true;
+    await closeRealtime(); // also closes the HTTP server
     server.close();
     await disconnectDB();
     process.exit(0);

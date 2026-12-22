@@ -8,6 +8,7 @@ import Pipeline, { STATUSES } from "../models/Pipeline.js";
 import { candidateSummary, roleMatch } from "../services/metrics.js";
 import { isDemo, sameWorld } from "../services/demo.js";
 import { mailEnabled } from "../services/mailer.js";
+import { notifyRole, notifyUser } from "../realtime.js";
 
 const router = Router();
 router.use(requireAuth, requireRole("recruiter", "admin"));
@@ -134,8 +135,8 @@ router.get("/candidates/:id", async (req, res) => {
 router.get("/pipeline", async (req, res) => {
   const list = await loadPool(req.user, null);
   const board = Object.fromEntries(STATUSES.map((s) => [s, []]));
-  // "New" lists only people the recruiter has touched or who are strong matches, so the board stays usable
-  for (const c of list) if (c.status !== "new" || c.employability >= 60) board[c.status].push(c);
+  // "New" lists only applicants and strong matches, so the board stays usable
+  for (const c of list) if (c.status !== "new" || c.applications.length || c.employability >= 60) board[c.status].push(c);
   for (const s of STATUSES) board[s].sort((a, b) => b.employability - a.employability);
   res.json({ board, statuses: STATUSES });
 });
@@ -152,7 +153,9 @@ router.patch("/pipeline/:candidateId", async (req, res) => {
 
   let p = await Pipeline.findOne({ recruiter: req.user._id, candidate: candidateId });
   if (!p) p = new Pipeline({ recruiter: req.user._id, candidate: candidateId, history: [{ status: "new" }] });
+  let studentSees = false;
   if (status && status !== p.status) {
+    studentSees = true;
     p.status = status;
     p.history.push({ status });
     p.statusChangedAt = new Date();
@@ -160,11 +163,18 @@ router.patch("/pipeline/:candidateId", async (req, res) => {
   if (notes !== undefined) p.notes = String(notes).slice(0, 2000);
   if (interviewAt !== undefined) {
     const next = interviewAt ? new Date(interviewAt) : null;
-    if (String(next) !== String(p.interviewAt || null)) p.statusChangedAt = new Date();
+    if (String(next) !== String(p.interviewAt || null)) {
+      studentSees = true;
+      p.statusChangedAt = new Date();
+    }
     p.interviewAt = next;
   }
   if (interviewMode !== undefined) p.interviewMode = String(interviewMode).slice(0, 20);
+  // Notes are private, so editing them tells the student nothing
   await p.save();
+  notifyRole(req.user.role, req.user._id, "pipeline");
+  if (studentSees && p.status !== "new") notifyUser(candidateId, "notification");
+  if (studentSees) notifyUser(candidateId, "applications");
   res.json({ pipeline: p });
 });
 
@@ -206,6 +216,7 @@ router.patch("/jobs/:id", async (req, res) => {
   if (typeof req.body?.closed !== "boolean") return res.status(400).json({ error: "Nothing to change" });
   job.closedAt = req.body.closed ? new Date() : null;
   await job.save();
+  for (const id of await Application.distinct("student", { job: job._id })) notifyUser(id, "applications");
   res.json({ job });
 });
 

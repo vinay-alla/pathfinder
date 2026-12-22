@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Briefcase, CalendarClock, Check, ChevronDown, MapPin, Plus, Search, Send, Wallet } from "lucide-react";
 import { api, post } from "../../lib/api.js";
+import { useLive } from "../../lib/realtime.js";
 import { fmtWhen } from "../../lib/notifications.js";
 import { ErrorNote, LoadingButton, PageHeader, Select } from "../../components/ui.jsx";
 import { Loading } from "../../components/progress.jsx";
@@ -22,6 +23,7 @@ export default function Jobs() {
   useEffect(() => {
     loadApps();
   }, [loadApps]);
+  useLive("applications", loadApps);
 
   return (
     <div className="space-y-6">

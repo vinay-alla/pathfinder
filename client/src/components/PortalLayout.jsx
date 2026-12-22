@@ -35,6 +35,7 @@ import ErrorBoundary from "./ErrorBoundary.jsx";
 import Spinner from "./Spinner.jsx";
 import AccountNotice from "./AccountNotice.jsx";
 import NotificationBell from "./NotificationBell.jsx";
+import LiveIndicator from "./LiveIndicator.jsx";
 import { useAuth } from "../lib/auth.jsx";
 import { useTheme } from "../lib/theme.js";
 import { isAdmin, portalOf } from "../lib/roles.js";
@@ -151,7 +152,8 @@ export default function PortalLayout() {
               <PortalIcon className="size-3.5" /> {portal.badge}
             </span>
           )}
-          {(!portal.badge || user.role === "recruiter") && <NotificationBell student={!portal.badge} />}
+          <LiveIndicator />
+          {["student", "recruiter", "college"].includes(user.role) && <NotificationBell role={user.role} />}
           <div className="relative">
             <button
               className="flex items-center gap-2 rounded-xl px-2 py-1 hover:bg-slate-100"

@@ -8,6 +8,7 @@ import User from "../models/User.js";
 import { sameWorld } from "../services/demo.js";
 import { jobMatch, normSkill } from "../services/matching.js";
 import { candidateSummary } from "../services/metrics.js";
+import { notifyUser } from "../realtime.js";
 
 // The student's side of hiring: browse openings, see the fit, apply and follow the result.
 const router = Router();
@@ -100,12 +101,20 @@ router.post("/:id/apply", async (req, res) => {
     if (e.code === 11000) return res.status(409).json({ error: "You've already applied to this job" });
     throw e;
   }
+  notifyUser(job.recruiter, "notification");
+  notifyUser(job.recruiter, "pipeline");
+  notifyUser(req.user._id, "applications");
   res.status(201).json({ ok: true });
 });
 
 // Withdrawing also takes back the recruiter's access, unless the student is visible to every recruiter
 router.delete("/:id/apply", async (req, res) => {
-  if (mongoose.isValidObjectId(req.params.id)) await Application.deleteOne({ job: req.params.id, student: req.user._id });
+  const gone = mongoose.isValidObjectId(req.params.id) ? await Application.findOneAndDelete({ job: req.params.id, student: req.user._id }) : null;
+  if (gone) {
+    notifyUser(gone.recruiter, "notification");
+    notifyUser(gone.recruiter, "pipeline");
+    notifyUser(req.user._id, "applications");
+  }
   res.json({ ok: true });
 });
 

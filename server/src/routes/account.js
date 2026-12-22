@@ -18,6 +18,7 @@ import { openJobs } from "./jobs.js";
 import { jobMatch } from "../services/matching.js";
 import { candidateSummary } from "../services/metrics.js";
 import { blockDemo, isDemo } from "../services/demo.js";
+import { disconnectUser } from "../realtime.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -50,6 +51,7 @@ router.post("/password", blockDemo, async (req, res) => {
   // Invalidate every other session; hand this one a fresh token
   req.user.tokenVersion = (req.user.tokenVersion || 0) + 1;
   await req.user.save();
+  disconnectUser(req.user._id); // this tab reconnects with its fresh token
   res.json({ token: signToken(req.user) });
 });
 
@@ -92,6 +94,13 @@ async function jobNotifications(user) {
 
 router.get("/notifications", async (req, res) => {
   if (req.user.role === "recruiter") return res.json(await recruiterNotifications(req.user));
+  if (req.user.role === "college") {
+    const at = req.user.verified && req.user.verifiedAt;
+    const items = at
+      ? [{ id: "verified", status: "verified", recruiter: req.user.company || req.user.name, company: "", message: "is verified. Students can now link to you", to: "/app", at, unread: at > (req.user.notificationsSeenAt || 0) }]
+      : [];
+    return res.json({ items, unread: items.filter((i) => i.unread).length });
+  }
   if (req.user.role !== "student") return res.json({ items: [], unread: 0 });
   const [pipes, feedback, goals, jobs] = await Promise.all([
     Pipeline.find({ candidate: req.user._id, status: { $ne: "new" } }).sort({ statusChangedAt: -1 }).limit(50).populate("recruiter", "name company email"),

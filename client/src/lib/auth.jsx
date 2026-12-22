@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { api, getToken, post, setToken } from "./api.js";
 import { loadOnboarding } from "./onboarding.js";
+import { startLive, stopLive, useLive } from "./realtime.js";
 
 const AuthContext = createContext(null);
 
@@ -22,6 +23,15 @@ export function AuthProvider({ children }) {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+
+  // One live connection per signed-in user
+  const userId = user?._id;
+  useEffect(() => {
+    if (!userId) return;
+    startLive();
+    return stopLive;
+  }, [userId]);
+  useLive("account", () => userId && api("/auth/me").then((d) => setUser(d.user)).catch(() => {}));
 
   const finish = (d) => {
     setToken(d.token);

@@ -11,6 +11,7 @@ import { aiEnabled, llmStats, providerLabel } from "../services/llm/index.js";
 import { addDays, dayOf } from "../services/day.js";
 import { isDemo } from "../services/demo.js";
 import { mailEnabled } from "../services/mailer.js";
+import { disconnectUser, notifyUser } from "../realtime.js";
 
 const router = Router();
 router.use(requireAuth, requireRole("admin"));
@@ -122,10 +123,16 @@ router.patch("/users/:id", async (req, res) => {
   if (verified !== undefined) {
     if (u.role !== "college") return res.status(400).json({ error: "Only college accounts can be verified" });
     u.verified = Boolean(verified);
+    u.verifiedAt = u.verified ? new Date() : undefined;
   }
   // Role or access changes take effect immediately: sign the user out everywhere
   if (signOut) u.tokenVersion = (u.tokenVersion || 0) + 1;
   await u.save();
+  if (signOut) disconnectUser(u._id);
+  else {
+    notifyUser(u._id, "account");
+    notifyUser(u._id, "notification");
+  }
   res.json({ ok: true, role: u.role, disabled: !!u.disabled, verified: !!u.verified });
 });
 
@@ -136,6 +143,7 @@ router.delete("/users/:id", async (req, res) => {
   if (u.role === "admin" && !(await otherAdmins(u._id))) return res.status(400).json({ error: "There must be at least one active admin" });
   await deleteUserData(u);
   await u.deleteOne();
+  disconnectUser(u._id);
   res.json({ ok: true });
 });
 

@@ -78,7 +78,8 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 | ✅ | Jobs | New. Ranked by fit with missing skills, apply with a note, withdraw, follow the stage, add missing skills to the roadmap |
 | ✅ | Progress | New. Weekly trends, employability over time, days practised, history with full feedback |
 | ✅ | Mentor and college links | |
-| ⚠️ | Notifications | In-app bell (now also new matching jobs). No email or push |
+| ✅ | Notifications | Pushed live to the in-app bell over Socket.IO; checked every minute while the connection is down. No email or phone push |
+| ✅ | Live updates | Applications, mentor feedback, the recruiter board and applicants, and college approval update without a reload. A Live indicator shows the connection |
 | ✅ | Dark mode | Light, dark or match device |
 
 ### Recruiter, college, mentor, admin

@@ -67,6 +67,7 @@ const userSchema = new mongoose.Schema(
     // College accounts: an admin confirms the account really is that college's placement cell
     // before students can link to it or it can see any student data
     verified: { type: Boolean, default: false },
+    verifiedAt: Date,
     // Students: the college placement cell they chose to share progress with (their consent)
     college: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
     collegeLinkedAt: Date,

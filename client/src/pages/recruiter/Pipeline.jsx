@@ -5,6 +5,7 @@ import { api } from "../../lib/api.js";
 import { ErrorNote, PageHeader } from "../../components/ui.jsx";
 import Spinner from "../../components/Spinner.jsx";
 import { Avatar, ScheduleModal } from "./shared.jsx";
+import { useLive } from "../../lib/realtime.js";
 import { STATUS_META, fmtDate, updateStatus } from "./status.js";
 
 export default function Pipeline() {
@@ -18,6 +19,8 @@ export default function Pipeline() {
   useEffect(() => {
     load();
   }, [load]);
+  // Moves made in another tab or on another device, and new applicants. Never redraw mid-drag.
+  useLive("pipeline", () => !dragging && load());
 
   const move = async (c, status) => {
     if (c.status === status) return;
@@ -45,7 +48,7 @@ export default function Pipeline() {
       <PageHeader
         tag="Recruiter"
         title="Interview Pipeline"
-        subtitle="Drag candidates between stages, or use the menu on each card. New shows strong matches (60+) and anyone you've acted on."
+        subtitle="Drag candidates between stages, or use the menu on each card. New shows applicants and strong matches (60+)."
       />
       <ErrorNote error={error} />
       <div className="grid gap-4 overflow-x-auto pb-2 md:grid-cols-5">

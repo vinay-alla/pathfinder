@@ -3,7 +3,13 @@ import { Link } from "react-router-dom";
 import { Bell, CalendarClock } from "lucide-react";
 import { STATUS_STYLE, fmtWhen, useNotifications } from "../lib/notifications.js";
 
-export default function NotificationBell({ student = true }) {
+const EMPTY = {
+  student: "No updates yet. Keep your profile visible to recruiters, apply to jobs, and invite a mentor from Mentors & College.",
+  recruiter: "No updates yet. You'll hear here when someone applies to one of your jobs.",
+  college: "No updates yet. You'll hear here when an admin verifies your institution.",
+};
+
+export default function NotificationBell({ role = "student" }) {
   const { items, unread, markSeen } = useNotifications(true);
   const [open, setOpen] = useState(false);
 
@@ -44,9 +50,7 @@ export default function NotificationBell({ student = true }) {
           <div className="px-3 pt-2 pb-1 text-[10px] font-semibold text-ink-700">Updates</div>
           {items.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-slate-500">
-              {student
-                ? "No updates yet. Keep your profile visible to recruiters, apply to jobs, and invite a mentor from Mentors & College."
-                : "No updates yet. You'll hear here when someone applies to one of your jobs."}
+              {EMPTY[role]}
             </p>
           ) : (
             <ul className="max-h-96 overflow-y-auto">

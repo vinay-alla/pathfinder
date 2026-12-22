@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useLive } from "../../lib/realtime.js";
 import { Link } from "react-router-dom";
 import { BadgeCheck, Briefcase, CalendarClock, Eye, Filter, Lock, LockOpen, Plus, Search, Sparkles, Trash2, Trophy, UserCheck, UserX } from "lucide-react";
 import { api, post } from "../../lib/api.js";
@@ -42,6 +43,7 @@ export default function RecruiterDashboard() {
     const t = setTimeout(load, 250);
     return () => clearTimeout(t);
   }, [load]);
+  useLive("pipeline", load);
 
   const set = (k) => (v) => {
     setPage(1);

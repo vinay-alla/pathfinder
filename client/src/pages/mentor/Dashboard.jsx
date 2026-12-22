@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useLive } from "../../lib/realtime.js";
 import { Link } from "react-router-dom";
 import { CalendarClock, Check, Inbox, Target, Users, X } from "lucide-react";
 import { api, post } from "../../lib/api.js";
@@ -16,6 +17,7 @@ export default function MentorDashboard() {
   useEffect(() => {
     load();
   }, [load]);
+  useLive("mentees", load);
 
   const respond = async (id, accept) => {
     setBusy(id);

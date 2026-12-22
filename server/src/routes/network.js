@@ -6,6 +6,7 @@ import Mentorship from "../models/Mentorship.js";
 import Goal from "../models/Goal.js";
 import Feedback from "../models/Feedback.js";
 import { isDemo, sameWorld } from "../services/demo.js";
+import { notifyUser } from "../realtime.js";
 
 // Student side of the college and mentor portals: who the student shares progress with,
 // plus the goals and feedback their mentors left for them.
@@ -89,6 +90,7 @@ router.post("/mentors", async (req, res) => {
   if (await Mentorship.exists({ mentor: mentor._id, student: req.user._id })) return res.status(409).json({ error: "You've already invited this mentor" });
   if ((await Mentorship.countDocuments({ student: req.user._id })) >= 5) return res.status(400).json({ error: "You can have up to 5 mentors" });
   const link = await Mentorship.create({ mentor: mentor._id, student: req.user._id, status: "pending", invitedBy: "student" });
+  notifyUser(mentor._id, "mentees");
   res.status(201).json({ id: String(link._id), status: link.status });
 });
 
@@ -106,6 +108,7 @@ router.patch("/goals/:id", async (req, res) => {
   goal.done = req.body.done;
   goal.doneAt = goal.done ? new Date() : undefined;
   await goal.save();
+  notifyUser(goal.mentor, "mentees");
   res.json({ ok: true });
 });
 

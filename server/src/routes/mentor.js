@@ -8,6 +8,7 @@ import Goal from "../models/Goal.js";
 import Feedback, { FEEDBACK_TARGETS } from "../models/Feedback.js";
 import { isDemo, sameWorld } from "../services/demo.js";
 import { candidateSummary, riskFlags, roadmapStages } from "../services/metrics.js";
+import { notifyUser } from "../realtime.js";
 
 // Mentor portal. A mentor sees a student only while an active mentorship exists
 // (the student invited them and they accepted, or an admin assigned them).
@@ -75,6 +76,7 @@ router.post("/invitations/:id", async (req, res) => {
   } else {
     await link.deleteOne();
   }
+  notifyUser(link.student, "mentoring");
   res.json({ ok: true });
 });
 
@@ -154,6 +156,8 @@ router.post("/mentees/:id/feedback", async (req, res) => {
     refTitle: target === "general" ? "" : str(req.body?.refTitle, 120),
     body,
   });
+  notifyUser(u._id, "notification");
+  notifyUser(u._id, "mentoring");
   res.status(201).json({ feedback });
 });
 
@@ -170,6 +174,8 @@ router.post("/mentees/:id/goals", async (req, res) => {
   const dueAt = parseDue(req.body?.dueAt ?? null);
   if (dueAt === undefined) return res.status(400).json({ error: "Pick a valid due date" });
   const goal = await Goal.create({ mentor: req.user._id, student: u._id, title, detail: str(req.body?.detail, 1000), dueAt });
+  notifyUser(u._id, "notification");
+  notifyUser(u._id, "mentoring");
   res.status(201).json({ goal });
 });
 

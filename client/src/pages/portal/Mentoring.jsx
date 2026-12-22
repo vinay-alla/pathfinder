@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useLive } from "../../lib/realtime.js";
 import { Building2, CalendarClock, HeartHandshake, Link2, MessageSquareText, Send, Target, Trash2, Unlink } from "lucide-react";
 import { api, post } from "../../lib/api.js";
 import { TARGET_LABEL, fmtDay } from "../../lib/progress.js";
@@ -12,6 +13,7 @@ export default function Mentoring() {
   useEffect(() => {
     load();
   }, [load]);
+  useLive("mentoring", load);
 
   if (!d) return error ? <ErrorNote error={error} /> : <Loading />;
 
