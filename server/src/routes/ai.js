@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { Router } from "express";
 import mongoose from "mongoose";
 import { requireAuth } from "../middleware/auth.js";
+import { streamable } from "../middleware/streamable.js";
 import { generateJSON } from "../services/llm/index.js";
 import { resumeText } from "../services/ats.js";
 import * as P from "../services/prompts.js";
@@ -89,13 +90,13 @@ router.post("/practice/coding", async (req, res) => {
   res.json(await generateJSON(prompt, fallback));
 });
 
-router.post("/practice/evaluate", async (req, res) => {
+router.post("/practice/evaluate", streamable, async (req, res) => {
   const { problem } = req.body || {};
   const code = text(req.body?.code, 20000);
   const language = text(req.body?.language, 40) || "JavaScript";
   if (!problem || typeof problem !== "object" || !text(problem.title, 200) || !code) return res.status(400).json({ error: "Problem and code are required" });
   const { prompt, fallback } = P.evaluateCode({ problem, code, language });
-  const result = await generateJSON(prompt, fallback);
+  const result = await generateJSON(prompt, fallback, req.ai("feedback", "improvements", "timeComplexity", "spaceComplexity"));
   result.score = clampScore(result.score);
   const attempt = await Attempt.create({
     user: req.user._id,
@@ -249,7 +250,7 @@ router.delete("/interviews/:id", async (req, res) => {
 
 // Grades the next question. The server keeps the questions, answers and scores, so the final score
 // can only come from answers that were actually graded.
-router.post("/interview/evaluate", async (req, res) => {
+router.post("/interview/evaluate", streamable, async (req, res) => {
   const { id, index } = req.body || {};
   const answer = text(req.body?.answer, 6000);
   if (!answer) return res.status(400).json({ error: "Write or speak an answer first" });
@@ -259,7 +260,7 @@ router.post("/interview/evaluate", async (req, res) => {
   if (!turn || index !== interview.answered) return res.status(409).json({ error: "This question was already answered" });
 
   const { prompt, fallback } = P.evaluateAnswer({ question: turn.question, answer, mode: interview.mode, role: interview.role });
-  const r = await generateJSON(prompt, fallback);
+  const r = await generateJSON(prompt, fallback, req.ai(...(turn.primary ? ["followUp"] : [])));
   const list = (v) => (Array.isArray(v) ? v : []).slice(0, 5).map((x) => text(x, 400)).filter(Boolean);
   const feedback = { strengths: list(r.strengths), improvements: list(r.improvements), modelAnswer: text(r.modelAnswer, 2000) };
   const score = Math.min(10, Math.max(0, Number(r.score) || 0));

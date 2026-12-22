@@ -145,7 +145,7 @@ Solution:
 \`\`\`
 ${code.slice(0, 8000)}
 \`\`\`
-Return JSON: { "status": "correct|partial|incorrect", "score": number 0-100, "timeComplexity": "", "spaceComplexity": "", "feedback": "2-4 sentences", "improvements": ["..."] }`,
+Return JSON: { "feedback": "2-4 sentences", "improvements": ["..."], "timeComplexity": "", "spaceComplexity": "", "status": "correct|partial|incorrect", "score": number 0-100 } with the keys in that order.`,
   fallback: () => ({
     status: code.trim().length > 40 ? "partial" : "incorrect",
     score: code.trim().length > 40 ? 60 : 10,
@@ -203,7 +203,7 @@ export const evaluateAnswer = ({ question, answer, mode, role }) => ({
   prompt: `Evaluate this ${mode} interview answer for a ${role} candidate.
 Question: ${question}
 Answer: """${answer.slice(0, 4000)}"""
-Return JSON: { "score": number 0-10, "strengths": ["..."], "improvements": ["..."], "modelAnswer": "a short strong answer", "followUp": "one natural follow-up question, or empty string" }`,
+Return JSON: { "followUp": "one natural follow-up question, or empty string", "strengths": ["..."], "improvements": ["..."], "modelAnswer": "a short strong answer", "score": number 0-10 } with the keys in that order.`,
   fallback: () => ({
     score: Math.min(10, Math.max(2, Math.round(answer.trim().split(/\s+/).length / 12))),
     strengths: ["You attempted a structured answer"],

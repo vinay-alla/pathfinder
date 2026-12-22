@@ -3,6 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { useCountdown } from "../../lib/useCountdown.js";
 import { BookOpenCheck, ChevronLeft, Clock, Code2, Database, Lightbulb, ListChecks, Play, Sparkles } from "lucide-react";
 import { post } from "../../lib/api.js";
+import { useStream } from "../../lib/stream.js";
+import StreamStatus, { Cursor } from "../../components/StreamStatus.jsx";
 import { DIFFICULTIES, LANGUAGES, TOPICS } from "../../lib/constants.js";
 import { ErrorNote, LoadingButton, MockNote, PageHeader, Select } from "../../components/ui.jsx";
 import ProblemBank from "./practice/ProblemBank.jsx";
@@ -75,7 +77,7 @@ function Coding() {
   const [states, setStates] = useState([]); // per problem: { code, hints, result }
   const [active, setActive] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [evaluating, setEvaluating] = useState(false);
+  const review = useStream();
   const [error, setError] = useState("");
 
   const generate = async () => {
@@ -96,15 +98,14 @@ function Coding() {
   const update = (i, patch) => setStates((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
   const evaluate = async () => {
-    setEvaluating(true);
     setError("");
+    update(active, { result: null });
     try {
-      const result = await post("/ai/practice/evaluate", { problem: set.problems[active], code: states[active].code, language: set.language });
-      update(active, { result });
+      const result = await review.run("/ai/practice/evaluate", { problem: set.problems[active], code: states[active].code, language: set.language });
+      if (result) update(active, { result });
+      else setError("Review stopped. Nothing was scored; submit again whenever you're ready.");
     } catch (e) {
       setError(e.message);
-    } finally {
-      setEvaluating(false);
     }
   };
 
@@ -113,7 +114,7 @@ function Coding() {
     const st = states[active];
     return (
       <div className="space-y-4">
-        <button className="btn-ghost" onClick={() => setActive(null)}>
+        <button className="btn-ghost" onClick={() => (review.stop(), setActive(null))}>
           <ChevronLeft className="size-4" /> Back to scorecard
         </button>
         <div className="grid gap-6 lg:grid-cols-2">
@@ -165,10 +166,31 @@ function Coding() {
                 }}
               />
             </div>
-            <LoadingButton loading={evaluating} loadingText="AI is reviewing..." className="btn-accent w-full" onClick={evaluate} disabled={!st.code.trim()}>
+            <LoadingButton loading={review.busy} loadingText="AI is reviewing..." className="btn-accent w-full" onClick={evaluate} disabled={!st.code.trim()}>
               <Play className="size-4" /> Submit for AI evaluation
             </LoadingButton>
             <ErrorNote error={error} />
+            {review.busy && (
+              <div className="card space-y-3">
+                <StreamStatus label="Reviewing your code. The score comes at the end." onStop={review.stop} />
+                {review.partial?.feedback && (
+                  <p className="text-sm text-slate-600">
+                    {review.partial.feedback}
+                    {!review.partial.improvements && <Cursor />}
+                  </p>
+                )}
+                {review.partial?.improvements?.length > 0 && (
+                  <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600">
+                    {review.partial.improvements.map((x, i, all) => (
+                      <li key={i}>
+                        {x}
+                        {i === all.length - 1 && <Cursor />}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
             {st.result && <Verdict r={st.result} />}
           </div>
         </div>
@@ -220,6 +242,7 @@ function Coding() {
 function Verdict({ r }) {
   return (
     <div className="card space-y-3">
+      <MockNote show={r._mock} />
       <div className="flex items-center justify-between">
         <StatusChip status={r.status} />
         <span className="text-2xl font-extrabold text-ink-900">{r.score}/100</span>

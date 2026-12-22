@@ -136,6 +136,7 @@ export function createApp({ rateLimits = true } = {}) {
 
   // Express 5 forwards async errors here
   app.use((err, _req, res, _next) => {
+    if (err.name === "AbortError" && res.destroyed) return; // they pressed Stop or left
     if (err.type === "entity.parse.failed") return res.status(400).json({ error: "Invalid JSON body" });
     if (err.type === "entity.too.large") return res.status(413).json({ error: "Request is too large" });
     if (err.name === "CastError" || err.name === "ValidationError") return res.status(400).json({ error: "Invalid data" });

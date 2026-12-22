@@ -3,6 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { useCountdown } from "../../lib/useCountdown.js";
 import { Clock, Mic, MicOff, Send, Sparkles, Trash2, Volume2, X } from "lucide-react";
 import { api, post } from "../../lib/api.js";
+import { useStream } from "../../lib/stream.js";
+import StreamStatus, { Cursor } from "../../components/StreamStatus.jsx";
 import { useAuth } from "../../lib/auth.jsx";
 import { ROLES } from "../../lib/constants.js";
 import { ErrorNote, LoadingButton, MockNote, PageHeader, Select } from "../../components/ui.jsx";
@@ -142,7 +144,8 @@ function Room({ seconds, session, onExit, onFinished }) {
   const [mock, setMock] = useState(session.mock);
   const [deadline, setDeadline] = useState(() => Date.now() + seconds * 1000);
   const [listening, setListening] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const reply = useStream();
+  const busy = reply.busy;
   const [error, setError] = useState("");
   const rec = useRef(null);
 
@@ -180,12 +183,29 @@ function Room({ seconds, session, onExit, onFinished }) {
     setListening(true);
   };
 
+  // Picks up from what the server has, for when an answer was saved but this page never heard back
+  const resync = async () => {
+    const s = await api(`/ai/interviews/${session.id}`);
+    if (s.answered === i) return false;
+    if (s.finishedAt) onFinished(s);
+    setAnswer("");
+    setTurns(s.turns);
+    setMock(s.mock);
+    setI(Math.min(s.answered, s.turns.length - 1));
+    return true;
+  };
+
   const submit = async () => {
     rec.current?.stop();
-    setBusy(true);
     setError("");
     try {
-      const { strengths, improvements, modelAnswer, ...fb } = await post("/ai/interview/evaluate", { id: session.id, index: i, answer: answer.trim() || "(no answer)" });
+      const result = await reply.run("/ai/interview/evaluate", { id: session.id, index: i, answer: answer.trim() || "(no answer)" });
+      setDeadline(Date.now() + seconds * 1000);
+      if (!result) {
+        if (!(await resync())) setError("Stopped. Your answer wasn't graded, so you can edit it and submit again.");
+        return;
+      }
+      const { strengths, improvements, modelAnswer, ...fb } = result;
       const next = turns.map((t, k) => (k === i ? { ...t, answer, score: fb.score, feedback: { strengths, improvements, modelAnswer } } : t));
       if (fb.followUp) next.splice(i + 1, 0, { question: fb.followUp, primary: false });
       setTurns(next);
@@ -193,11 +213,10 @@ function Room({ seconds, session, onExit, onFinished }) {
       setAnswer("");
       if (fb.done) return onFinished({ ...session, turns: next, answered: next.length, score: fb.total, mock: !fb.counted, finishedAt: new Date().toISOString() });
       setI(i + 1);
-      setDeadline(Date.now() + seconds * 1000);
     } catch (e) {
+      setDeadline(Date.now() + seconds * 1000);
+      if (/already answered/.test(e.message)) return resync().catch((x) => setError(x.message));
       setError(e.message);
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -231,6 +250,17 @@ function Room({ seconds, session, onExit, onFinished }) {
             </button>
           </div>
           <p className="text-xl font-bold">"{q.question}"</p>
+          {busy && (
+            <div className="mt-4 space-y-3 border-t border-white/15 pt-4">
+              <StreamStatus label={reply.partial?.followUp ? "Asking a follow-up while grading your answer" : "Listening to your answer"} onStop={reply.stop} dark />
+              {reply.partial?.followUp && (
+                <p className="text-lg font-semibold" data-testid="live-follow-up">
+                  {reply.partial.followUp}
+                  <Cursor />
+                </p>
+              )}
+            </div>
+          )}
         </div>
         <label className="block">
           <span className="label">Your answer (voice dictation / text input)</span>

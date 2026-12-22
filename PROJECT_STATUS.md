@@ -79,6 +79,7 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 | ✅ | Progress | New. Weekly trends, employability over time, days practised, history with full feedback |
 | ✅ | Mentor and college links | |
 | ✅ | Notifications | Pushed live to the in-app bell over Socket.IO; checked every minute while the connection is down. No email or phone push |
+| ✅ | Streaming AI | Follow-up questions, code review, bullet rewrites and discussion replies type out live, with Stop. Scores wait for the complete, validated reply |
 | ✅ | Live updates | Applications, mentor feedback, the recruiter board and applicants, and college approval update without a reload. A Live indicator shows the connection |
 | ✅ | Dark mode | Light, dark or match device |
 

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
+import { streamable } from "../middleware/streamable.js";
 import { generateJSON } from "../services/llm/index.js";
 import { dayOf } from "../services/day.js";
 import Attempt from "../models/Attempt.js";
@@ -78,24 +79,24 @@ function cleanTranscript(messages) {
 
 router.get("/gd/personas", (_req, res) => res.json({ personas: C.PERSONAS.map(({ stance, ...p }) => ({ ...p, focus: stance })), topics: C.GD_TOPICS }));
 
-router.post("/gd/start", async (req, res) => {
+router.post("/gd/start", streamable, async (req, res) => {
   const topic = str(req.body.topic, 300).trim() || C.GD_TOPICS[Math.floor(Math.random() * C.GD_TOPICS.length)];
   const { prompt, fallback } = C.gdOpening(topic);
-  const r = await generateJSON(prompt, fallback);
+  const r = await generateJSON(prompt, fallback, req.ai("messages"));
   let messages = toMessages(r.messages);
   if (!messages.length) messages = toMessages(fallback().messages);
   res.json({ topic, messages, mock: !!r._mock });
 });
 
-router.post("/gd/turn", async (req, res) => {
+router.post("/gd/turn", streamable, async (req, res) => {
   const topic = str(req.body.topic, 300);
   const messages = cleanTranscript(req.body.messages);
   if (!messages.some((m) => m.role === "user")) return res.status(400).json({ error: "Share your point first" });
   const { prompt, fallback } = C.gdTurn({ topic, messages, userName: req.user.name.split(" ")[0] });
-  const r = await generateJSON(prompt, fallback);
+  const r = await generateJSON(prompt, fallback, req.ai("messages"));
   let replies = toMessages(r.messages);
   if (!replies.length) replies = toMessages(fallback().messages);
-  res.json({ messages: replies });
+  res.json({ messages: replies, mock: !!r._mock });
 });
 
 router.post("/gd/evaluate", async (req, res) => {

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
+import { streamable } from "../middleware/streamable.js";
 import { generateJSON } from "../services/llm/index.js";
 import * as P from "../services/prompts.js";
 import { ROLE_KEYWORDS, emptyResume, scoreResume } from "../services/ats.js";
@@ -104,12 +105,12 @@ router.post("/score", async (req, res) => {
   res.json(ats);
 });
 
-router.post("/rewrite", async (req, res) => {
+router.post("/rewrite", streamable, async (req, res) => {
   const bullet = str(req.body.bullet, 400).trim();
   if (!bullet) return res.status(400).json({ error: "Bullet text is required" });
   const role = req.body.role || req.user.targetRole || "Software Engineer";
   const { prompt, fallback } = P.rewriteBullet({ bullet, role, context: str(req.body.context, 200) });
-  const r = await generateJSON(prompt, fallback);
+  const r = await generateJSON(prompt, fallback, req.ai("rewrites", "why"));
   res.json({ rewrites: list(r.rewrites, 5), why: r.why || "", mock: !!r._mock });
 });
 

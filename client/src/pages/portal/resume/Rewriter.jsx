@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, Copy, Sparkles, Wand2 } from "lucide-react";
-import { post } from "../../../lib/api.js";
+import { useStream } from "../../../lib/stream.js";
+import StreamStatus, { Cursor } from "../../../components/StreamStatus.jsx";
 import { ErrorNote, LoadingButton, MockNote } from "../../../components/ui.jsx";
 
 // Lightweight client-side copy of the server's bullet check, so flags update as you type
@@ -52,21 +53,34 @@ export default function Rewriter({ resume, role, onReplace }) {
   );
 }
 
+function Writing({ stream, className, row, dark }) {
+  const rewrites = stream.partial?.rewrites || [];
+  return (
+    <div className={`space-y-2 ${className}`}>
+      <StreamStatus label="Rewriting" onStop={stream.stop} dark={dark} />
+      {rewrites.map((r, i) => (
+        <p key={i} className={`rounded-lg p-3 text-sm ${row}`}>
+          {r}
+          {i === rewrites.length - 1 && <Cursor />}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function BulletRow({ b, role, onReplace }) {
   const issues = issuesOf(b.text);
   const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const stream = useStream();
   const [error, setError] = useState("");
 
   const run = async () => {
-    setLoading(true);
     setError("");
+    setResult(null);
     try {
-      setResult(await post("/resume/rewrite", { bullet: b.text, role, context: b.context }));
+      setResult(await stream.run("/resume/rewrite", { bullet: b.text, role, context: b.context }));
     } catch (e) {
       setError(e.message);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -92,11 +106,12 @@ function BulletRow({ b, role, onReplace }) {
             )}
           </div>
         </div>
-        <LoadingButton loading={loading} loadingText="Rewriting..." className="btn-ghost text-xs" onClick={run}>
+        <LoadingButton loading={stream.busy} loadingText="Rewriting..." className="btn-ghost text-xs" onClick={run}>
           <Wand2 className="size-4 text-ink-600" /> AI rewrite
         </LoadingButton>
       </div>
       <ErrorNote error={error} />
+      {stream.busy && <Writing stream={stream} className="mt-3 border-t border-slate-100 pt-3" row="bg-ink-50/60" />}
       {result && (
         <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
           <MockNote show={result.mock} />
@@ -125,19 +140,17 @@ function BulletRow({ b, role, onReplace }) {
 function FreeForm({ role }) {
   const [text, setText] = useState("");
   const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const stream = useStream();
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(-1);
 
   const run = async () => {
-    setLoading(true);
     setError("");
+    setResult(null);
     try {
-      setResult(await post("/resume/rewrite", { bullet: text, role }));
+      setResult(await stream.run("/resume/rewrite", { bullet: text, role }));
     } catch (e) {
       setError(e.message);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -156,13 +169,15 @@ function FreeForm({ role }) {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && text.trim() && run()}
         />
-        <LoadingButton loading={loading} loadingText="Rewriting..." className="btn bg-aqua-400 text-onblaze hover:bg-aqua-300" onClick={run} disabled={!text.trim()}>
+        <LoadingButton loading={stream.busy} loadingText="Rewriting..." className="btn bg-aqua-400 text-onblaze hover:bg-aqua-300" onClick={run} disabled={!text.trim()}>
           <Wand2 className="size-4" /> Rewrite
         </LoadingButton>
       </div>
+      {stream.busy && <Writing stream={stream} className="mt-4" row="bg-white/10" dark />}
       {error && <div className="mt-3"><ErrorNote error={error} /></div>}
       {result && (
         <div className="mt-4 space-y-2">
+          <MockNote show={result.mock} />
           {result.rewrites.map((r, i) => (
             <div key={i} className="flex items-start justify-between gap-3 rounded-lg bg-white/10 p-3 text-sm">
               <span>{r}</span>

@@ -6,6 +6,7 @@
 // - Every reply is parsed and validated against the sample's shape (see schema.js). An invalid
 //   reply is retried once with the validation errors fed back to the model.
 import { schemaFrom, validate } from "./schema.js";
+import { partialJSON } from "./sse.js";
 import { gemini } from "./providers/gemini.js";
 import { anthropic } from "./providers/anthropic.js";
 
@@ -51,7 +52,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /**
  * @param {string} prompt
  * @param {() => object} fallback  offline sample; also defines the response schema
- * @param {{ schema?: object, retries?: number, temperature?: number, provider?: object }} [opts]
+ * @param {{ schema?: object, retries?: number, temperature?: number, provider?: object, signal?: AbortSignal,
+ *   onPartial?: (soFar: object | null) => void }} [opts]
+ *   onPartial streams the reply: it gets the JSON written so far, or null when a retry starts over.
+ *   Aborting `signal` throws instead of returning the sample.
  */
 export async function generateJSON(prompt, fallback, opts = {}) {
   const provider = opts.provider ?? activeProvider();
@@ -63,9 +67,21 @@ export async function generateJSON(prompt, fallback, opts = {}) {
   const retries = opts.retries ?? Number(process.env.LLM_RETRIES ?? 1);
   let ask = prompt;
   for (let attempt = 0; attempt <= retries; attempt++) {
-    if (attempt > 0) stats.retries++;
+    if (attempt > 0) {
+      stats.retries++;
+      opts.onPartial?.(null);
+    }
     try {
-      const text = await provider.complete({ prompt: ask, temperature: opts.temperature, signal: AbortSignal.timeout(60_000) });
+      const timeout = AbortSignal.timeout(60_000);
+      const call = { prompt: ask, temperature: opts.temperature, signal: opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout };
+      let text = "";
+      if (opts.onPartial && provider.stream) {
+        for await (const piece of provider.stream(call)) {
+          text += piece;
+          const soFar = partialJSON(text);
+          if (soFar) opts.onPartial(soFar);
+        }
+      } else text = await provider.complete(call);
       let parsed;
       try {
         parsed = extractJSON(text);
@@ -83,6 +99,7 @@ export async function generateJSON(prompt, fallback, opts = {}) {
       console.warn(`[llm] ${provider.name} reply failed validation (attempt ${attempt + 1}):`, v.errors.slice(0, 4).join("; "));
       ask = `${prompt}\n\nYour previous reply did not match the required JSON shape:\n- ${v.errors.join("\n- ")}\nReply again with ONLY the corrected JSON object.`;
     } catch (err) {
+      if (opts.signal?.aborted) throw Object.assign(new Error("Stopped"), { name: "AbortError" });
       stats.errors++;
       console.error(`[llm] ${provider.name} call failed:`, err.message);
       // Rate limits and server errors are worth one more try; bad keys and bad requests are not

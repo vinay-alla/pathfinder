@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Flag, Lightbulb, Mic, MicOff, Send, Sparkles, Users } from "lucide-react";
 import { api, post } from "../../../lib/api.js";
+import { useStream } from "../../../lib/stream.js";
+import StreamStatus, { Cursor } from "../../../components/StreamStatus.jsx";
 import { useAuth } from "../../../lib/auth.jsx";
 import { useSpeechInput } from "../../../lib/useSpeechInput.js";
 import { ErrorNote, LoadingButton, MockNote, ProgressBar } from "../../../components/ui.jsx";
@@ -21,7 +23,8 @@ export default function GdSimulator({ onSaved }) {
   const [topicInput, setTopicInput] = useState("");
   const [gd, setGd] = useState(null); // { topic, messages, mock }
   const [draft, setDraft] = useState("");
-  const [busy, setBusy] = useState(false);
+  const talk = useStream();
+  const busy = talk.busy;
   const [evaluating, setEvaluating] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -33,20 +36,25 @@ export default function GdSimulator({ onSaved }) {
   }, []);
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [gd?.messages.length]);
+  }, [gd?.messages.length, talk.partial]);
 
   const persona = (id) => meta?.personas.find((p) => p.id === id);
+  // What the participants have said so far in the reply that's still arriving
+  const said = (partial) => (partial?.messages || []).filter((m) => m.text && persona(m.persona)).map((m) => ({ role: "ai", persona: m.persona, name: persona(m.persona).name, text: m.text }));
 
-  const start = async (topic) => {
-    setBusy(true);
+  const start = async (typed) => {
+    const topic = typed.trim() || meta.topics[Math.floor(Math.random() * meta.topics.length)];
     setError("");
     setResult(null);
+    setGd({ topic, messages: [], mock: false });
     try {
-      setGd(await post("/communication/gd/start", { topic }));
+      let heard = null;
+      const r = await talk.run("/communication/gd/start", { topic }, (p) => (heard = p));
+      const messages = r?.messages || said(heard);
+      setGd(messages.length ? { topic, messages, mock: !!r?.mock } : null);
     } catch (e) {
+      setGd(null);
       setError(e.message);
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -58,15 +66,14 @@ export default function GdSimulator({ onSaved }) {
     const messages = [...gd.messages, mine];
     setGd({ ...gd, messages });
     setDraft("");
-    setBusy(true);
     setError("");
     try {
-      const r = await post("/communication/gd/turn", { topic: gd.topic, messages });
-      setGd((g) => ({ ...g, messages: [...g.messages, ...r.messages] }));
+      let heard = null;
+      // Stopping cuts them off: the discussion keeps what was said up to then
+      const r = await talk.run("/communication/gd/turn", { topic: gd.topic, messages }, (p) => (heard = p));
+      setGd((g) => g && { ...g, mock: g.mock || !!r?.mock, messages: [...g.messages, ...(r?.messages || said(heard))] });
     } catch (e) {
       setError(e.message);
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -155,7 +162,7 @@ export default function GdSimulator({ onSaved }) {
 
       <div className="card space-y-3">
         <div className="max-h-[28rem] space-y-3 overflow-y-auto pr-1">
-          {gd.messages.map((m, i) =>
+          {[...gd.messages, ...(busy ? said(talk.partial) : [])].map((m, i, all) =>
             m.role === "user" ? (
               <div key={i} className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-ink-600 px-4 py-3 text-sm text-white">
                 <div className="mb-0.5 text-[10px] font-bold opacity-80">You</div>
@@ -170,14 +177,13 @@ export default function GdSimulator({ onSaved }) {
                     <span className="chip bg-white text-[10px] text-slate-500">{persona(m.persona)?.title}</span>
                   </div>
                   {m.text}
+                  {busy && i === all.length - 1 && <Cursor />}
                 </div>
               </div>
             )
           )}
           {busy && (
-            <div className="flex items-center gap-2 text-xs text-slate-500">
-              <Spinner className="size-4 text-slate-500" /> Participants are responding...
-            </div>
+            <StreamStatus label="Participants are responding" onStop={talk.stop} />
           )}
           <div ref={bottom} />
         </div>
@@ -212,7 +218,7 @@ export default function GdSimulator({ onSaved }) {
                 {myTurns < MIN_TURNS && ` (make at least ${MIN_TURNS} for a fair evaluation)`}
               </span>
               <div className="flex gap-2">
-                <button className="btn-ghost text-xs" onClick={() => setGd(null)}>
+                <button className="btn-ghost text-xs" onClick={() => (talk.stop(), setGd(null))}>
                   Leave
                 </button>
                 <LoadingButton loading={evaluating} loadingText="Evaluating..." className="btn-primary text-xs" onClick={evaluate} disabled={myTurns === 0 || busy}>
