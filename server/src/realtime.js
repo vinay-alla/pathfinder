@@ -6,6 +6,7 @@
 // person's open tabs and devices update together.
 import { Server } from "socket.io";
 import { userFromToken } from "./middleware/auth.js";
+import { sessionToken } from "./services/session.js";
 
 let io = null;
 
@@ -14,11 +15,11 @@ export function attachRealtime(httpServer) {
     path: "/api/socket",
     serveClient: false,
     maxHttpBufferSize: 1e4, // clients have nothing big to say
-    ...(process.env.CLIENT_ORIGIN && { cors: { origin: process.env.CLIENT_ORIGIN.split(",").map((s) => s.trim()) } }),
+    ...(process.env.CLIENT_ORIGIN && { cors: { origin: process.env.CLIENT_ORIGIN.split(",").map((s) => s.trim()), credentials: true } }),
   });
   server.use(async (socket, next) => {
     try {
-      const { user, error } = await userFromToken(socket.handshake.auth?.token);
+      const { user, error } = await userFromToken(sessionToken(socket.handshake.headers.cookie));
       if (error) return next(new Error("unauthorized"));
       socket.data.userId = String(user._id);
       socket.data.role = user.role;

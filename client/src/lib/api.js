@@ -1,25 +1,39 @@
-const TOKEN_KEY = "pf_token";
+// The session lives in a cookie scripts can't read. A second, readable cookie says that there is one,
+// and is repeated in a header on every request, which other sites can't do.
+const csrfToken = () => /(?:^|; )pf_csrf=([^;]+)/.exec(document.cookie)?.[1] || "";
+export const hasSession = () => Boolean(csrfToken());
+const forgetSession = () => (document.cookie = "pf_csrf=; Max-Age=0; path=/");
 
-// localStorage can throw in private mode or with storage blocked
-export const getToken = () => {
+const LOGOUT_LATER = "pf_logout";
+const store = (fn) => {
   try {
-    return localStorage.getItem(TOKEN_KEY);
+    return fn(localStorage);
   } catch {
-    return null;
+    return null; // storage can be blocked
   }
 };
-export const setToken = (t) => {
-  try {
-    if (t) localStorage.setItem(TOKEN_KEY, t);
-    else localStorage.removeItem(TOKEN_KEY);
-  } catch {
-    /* session-only fallback: the user just has to sign in again next time */
-  }
-};
+store((s) => s.removeItem("pf_token")); // older versions kept the session here
+
+/** Signs out. Only the server can remove the session cookie, so if it can't be reached, that's done on the next visit. */
+export async function endSession() {
+  store((s) => s.setItem(LOGOUT_LATER, csrfToken()));
+  const headers = { "X-CSRF-Token": csrfToken() };
+  forgetSession();
+  const res = await fetch("/api/auth/logout", { method: "POST", headers }).catch(() => null);
+  if (res?.ok) store((s) => s.removeItem(LOGOUT_LATER));
+}
+/** Finishes a sign-out that couldn't reach the server last time. */
+export async function finishLogout() {
+  const token = store((s) => s.getItem(LOGOUT_LATER));
+  if (!token) return;
+  if (hasSession()) return store((s) => s.removeItem(LOGOUT_LATER)); // signed in again since
+  const res = await fetch("/api/auth/logout", { method: "POST", headers: { "X-CSRF-Token": token } }).catch(() => null);
+  if (res) store((s) => s.removeItem(LOGOUT_LATER));
+}
 
 /** Sends a request and turns every failure into an Error worth showing. Resolves to the Response. */
 export async function request(path, { method = "GET", body, keepalive, signal, accept } = {}) {
-  const token = getToken();
+  const token = csrfToken();
   let res;
   try {
     res = await fetch(`/api${path}`, {
@@ -29,7 +43,7 @@ export async function request(path, { method = "GET", body, keepalive, signal, a
       headers: {
         "Content-Type": "application/json",
         ...(accept && { Accept: accept }),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(token && { "X-CSRF-Token": token }),
       },
       body: body ? JSON.stringify(body) : undefined,
       signal,
@@ -42,7 +56,7 @@ export async function request(path, { method = "GET", body, keepalive, signal, a
     const data = await res.json().catch(() => ({}));
     // An expired or revoked session anywhere signs the user out (handled in AuthProvider)
     if (res.status === 401 && token && !path.startsWith("/auth/login")) {
-      setToken(null);
+      forgetSession();
       window.dispatchEvent(new Event("pf:signed-out"));
     }
     throw new Error(data.error || `Request failed (${res.status})`);

@@ -48,6 +48,8 @@ const STRONG_VERBS = [
   "accelerated", "analyzed", "collaborated", "configured", "mentored", "modernized", "boosted", "cut", "enhanced", "generated",
 ];
 const WEAK_STARTS = /^(responsible for|worked on|helped|assisted|involved in|participated in|did|made|handled|tasked with)\b/i;
+// A number that says what got better, not only how many there were
+const OUTCOME = /\d\s*(%|x\b)|\bfrom\s+[\d.,]+.*\bto\s+[\d.,]+|\b(cut|cutting|reduc\w+|increas\w+|improv\w+|sav(ed|es|ing)|lower\w+|rais\w+|halv\w+|doubl\w+|tripl\w+|decreas\w+|boost\w+|accelerat\w+)\b/i;
 const METRIC = /(\d+(\.\d+)?\s*(%|x|k|m|\+|ms|s|hrs?|hours|users|students|requests|records)?)|\b(percent|double[d]?|triple[d]?|half)\b/i;
 
 export function emptyResume(user = {}) {
@@ -79,7 +81,7 @@ export function analyzeBullet(text) {
   if (!hasMetric) issues.push("No measurable result (numbers, %, scale)");
   if (words.length < 8) issues.push("Too short to show impact");
   if (words.length > 32) issues.push("Too long, keep it to 1-2 lines");
-  return { hasMetric, strongVerb, words: words.length, issues, strong: issues.length === 0 };
+  return { hasMetric, hasOutcome: hasMetric && OUTCOME.test(text), strongVerb, words: words.length, issues, strong: issues.length === 0 };
 }
 
 export function resumeText(r) {
@@ -111,6 +113,20 @@ export function gradeFor(score) {
   return { letter: "E", label: "Likely filtered out" };
 }
 
+// Saved scans made by an older version are worked out again at start-up (services/migrate.js)
+export const ATS_VERSION = 2;
+
+const LISTED_ONLY = 0.5; // what a keyword is worth when it's in the skills list but never shown in use
+const COUNT_ONLY = 0.6; // what a bullet is worth when its number only counts things
+const FULL_FIT = 0.5; // share of the role's keywords at which writing counts in full
+const ENOUGH_BULLETS = 5;
+const clamp01 = (n) => Math.min(1, Math.max(0, n));
+
+/** Everything that shows skills being used, so not the skills list itself */
+function evidenceText(r) {
+  return resumeText({ ...r, skills: [], education: [] });
+}
+
 export function scoreResume(resume, keywords) {
   const text = resumeText(resume);
   const p = resume.personal || {};
@@ -120,12 +136,31 @@ export function scoreResume(resume, keywords) {
   // 1. Keyword match
   const matched = keywords.filter((k) => containsKeyword(text, k));
   const missing = keywords.filter((k) => !matched.includes(k));
-  const keywordScore = keywords.length ? Math.round((matched.length / keywords.length) * 100) : 0;
+  const evidence = evidenceText(resume);
+  const shown = matched.filter((k) => containsKeyword(evidence, k));
+  const worth = shown.length + (matched.length - shown.length) * LISTED_ONLY;
+  const keywordScore = keywords.length ? Math.round((worth / keywords.length) * 100) : 0;
+
+  // Good writing about a different job is worth less for this one. With none of the role's
+  // keywords the writing counts for a quarter; from FULL_FIT upwards it counts in full.
+  const coverage = keywords.length ? matched.length / keywords.length : 0;
+  const fit = 0.25 + 0.75 * clamp01(coverage / FULL_FIT);
+  // One or two good bullets are a start, not a track record
+  const depth = clamp01(bullets.length / ENOUGH_BULLETS);
 
   // 2. Impact (metrics) and 3. action verbs
-  const pct = (n) => (bullets.length ? Math.round((n / bullets.length) * 100) : 0);
-  const impactScore = pct(analyzed.filter((b) => b.hasMetric).length);
-  const verbScore = pct(analyzed.filter((b) => b.strongVerb).length);
+  const pct = (n) => (bullets.length ? Math.round((n / bullets.length) * 100 * fit * (0.5 + 0.5 * depth)) : 0);
+  const impactScore = pct(analyzed.reduce((s, b) => s + (b.hasOutcome ? 1 : b.hasMetric ? COUNT_ONLY : 0), 0));
+  // Repeating one verb all the way down reads like a template: after the second use it counts half
+  const uses = {};
+  const verbScore = pct(
+    analyzed.reduce((s, b) => {
+      if (!b.strongVerb) return s;
+      const verb = b.text.trim().split(/\s+/)[0].toLowerCase();
+      uses[verb] = (uses[verb] || 0) + 1;
+      return s + (uses[verb] > 2 ? 0.5 : 1);
+    }, 0)
+  );
 
   // 4. Completeness
   const checks = [
@@ -147,10 +182,10 @@ export function scoreResume(resume, keywords) {
   const formattingScore = Math.round((bullets.length ? (goodLength / bullets.length) * 70 : 0) + (lengthOk ? 30 : totalWords > 900 ? 10 : (totalWords / 200) * 30));
 
   const breakdown = [
-    { id: "keywords", label: "Keyword Match", score: keywordScore, weight: 35 },
+    { id: "keywords", label: "Keyword Match", score: keywordScore, weight: 40 },
     { id: "impact", label: "Impact Signals", score: impactScore, weight: 20 },
     { id: "verbs", label: "Action Verbs", score: verbScore, weight: 15 },
-    { id: "completeness", label: "Section Completeness", score: completenessScore, weight: 20 },
+    { id: "completeness", label: "Section Completeness", score: completenessScore, weight: 15 },
     { id: "formatting", label: "Formatting & Length", score: formattingScore, weight: 10 },
   ];
   // Points out of 100: each section contributes up to its weight
@@ -158,10 +193,12 @@ export function scoreResume(resume, keywords) {
   const score = Math.min(100, breakdown.reduce((s, b) => s + b.points, 0));
 
   return {
+    version: ATS_VERSION,
     score,
     grade: gradeFor(score),
+    fit: { percent: Math.round(coverage * 100), counts: Math.round(fit * 100) },
     breakdown,
-    keywords: { matched, missing, total: keywords.length },
+    keywords: { matched, missing, listedOnly: matched.filter((k) => !shown.includes(k)), total: keywords.length },
     checks: checks.map(([label, ok]) => ({ label, ok })),
     bullets: analyzed,
     stats: { totalWords, bulletCount: bullets.length, weakBullets: analyzed.filter((b) => !b.strong).length },

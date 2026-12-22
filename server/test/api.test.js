@@ -12,15 +12,18 @@ process.env.RECRUITER_SIGNUP_CODE = "test-code";
 
 const { connectDB, disconnectDB } = await import("../src/db.js");
 const { createApp } = await import("../src/app.js");
+const { csrfFor } = await import("../src/services/session.js");
 
 let server, base;
 const call = async (method, path, { token, body, raw } = {}) => {
   const res = await fetch(base + path, {
     method,
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { "Content-Type": "application/json", ...(token ? { Cookie: `pf_session=${token}`, "X-CSRF-Token": csrfFor(token) } : {}) },
     body: raw ?? (body ? JSON.stringify(body) : undefined),
   });
-  return { status: res.status, body: await res.json().catch(() => null) };
+  const reply = await res.json().catch(() => null);
+  const session = /pf_session=([^;]+)/.exec(res.headers.getSetCookie().join("\n"))?.[1];
+  return { status: res.status, body: session ? { ...reply, token: session } : reply };
 };
 const get = (p, o) => call("GET", p, o);
 const post = (p, body, token) => call("POST", p, { body, token });
@@ -562,7 +565,6 @@ describe("sign-in providers", () => {
   });
   test("email link creates a passwordless student once, then is spent", async () => {
     assert.equal((await post("/auth/email-link", { email: "bad" })).status, 400);
-    assert.equal((await post("/auth/email-link", { email: "link@test.dev" })).body.needsName, true, "new accounts need a name");
     const sent = await post("/auth/email-link", { email: "Link@Test.dev", name: "Link User", profile: { targetRole: "Data Analyst", onboarded: true } });
     assert.equal(sent.status, 200);
     const token = new URL(sent.body.devLoginUrl).searchParams.get("token");
@@ -577,8 +579,8 @@ describe("sign-in providers", () => {
 
     // Password sign-in explains how to get in; Settings can add a first password without a current one
     const pw = await post("/auth/login", { email: "link@test.dev", password: "Whatever1" });
-    assert.equal(pw.status, 400);
-    assert.match(pw.body.error, /email link/);
+    assert.equal(pw.status, 401);
+    assert.equal(pw.body.error, (await post("/auth/login", { email: "ghost@test.dev", password: "Whatever1" })).body.error, "doesn't reveal the account");
     assert.equal((await post("/account/password", { newPassword: "N3wPassword" }, ok.body.token)).status, 200);
     assert.equal((await post("/auth/login", { email: "link@test.dev", password: "N3wPassword" })).status, 200);
   });

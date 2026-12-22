@@ -35,10 +35,7 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 900 
 const page = await context.newPage();
 
 async function signIn(email, role = "student") {
-  const res = await page.request.post(`${BASE}/api/auth/login`, { data: { email, password: "demo1234", role } });
-  const { token } = await res.json();
-  await page.goto(`${BASE}/login`);
-  await page.evaluate((t) => localStorage.setItem("pf_token", t), token);
+  await page.request.post(`${BASE}/api/auth/login`, { data: { email, password: "demo1234", role } });
 }
 const go = async (p) => {
   await page.goto(BASE + p);
@@ -195,8 +192,7 @@ await scroll(700);
 await pause(1500);
 // The college and mentor portals: swap the session, then load that role's home page
 const tourAs = async (email, role) => {
-  const res = await tour.request.post(`${BASE}/api/auth/login`, { data: { email, password: "demo1234", role } });
-  await tour.evaluate((token) => localStorage.setItem("pf_token", token), (await res.json()).token);
+  await tour.request.post(`${BASE}/api/auth/login`, { data: { email, password: "demo1234", role } });
   await tour.goto(`${BASE}/app`);
 };
 await tourAs("college@demo.pathfinder.local", "college");

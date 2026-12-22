@@ -6,6 +6,7 @@
 // then its numbers are shown to the student only: they never touch a score or reach a recruiter.
 import crypto from "node:crypto";
 import User from "../models/User.js";
+import { refreshCard } from "./candidates.js";
 import { ServiceError, getJSON } from "./http.js";
 
 const DAY = 864e5;
@@ -84,7 +85,10 @@ const missing = (e) => e.status === 404 || e.status === 400;
 export const explain = (kind, e) => (missing(e) ? `We couldn't find that ${SITES[kind].name} account.` : `${SITES[kind].name} isn't answering right now. Try again in a few minutes.`);
 
 const field = (kind) => `codingProfiles.${kind}`;
-const save = (userId, kind, old, set) => User.updateOne({ _id: userId, [`${field(kind)}.username`]: old.username }, { $set: Object.fromEntries(Object.entries(set).map(([k, v]) => [`${field(kind)}.${k}`, v])) });
+const save = async (userId, kind, old, set) => {
+  await User.updateOne({ _id: userId, [`${field(kind)}.username`]: old.username }, { $set: Object.fromEntries(Object.entries(set).map(([k, v]) => [`${field(kind)}.${k}`, v])) });
+  await refreshCard(userId);
+};
 
 /** Links a username. Throws ServiceError if the account can't be looked up. */
 export async function linkProfile(user, kind, username) {
@@ -105,6 +109,7 @@ export async function linkProfile(user, kind, username) {
     profile.triedAt = new Date();
   }
   await User.updateOne({ _id: user._id }, { $set: { [field(kind)]: profile } });
+  await refreshCard(user._id);
   if (profile.verified) await claim(user._id, kind, profile.accountId);
 }
 
@@ -119,8 +124,13 @@ export async function verifyProfile(user, kind) {
 }
 
 // One account can't prove two students: the newest proof wins
-const claim = (userId, kind, accountId) =>
-  User.updateMany({ _id: { $ne: userId }, [`${field(kind)}.accountId`]: accountId, [`${field(kind)}.verified`]: true }, { $set: { [`${field(kind)}.verified`]: false } });
+async function claim(userId, kind, accountId) {
+  const others = await User.find({ _id: { $ne: userId }, [`${field(kind)}.accountId`]: accountId, [`${field(kind)}.verified`]: true }).distinct("_id");
+  for (const id of others) {
+    await User.updateOne({ _id: id }, { $set: { [`${field(kind)}.verified`]: false } });
+    await refreshCard(id);
+  }
+}
 
 /** Refreshes one linked profile. A failure keeps the older numbers and their date. */
 export async function syncProfile(user, kind) {
@@ -163,6 +173,11 @@ export async function syncProfiles() {
       return { kind, due: due.length, synced };
     })
   );
+  // Numbers that have just turned too old stop counting, so those scores are worked out again
+  for (const kind of SYNCED) {
+    const at = `${field(kind)}.syncedAt`;
+    for (const id of await User.find({ [at]: { $lt: new Date(Date.now() - STALE_AFTER), $gt: new Date(Date.now() - STALE_AFTER - 3 * DAY) } }).distinct("_id")) await refreshCard(id);
+  }
   return { profiles: results };
 }
 

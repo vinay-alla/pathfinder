@@ -4,51 +4,76 @@ How Pathfinder checks that its scoring and AI features behave, what the checks f
 
 | What | Command | Runs in CI |
 | --- | --- | --- |
-| ATS golden set (15 resumes) + invariants | `npm test --prefix server` (`test/ats.golden.test.js`) | yes |
+| ATS golden set (27 resumes) + invariants | `npm test --prefix server` (`test/ats.golden.test.js`) | yes |
 | AI response schema validation + retry | `npm test --prefix server` (`test/llm.test.js`) | yes |
 | Mock-interview grader consistency (20 answers × 3 runs) | `npm run eval:interview` | no: it needs an AI key and spends quota |
 | Practice problems: hidden + stress tests checked against reference solutions | `npm test --prefix client` (`test/problemBank.test.js`) | yes |
+| Server judges: limits, and what hostile code can reach | `npm test --prefix server` (`test/judge.test.js`, `test/judge.python.test.js`) | yes |
 | Code sandbox: time limit, memory errors, Python | `npm test --prefix client`, `npm run e2e` | yes |
 
 ---
 
 ## 1. ATS scorer golden set
 
-`server/src/services/ats.js` is deterministic (no AI): it marks a resume out of 100 using keywords (35), impact (20), completeness (20), action verbs (15) and formatting (10). The golden set in `server/test/fixtures/resumes.js` has 15 hand-written resumes. Each one has an expected score band, and a note says why that band is right.
+`server/src/services/ats.js` is deterministic (no AI): it marks a resume out of 100 using keywords (40), impact (20), action verbs (15), completeness (15) and formatting (10). The golden set in `server/test/fixtures/resumes.js` has 27 resumes, each with an expected score band and a note on why that band is right.
 
-| Resume | Scored as | Expected band | Score | Band recalibrated |
+| Resume | Scored as | Expected band | Score | Band changed |
 | --- | --- | --- | --- | --- |
 | `empty` | Software Engineer | 0–10 | 0 |  |
-| `contact-only` | Software Engineer | 0–15 | 8 |  |
-| `fresher-weak-bullets` | Software Engineer | 10–40 | 18 | yes |
-| `fresher-good-bullets-few-keywords` | Software Engineer | 45–70 | 65 |  |
-| `strong-software-engineer` | Software Engineer | 80–100 | 100 |  |
-| `strong-frontend` | Frontend Developer | 80–100 | 96 |  |
-| `frontend-resume-wrong-role` | Data Scientist | 35–65 | 61 |  |
-| `good-data-analyst` | Data Analyst | 75–100 | 99 | yes |
-| `mid-data-scientist` | Data Scientist | 50–80 | 60 |  |
-| `strong-devops` | DevOps / Cloud Engineer | 75–100 | 96 |  |
-| `too-long` | Software Engineer | 55–85 | 79 |  |
-| `terse-bullets` | Software Engineer | 25–60 | 42 |  |
-| `keyword-stuffing` | Software Engineer | 30–60 | 48 |  |
-| `good-cybersecurity` | Cybersecurity Engineer | 75–100 | 96 | yes |
-| `mid-qa` | QA / Automation Engineer | 45–75 | 54 |  |
+| `contact-only` | Software Engineer | 0–15 | 6 |  |
+| `fresher-weak-bullets` | Software Engineer | 10–40 | 15 | yes |
+| `fresher-good-bullets-few-keywords` | Software Engineer | 25–50 | 36 | yes |
+| `strong-software-engineer` | Software Engineer | 80–100 | 96 |  |
+| `strong-frontend` | Frontend Developer | 80–100 | 85 |  |
+| `frontend-resume-wrong-role` | Data Scientist | 20–45 | 31 | yes |
+| `good-data-analyst` | Data Analyst | 70–95 | 93 |  |
+| `mid-data-scientist` | Data Scientist | 50–80 | 51 |  |
+| `strong-devops` | DevOps / Cloud Engineer | 75–100 | 94 |  |
+| `too-long` | Software Engineer | 55–85 | 70 |  |
+| `terse-bullets` | Software Engineer | 25–60 | 34 |  |
+| `keyword-stuffing` | Software Engineer | 20–50 | 29 | yes |
+| `good-cybersecurity` | Cybersecurity Engineer | 70–95 | 84 |  |
+| `mid-qa` | QA / Automation Engineer | 45–75 | 46 |  |
+| `outstanding-data-engineer` | Data Engineer | 88–100 | 97 |  |
+| `solid-frontend` | Frontend Developer | 62–80 | 62 |  |
+| `keywords-listed-never-shown` | Backend Developer | 45–70 | 70 |  |
+| `data-analyst-as-backend` | Backend Developer | 15–45 | 45 |  |
+| `devops-as-designer` | UI / UX Designer | 10–40 | 33 |  |
+| `mechanical-as-software` | Software Engineer | 10–40 | 31 |  |
+| `frontend-as-full-stack` | Full Stack Developer | 55–80 | 67 |  |
+| `one-good-project` | Full Stack Developer | 45–70 | 57 |  |
+| `counts-without-outcomes` | Software Engineer | 50–78 | 71 |  |
+| `same-verb-every-time` | Software Engineer | 75–95 | 91 |  |
+| `strong-but-unreachable` | Software Engineer | 70–92 | 90 |  |
+| `good-android` | Mobile App Developer (Android / iOS) | 65–88 | 78 |  |
 
-**Result: 15/15 resumes land in their band** after three bands were recalibrated. The test file also checks these invariants, all of which pass:
+### Recalibration
 
-- Determinism: the same resume always gets the same score.
-- Ordering: strong > good writing with few keywords > weak bullets > contact only > empty.
-- Role sensitivity: scoring a frontend resume as Data Scientist costs at least 30 points.
-- Keyword stuffing (a long skills list with no experience) stays below 60.
-- An overlong resume scores below the same content kept concise, and its formatting score drops below 40%.
-- Adding a measurable result to every bullet raises the impact score.
-- Section points always add up to the total, and the weights sum to 100.
+The first version had two known faults: every good resume scored 96–100, and a strong frontend resume still got 61 as a data scientist, because only the keyword section knew about the role. What changed:
 
-**What the golden set found:**
+- **Shown beats listed.** A keyword that appears in a bullet, project or summary counts in full; one that is only in the skills list counts half.
+- **Writing counts for the role.** Impact and action-verb marks are scaled by how many of the role's keywords appear: a quarter at none, in full from half of them upwards. The page tells the student when this happens.
+- **Outcomes beat counts.** "Cut load time by 40%" earns full impact marks; "wrote 12 queries" earns 60%.
+- **Repetition and thin evidence cost points.** A verb used more than twice counts half after that, and fewer than five bullets earn less.
 
-1. **The top end saturates.** Every strong or good resume scored 96–100, so the scorer can't separate "good" from "excellent". Two bands were widened from 70–95 to 75–100 to match the real behaviour. That is a documented limitation, not a fix. A fix would need diminishing returns on keyword coverage, or more signals such as seniority and recency.
-2. **Role mismatch is a weak signal.** A strong frontend resume still scores 61 as a Data Scientist resume, because only the 35 keyword points depend on the role. The other 65 points reward good writing, whatever the role. This is acceptable for "is this resume well written", but the Company Readiness view should rely on keyword match, not the headline ATS number, and it already weights keyword match separately.
-3. `fresher-weak-bullets` was expected at 20–45 and scored 18. Every bullet fails both the impact check and the action-verb check, so a sub-20 score is defensible. The band was lowered to 10–40.
+| | Before | After |
+| --- | --- | --- |
+| Five strong resumes | 96, 96, 96, 99, 100 | 84, 85, 93, 94, 96 |
+| Frontend resume scored as Data Scientist | 61 | 31 |
+
+**How the bands were set.** The 12 new resumes had their bands written before the new scorer first ran. That run missed one of them, `keywords-listed-never-shown` (74 against 45–70). Fixing it pushed `solid-frontend` and the older `mid-qa` one point too low, which a second small change put right. Each time the scorer was changed, not the band. Three older bands were lowered because the intended judgement changed (wrong roles and unshown keywords should score lower), and two went from 75–100 back towards their original 70–95. `data-analyst-as-backend`, `keywords-listed-never-shown` and `solid-frontend` sit exactly on a band's edge, so a small change can push them out.
+
+The tests also check that:
+
+- the same resume always gets the same score, and section points add up to the total;
+- strong > good writing for another field > weak bullets > contact only > empty;
+- no resume scored for the wrong role reaches 50, while a neighbouring role stays at least 20 points above a wrong one;
+- at most two of the eight good resumes score 96 or more, none reaches 100, and they spread over at least 20 points;
+- keyword stuffing stays below 60, and an overlong resume scores below its concise version.
+
+Scans saved under the old scale are scored again once, when the server starts, so old and new scores are never compared with each other.
+
+**What it still can't do:** it recognises a role by a list of 12 to 14 keywords, so it can't judge depth, seniority or whether a claim is true. The resumes and bands were written by the same author as the scorer. Real resumes marked by recruiters would be a stronger test.
 
 ## 2. Schema validation and retry for every AI JSON response
 
@@ -145,3 +170,15 @@ These are covered by the Playwright flow `practice: examples, accepted submissio
 | ATS golden set | 21 | node:test |
 | Client components and libraries | 77 | Vitest + React Testing Library |
 | End-to-end flows | 9 | Playwright (Chrome), against a seeded throwaway server |
+
+### The server's own check
+
+A solve only scores after the server has run it too. Expected answers stay in the server process; the sandboxes return outputs, which are compared outside.
+
+| | JavaScript | Python |
+| --- | --- | --- |
+| Engine | QuickJS in a worker thread | Pyodide 0.26.4 in a separate Node process |
+| Limits | 3 s, 64 MB | 20 s after loading, 256 MB |
+| Isolation | The engine has no way to reach Node | Empty environment, Node's permission model (reads only Pyodide's files, no child processes or workers), network and module loading removed before the code runs |
+
+`judge.python.test.js` tries to read files and the environment, open a connection to a listening server, start a program, and get at `process`, `require` and `fetch` through the JavaScript that surrounds Python. All fail. It passes on Windows with Node 22 and 24, and on Linux (Alpine, Node 22, 1 CPU, 512 MB). At 0.1 CPU, the share of Render's free plan, one check took 25 s and about 95 MB.

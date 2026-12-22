@@ -24,6 +24,7 @@ export default function Login() {
   const [canEmail, setCanEmail] = useState(false); // only offer a reset email when this server can send one
   const finishSocial = useFinishSignIn();
   const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState("");
   const { user: current, login, register } = useAuth();
   const navigate = useNavigate();
   const roles = mode === "signup" ? SIGNUP_ROLES : SIGNIN_ROLES;
@@ -32,11 +33,13 @@ export default function Login() {
     e.preventDefault();
     setError("");
     setLoading(true);
+    setNotice("");
     try {
-      const user =
+      const { user, message } =
         mode === "signin"
-          ? await login(form.email, form.password, role)
+          ? { user: await login(form.email, form.password, role) }
           : await register({ ...form, role, openToRecruiters: role === "student" && openToRecruiters, profile: loadOnboarding() || {} });
+      if (!user) return setNotice(message);
       navigate(user.role === "student" && !user.onboarded ? "/start" : "/app");
     } catch (err) {
       setError(err.message);
@@ -156,6 +159,11 @@ export default function Login() {
           )}
 
           <ErrorNote error={error} />
+          {notice && (
+            <p className="rounded-xl border border-ink-100 bg-ink-50 p-3 text-sm text-slate-700" role="status">
+              {notice}
+            </p>
+          )}
 
           <LoadingButton loading={loading} loadingText="Please wait..." className="btn-primary w-full py-3" type="submit">
             {mode === "signin" ? "Sign In to Pathfinder" : "Create my account"} <ArrowRight className="size-4" />

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { getToken } from "./api.js";
 
 // The live connection. The server only says that something changed; pages then refetch it.
 // While it's down, notifications fall back to checking every minute (see notifications.js).
@@ -15,7 +14,7 @@ const setStatus = (s) => {
   status = s;
   watchers.forEach((w) => w());
 };
-const EVENTS = ["notification", "applications", "pipeline", "mentoring", "mentees", "account", "market"];
+const EVENTS = ["notification", "applications", "pipeline", "mentoring", "mentees", "account", "market", "bank"];
 const run = (event, data) => handlers.get(event)?.forEach((fn) => fn(data));
 
 export async function startLive() {
@@ -24,8 +23,8 @@ export async function startLive() {
   try {
     const { io } = await import("socket.io-client");
     if (mine !== wanted) return;
-    // auth is a function so a reconnect always uses the current token
-    socket = io({ path: "/api/socket", auth: (cb) => cb({ token: getToken() }), reconnectionDelayMax: 30_000 });
+    // Signed in by the session cookie, like every other request
+    socket = io({ path: "/api/socket", reconnectionDelayMax: 30_000 });
     socket.on("connect", () => {
       setStatus("live");
       // Catch up on anything missed while disconnected
@@ -34,12 +33,12 @@ export async function startLive() {
     });
     socket.on("disconnect", (reason) => {
       setStatus("offline");
-      // The server hangs up when sessions are revoked; reconnect in case this tab got a new token
+      // The server hangs up when sessions are revoked; reconnect in case this browser has a new one
       if (reason === "io server disconnect") setTimeout(() => mine === wanted && socket?.connect(), 1000);
     });
     socket.on("connect_error", () => {
       setStatus("offline");
-      // Network trouble is retried automatically; a refusal isn't, so try again with the current token
+      // Network trouble is retried automatically; a refusal isn't, so try again
       if (!socket?.active) setTimeout(() => mine === wanted && socket?.connect(), 10_000);
     });
     for (const e of EVENTS) socket.on(e, (data) => run(e, data));

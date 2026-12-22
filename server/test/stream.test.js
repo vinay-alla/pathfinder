@@ -1,7 +1,7 @@
 // Streamed AI replies: the parsers, both providers, the SSE routes, and what Stop leaves behind.
 import { after, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { apiUrl, get, post, signUp, startApi } from "./harness.js";
+import { apiUrl, get, post, signUp, startApi, sessionHeaders } from "./harness.js";
 
 const { partialJSON, sseData } = await import("../src/services/llm/sse.js");
 const { generateJSON } = await import("../src/services/llm/index.js");
@@ -57,7 +57,7 @@ async function stream(path, body, token, { signal, onEvent } = {}) {
   const res = await realFetch(apiUrl() + path, {
     method: "POST",
     signal,
-    headers: { "Content-Type": "application/json", Accept: "text/event-stream", Authorization: `Bearer ${token}` },
+    headers: { "Content-Type": "application/json", Accept: "text/event-stream", ...sessionHeaders(token) },
     body: JSON.stringify(body),
   });
   if (!res.headers.get("content-type").includes("event-stream")) return { status: res.status, body: await res.json(), events: [] };

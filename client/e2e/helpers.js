@@ -14,13 +14,10 @@ export async function signIn(page, email, role = "student") {
   await expect(page).toHaveURL(/\/app/);
 }
 
-/** Faster sign-in for flows that aren't about signing in: get a token from the API. */
+/** Faster sign-in for flows that aren't about signing in. The page shares the cookies this sets. */
 export async function signInWithToken(page, email, role = "student") {
   const res = await page.request.post("/api/auth/login", { data: { email, password: DEMO_PASSWORD, role } });
   expect(res.ok()).toBeTruthy();
-  const { token } = await res.json();
-  await page.goto("/login");
-  await page.evaluate((t) => localStorage.setItem("pf_token", t), token);
 }
 
 /** Replaces the code editor's contents (a plain textarea). */

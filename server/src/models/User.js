@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Activity from "./Activity.js";
 import { dayOf } from "../services/day.js";
 import { isDemo } from "../services/demo.js";
+import { cardOf } from "../services/candidates.js";
 import { mailEnabled } from "../services/mailer.js";
 
 const stageSchema = new mongoose.Schema(
@@ -85,6 +86,9 @@ const userSchema = new mongoose.Schema(
     // Public profiles the student linked, by site (services/profiles.js)
     codingProfiles: mongoose.Schema.Types.Mixed,
 
+    // What recruiters' lists rank and filter on, rebuilt on every save (services/candidates.js)
+    card: mongoose.Schema.Types.Mixed,
+
     // AI outputs
     skillGap: mongoose.Schema.Types.Mixed,
     roadmap: { stages: [stageSchema], generatedAt: Date },
@@ -131,6 +135,7 @@ userSchema.methods.toPublic = function () {
   delete o.dailyPlan;
   delete o.snapshots;
   delete o.jobAlert;
+  delete o.card;
   delete o.codingProfiles; // GET /api/profiles
   delete o.resetTokenHash;
   delete o.resetTokenExpires;
@@ -157,5 +162,10 @@ userSchema.pre("save", async function () {
   await Activity.insertMany(old.map((a) => ({ user: this._id, activityId: a._id, kind: a.kind, title: a.title, score: a.score, detail: a.detail, createdAt: a.createdAt })));
   this.activities.splice(0, extra);
 });
+
+userSchema.pre("save", function () {
+  if (this.role === "student") this.card = cardOf(this);
+});
+userSchema.index({ role: 1, openToRecruiters: 1, "card.employability": -1, _id: 1 });
 
 export default mongoose.model("User", userSchema);

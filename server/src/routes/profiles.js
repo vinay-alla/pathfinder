@@ -2,6 +2,7 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import User from "../models/User.js";
+import { refreshCard } from "../services/candidates.js";
 import { blockDemo } from "../services/demo.js";
 import { SITES, SYNC_GAP, explain, isOn, linkProfile, ownProfiles, syncProfile, verifyProfile } from "../services/profiles.js";
 
@@ -76,6 +77,7 @@ router.post("/:kind/sync", blockDemo, needsService, needsProfile, async (req, re
 
 router.delete("/:kind", blockDemo, async (req, res) => {
   await User.updateOne({ _id: req.user._id }, { $unset: { [`codingProfiles.${req.params.kind}`]: 1 } });
+  await refreshCard(req.user._id);
   await reply(res, req.user._id);
 });
 

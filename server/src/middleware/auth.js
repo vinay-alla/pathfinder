@@ -1,9 +1,6 @@
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
-
-export function signToken(user) {
-  return jwt.sign({ id: user._id, role: user.role, v: user.tokenVersion || 0 }, process.env.JWT_SECRET, { expiresIn: "7d" });
-}
+import { csrfOk, endSession, sessionToken } from "../services/session.js";
 
 /** Checks a session token. Shared by the API and the live connection. */
 export async function userFromToken(token) {
@@ -23,9 +20,14 @@ export async function userFromToken(token) {
 }
 
 export async function requireAuth(req, res, next) {
-  const header = req.headers.authorization || "";
-  const { user, status, error } = await userFromToken(header.startsWith("Bearer ") ? header.slice(7) : null);
-  if (error) return res.status(status).json({ error });
+  const token = sessionToken(req.headers.cookie);
+  const { user, status, error } = await userFromToken(token);
+  if (error) {
+    if (token && status === 401) endSession(req, res);
+    return res.status(status).json({ error });
+  }
+  // Reading is safe; anything else must prove it came from our own pages
+  if (!["GET", "HEAD"].includes(req.method) && !csrfOk(req, token)) return res.status(403).json({ error: "Please reload the page and try again." });
   req.user = user;
   next();
 }

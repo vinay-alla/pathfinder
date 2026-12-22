@@ -48,9 +48,9 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 
 | | Feature | Notes |
 | --- | --- | --- |
-| ✅ | Email and password sign-up and sign-in | Failed sign-ins limited per account and address |
+| ✅ | Email and password sign-up and sign-in | Failed sign-ins limited per account and address. The session is an httpOnly cookie with CSRF protection |
 | ⚠️ | Google and GitHub sign-in | Configured live; the Google app is still in Testing mode, so only listed test users can use it |
-| ⚠️ | Email verification, email link, password reset | Built and tested. Off live until `SMTP_URL` is set |
+| ⚠️ | Email verification, email link, password reset | Built and tested. Off live until `SMTP_URL` is set ([steps](docs/DEPLOYMENT.md#email); Render's free plan needs port 2525) |
 | ⚠️ | Apple sign-in | Built, not configured, hidden |
 | ✅ | Settings: theme, change password, export data, delete account | Export and deletion include interviews, practice sessions, problem progress and applications |
 | ✅ | Privacy page | Published, and updated for interviews, practice sessions and applications |
@@ -65,8 +65,8 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 | ✅ | Skill Gap | Uses the saved resume. Sample results are labelled and never scored |
 | ✅ | Roadmap | Covers the skill gap's high-priority missing skills |
 | ✅ | Learn: lessons and quizzes | |
-| ✅ | Problem Bank | Progress saved to the account. JavaScript solves are re-checked on the server before they score |
-| ⚠️ | Python solutions | Saved and marked solved, but don't change the coding score (only JavaScript is re-checked) |
+| ✅ | Problem Bank | Progress saved to the account. JavaScript and Python solves are re-checked on the server before they score |
+| ✅ | Python solutions | Re-run on the server in a locked-down Pyodide process. Took 25 s at 0.1 CPU, the free plan's share, so the result arrives shortly after submitting |
 | ✅ | AI coding practice | Reviews saved and readable again from Progress |
 | ✅ | Topic quizzes and AI MCQs | Graded on the server; answers never reach the browser before submitting |
 | ✅ | DSA sheet (149 problems) | Ticks are self-reported, since problems open on LeetCode, and don't change scores |
@@ -91,7 +91,7 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 
 | | Feature | Notes |
 | --- | --- | --- |
-| ✅ | Candidate search and ranking | Only students who opted in or applied to this recruiter; demo and real accounts never mix; 24 per page |
+| ✅ | Candidate search and ranking | Only students who opted in or applied to this recruiter; demo and real accounts never mix. Scores are stored, so ranking and paging happen in the database (2 ms a page with 5,000 students) |
 | ✅ | Jobs with applicants, close and reopen, pipeline, scheduling, analytics | Bell for new applicants |
 | ✅ | College portal with admin approval | |
 | ✅ | Mentor portal | |
@@ -110,7 +110,7 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 
 - **Landing numbers are real counts** of the content in the app (149 DSA problems, 41 coding problems, 28 roles, 22 companies). The invented student and partner numbers are gone.
 - **Sample AI results** appear only without a key or when the AI call fails. They are labelled on screen and saved without a score.
-- **Content kept in code** (needs a deploy to change): DSA sheet, problem bank (the server copy in `server/src/data/problems.json` is exported from the client and a test keeps them in sync), quiz bank, language lessons, project catalog, company profiles, group discussion personas, vocabulary and role keywords. Role keywords cover 17 of the 28 roles; the rest are scored as Software Engineer.
+- **Content kept in code** (needs a deploy to change): DSA sheet, problem bank (the server copy in `server/src/data/problems.json` is exported from the client and a test keeps them in sync), quiz bank, language lessons, project catalog, company profiles, group discussion personas, vocabulary and role keywords. Role keywords cover all 28 roles.
 - **Kept only in the browser:** the theme choice. Older Problem Bank and Language Studio progress kept in the browser by earlier versions is moved to the account once and then removed.
 - **TODOs and dead code:** none marked. Some small helpers are duplicated (speech recognition, shuffle).
 
@@ -125,12 +125,12 @@ All critical and high items from the first audit are fixed: demo accounts can't 
 | | Issue |
 | --- | --- |
 | Medium | Live has no email, so verification and password reset are off. A student who forgets a password can still sign in with Google or GitHub, but can't reset it |
-| Medium | The sign-in token lives in `localStorage` for 7 days, so a script injection would expose it |
-| Low | Sign-up reveals whether an email is registered |
-| Low | Recruiter candidate ranking still scores every visible student on each request before paging; fine for hundreds, not tens of thousands |
-| Low | The resume score bunches up at 96 to 100 and is weak at spotting the wrong role |
+| Low | Until email is on, sign-up has to say when an address is already registered |
+| Low | Python needs a JavaScript engine around it, so its sandbox is several layers (separate process, no environment, no files, no network) rather than one sealed one |
+| Low | Recruiter analytics still reads a few numbers for every visible student on each request |
+| Low | The resume score knows a role only by its keywords, so it can't judge depth or truth |
 | Low | The interview grader hasn't been checked for consistency on the live model |
-| Low | The server judge runs one submission at a time (20 queued at most) on the free plan's small CPU |
+| Low | The server judge runs one submission per language at a time (20 queued at most) on the free plan's small CPU |
 
 **Fresh clone:** works with no `.env`. The first run downloads a MongoDB program; end-to-end tests need a Playwright browser; the live demo takes up to a minute to wake.
 

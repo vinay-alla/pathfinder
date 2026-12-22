@@ -32,13 +32,21 @@ export function startApi(setup) {
 }
 export const apiUrl = () => base;
 
+const { csrfFor } = await import("../src/services/session.js");
+/** What a signed-in browser sends. `token` is the value of the session cookie. */
+export const sessionHeaders = (token) => (token ? { Cookie: `pf_session=${token}`, "X-CSRF-Token": csrfFor(token) } : {});
+/** The session cookie a reply set, if any */
+export const sessionFrom = (res) => /pf_session=([^;]+)/.exec(res.headers.getSetCookie().join("\n"))?.[1];
+
 const call = async (method, path, body, token) => {
   const res = await fetch(base + path, {
     method,
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { "Content-Type": "application/json", ...sessionHeaders(token) },
     body: body ? JSON.stringify(body) : undefined,
   });
-  return { status: res.status, body: await res.json().catch(() => null) };
+  const reply = await res.json().catch(() => null);
+  const session = sessionFrom(res);
+  return { status: res.status, body: session ? { ...reply, token: session } : reply };
 };
 export const get = (p, token) => call("GET", p, undefined, token);
 export const post = (p, body, token) => call("POST", p, body, token);

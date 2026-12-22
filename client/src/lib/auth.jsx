@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { api, getToken, post, setToken } from "./api.js";
+import { api, endSession, finishLogout, hasSession, post } from "./api.js";
 import { loadOnboarding } from "./onboarding.js";
 import { startLive, stopLive, useLive } from "./realtime.js";
 
@@ -7,7 +7,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(Boolean(getToken()));
+  const [loading, setLoading] = useState(hasSession);
 
   useEffect(() => {
     const onSignedOut = () => setUser(null);
@@ -16,10 +16,13 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (!getToken()) return;
+    if (!hasSession()) {
+      finishLogout();
+      return;
+    }
     api("/auth/me")
       .then((d) => setUser(d.user))
-      // api() already clears the token on 401; a network blip shouldn't sign the user out
+      // api() already ends the session on 401; a network blip shouldn't sign the user out
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
@@ -34,7 +37,6 @@ export function AuthProvider({ children }) {
   useLive("account", () => userId && api("/auth/me").then((d) => setUser(d.user)).catch(() => {}));
 
   const finish = (d) => {
-    setToken(d.token);
     setUser(d.user);
     return d.user;
   };
@@ -44,7 +46,7 @@ export function AuthProvider({ children }) {
     loading,
     setUser,
     login: (email, password, role) => post("/auth/login", { email, password, role }).then(finish),
-    register: (payload) => post("/auth/register", payload).then(finish),
+    register: (payload) => post("/auth/register", payload).then((d) => (d.user ? { user: finish(d) } : d)), // or { message }: finish by email,
     // Google/Apple/GitHub/email-link sessions; applies onboarding answers made before signing up
     completeSignIn: async (session) => {
       const user = finish(session);
@@ -56,8 +58,8 @@ export function AuthProvider({ children }) {
     },
     updateProfile: (profile) => api("/auth/profile", { method: "PUT", body: profile }).then((d) => setUser(d.user)),
     logout: () => {
-      setToken(null);
       setUser(null);
+      endSession();
     },
   };
 

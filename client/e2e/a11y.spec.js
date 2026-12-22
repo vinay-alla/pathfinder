@@ -22,6 +22,7 @@ test("public pages", async ({ page }) => {
 for (const theme of ["light", "dark"]) {
   test(`student pages in ${theme} mode`, async ({ page }) => {
     await signInWithToken(page, demo("sneha"));
+    await page.goto("/privacy");
     await page.evaluate((t) => localStorage.setItem("pf_theme", t), theme);
     for (const path of ["/app", "/app/jobs", "/app/progress", "/app/resume", "/app/practice"]) {
       await page.goto(path);

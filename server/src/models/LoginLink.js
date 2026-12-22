@@ -9,6 +9,10 @@ const loginLinkSchema = new mongoose.Schema(
     name: String,
     profile: mongoose.Schema.Types.Mixed,
     openToRecruiters: Boolean,
+    // Password sign-ups: the password is only used if the link is opened in the browser that chose it
+    role: String,
+    passwordHash: String,
+    nonceHash: String,
     expiresAt: { type: Date, required: true },
   },
   { timestamps: true }

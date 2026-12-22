@@ -96,7 +96,7 @@ flowchart TB
   UI["React 19 app<br/>Student, Recruiter, College, Mentor and Admin portals"]
   UI -- "code + tests" --> JS["JavaScript worker<br/>no network, no DOM"]
   UI -- "code + tests" --> PY["Python worker<br/>Pyodide / WebAssembly"]
-  UI -- "JSON + JWT" --> API["Express 5 API<br/>also serves the React build"]
+  UI -- "JSON + session cookie" --> API["Express 5 API<br/>also serves the React build"]
   API --> ATS["ATS scorer<br/>deterministic rules"]
   API --> LLM["generateJSON()<br/>schema check, repair retry"]
   API --> DB[("MongoDB Atlas<br/>embedded locally")]
@@ -117,7 +117,7 @@ flowchart TB
 
 | Decision | Why | Trade-off |
 | --- | --- | --- |
-| Run student code in the browser, re-check JavaScript on the server | Instant feedback without a judge service; scores can't be faked | Python solves are saved but don't change the coding score, because only JavaScript is re-checked |
+| Run student code in the browser, re-check it on the server | Instant feedback without a judge service; scores can't be faked | Python takes a moment to confirm, because the server loads a whole interpreter for each check |
 | Design tokens, not per-component dark styles | Dark mode swaps one set of colour variables, so every page gets it at once | A few surfaces (code editors, the home banner) opt out to stay the same in both themes |
 | Score resumes with rules, not AI | Repeatable, explainable and free | It can't judge nuance in the writing |
 | Use each sample response as the schema | A feature's sample and its validation can't drift apart | Checks structure and types, not whether the advice is good |

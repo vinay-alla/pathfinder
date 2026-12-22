@@ -5,10 +5,12 @@ import { preloadPython, runTests, TIME_LIMIT_MS } from "../../../lib/runCode.js"
 import { DIFF_CHIP } from "../../../lib/constants.js";
 import { ErrorNote, LoadingButton } from "../../../components/ui.jsx";
 import { api } from "../../../lib/api.js";
+import { useLive } from "../../../lib/realtime.js";
 import { Loading } from "../../../components/progress.jsx";
 
 // Progress is kept on the server. Older versions kept it in this browser only; that is moved over once.
 const OLD_KEY = "pf_problem_bank";
+const COUNTS = "Saved. Our server ran your solution too, so it counts towards your coding score.";
 const EMPTY = { solved: {}, verified: {}, code: {} };
 const LANG = { javascript: "", python: ":py" };
 const codeKey = (id, language) => id + LANG[language];
@@ -62,6 +64,7 @@ export default function ProblemBank() {
   });
   const [openId, setOpenId] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [checking, setChecking] = useState(null); // the problem whose Python solution the server is running
 
   const reload = () =>
     api("/bank")
@@ -80,6 +83,24 @@ export default function ProblemBank() {
     reload();
   }, []);
 
+  // Python solutions are checked after the reply. The server says when it's done; if the live
+  // connection is down, look every few seconds instead.
+  const readCheck = async () => {
+    if (!checking) return;
+    const { progress: p } = await api("/bank");
+    const check = p[checking]?.check;
+    if (check?.status === "checking") return;
+    setProgress(fromServer(p));
+    setChecking(null);
+    setNotice(check?.status === "failed" ? { ok: false, text: check.error } : { ok: true, text: COUNTS });
+  };
+  useLive("bank", () => readCheck().catch(() => {}));
+  useEffect(() => {
+    if (!checking) return;
+    const t = setInterval(() => readCheck().catch(() => {}), 5000);
+    return () => clearInterval(t);
+  });
+
   // Drafts are saved quietly; a solve is checked again by the server before it counts
   const onSave = async (id, language, code, passed) => {
     setProgress((s) => ({ ...s, code: { ...s.code, [codeKey(id, language)]: code } }));
@@ -89,7 +110,11 @@ export default function ProblemBank() {
     try {
       const r = await api(`/bank/${id}/solve`, { method: "POST", body: { language, code } });
       if (r.verified) setProgress((s) => ({ ...s, verified: { ...s.verified, [id]: true } }));
-      setNotice(r.verified ? { ok: true, text: "Saved. Our server ran your solution too, so it counts towards your coding score." } : { ok: true, text: "Saved as solved. Python runs only in your browser, so it doesn't change your coding score; solve it in JavaScript for that." });
+      if (r.checking) setChecking(id);
+      setNotice({
+        ok: true,
+        text: r.checking ? "Saved. Our server is running your solution too; this can take up to a minute." : r.verified ? COUNTS : "Saved as solved. This server doesn't check Python, so it doesn't change your coding score; solve it in JavaScript for that.",
+      });
     } catch (e) {
       setProgress((s) => {
         const solved = { ...s.solved };

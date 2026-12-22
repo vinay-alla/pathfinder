@@ -52,7 +52,7 @@ export default function AtsInsights({ ats, roles, role, setRole, jd, setJd, onSc
                 <span className="rounded-lg bg-navy-900 px-2 py-0.5 text-lg font-extrabold text-white">{grade.letter}</span>
                 <span className={`font-semibold ${verdict[1]}`}>{grade.label}</span>
               </div>
-              <div className="mt-1 text-xs text-slate-500">80+ passes most ATS filters · 90+ is excellent</div>
+              <div className="mt-1 text-xs text-slate-500">80+ is strong for this role · 90+ is excellent</div>
               <div className="mt-1 text-xs text-slate-500">
                 {ats.role} · keywords from {ats.keywordSource}
               </div>
@@ -75,6 +75,11 @@ export default function AtsInsights({ ats, roles, role, setRole, jd, setJd, onSc
                   <ProgressBar value={b.score} color={BAR[b.id]} />
                 </div>
               ))}
+              {ats.fit?.counts < 100 && (
+                <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                  Your resume mentions {ats.fit.percent}% of the skills this role looks for, so your bullets count for {ats.fit.counts}% of their marks. Show more of the role&apos;s skills in use, or scan against a role closer to your work.
+                </p>
+              )}
               <div className="flex flex-wrap gap-2 pt-1 text-xs text-slate-500">
                 <span className="chip bg-slate-100">{ats.stats.totalWords} words</span>
                 <span className="chip bg-slate-100">{ats.stats.bulletCount} bullets</span>
@@ -104,6 +109,11 @@ export default function AtsInsights({ ats, roles, role, setRole, jd, setJd, onSc
                 )}
               </div>
             </div>
+            {ats.keywords.listedOnly?.length > 0 && (
+              <p className="text-sm text-slate-600">
+                Only in your skills list, so worth half: <b>{ats.keywords.listedOnly.join(", ")}</b>. Mention them in the bullet where you used them.
+              </p>
+            )}
             <div>
               <div className="label text-red-500!">Missing keywords: click to add the ones you actually know to Skills</div>
               <div className="flex flex-wrap gap-1.5">

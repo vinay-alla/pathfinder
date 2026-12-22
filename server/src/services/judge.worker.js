@@ -3,6 +3,7 @@
 // memory, stack and time. This file itself runs in a worker thread that the server can kill.
 import { parentPort, workerData } from "node:worker_threads";
 import { getQuickJS, shouldInterruptAfterDeadline } from "quickjs-emscripten";
+import { same } from "./judge.compare.js";
 
 const { code, fn, tests, timeMs } = workerData;
 
@@ -51,11 +52,4 @@ function safeParse(text) {
     return undefined;
   }
 }
-function same(a, b) {
-  if (a === b) return true;
-  if (typeof a !== "object" || typeof b !== "object" || !a || !b || Array.isArray(a) !== Array.isArray(b)) return false;
-  const ka = Object.keys(a), kb = Object.keys(b);
-  return ka.length === kb.length && ka.every((k) => Object.hasOwn(b, k) && same(a[k], b[k]));
-}
-
 parentPort.postMessage({ accepted: passed === tests.length, passed, total: tests.length, error: outcome.error || "" });

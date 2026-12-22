@@ -52,7 +52,7 @@ const SECTIONS = [
   },
   {
     title: "On your device",
-    text: "Your browser keeps you signed in for up to 7 days and remembers your theme. Clearing this site's data in your browser removes these.",
+    text: "We use two cookies, only to keep you signed in for up to 7 days and to protect your account from forged requests. Your browser also remembers your theme. Clearing this site's data in your browser removes these.",
   },
   {
     title: "Keeping and deleting your data",

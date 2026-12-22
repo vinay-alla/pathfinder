@@ -5,7 +5,8 @@ import User from "../models/User.js";
 import Application from "../models/Application.js";
 import Job from "../models/Job.js";
 import Pipeline, { STATUSES } from "../models/Pipeline.js";
-import { candidateSummary, roleMatch } from "../services/metrics.js";
+import { countMatching, matchExpression, rankedPage, textFilter } from "../services/candidates.js";
+import { candidateSummary } from "../services/metrics.js";
 import { isDemo, sameWorld } from "../services/demo.js";
 import { recruiterProfiles } from "../services/profiles.js";
 import { mailEnabled } from "../services/mailer.js";
@@ -13,14 +14,6 @@ import { notifyRole, notifyUser } from "../realtime.js";
 
 const router = Router();
 router.use(requireAuth, requireRole("recruiter", "admin"));
-
-const SORTS = {
-  employability: (c) => c.employability,
-  match: (c) => c.roleMatch,
-  ats: (c) => c.metrics.resumeScore,
-  coding: (c) => c.metrics.codingScore,
-  communication: (c) => c.metrics.communicationScore,
-};
 
 // Students this recruiter may see: opted in or applied to them, not suspended, and never across the demo/real divide
 async function visibleTo(recruiter) {
@@ -35,32 +28,38 @@ async function visibleTo(recruiter) {
 }
 const str = (v) => (typeof v === "string" ? v : "");
 
-// Load the whole student pool with this recruiter's pipeline status attached.
-// Fine at campus scale; move ranking into a Mongo aggregation if the pool grows large.
-async function loadPool(recruiter, job) {
-  const [students, pipes, apps] = await Promise.all([
-    User.find(await visibleTo(recruiter)).select("-passwordHash"),
-    Pipeline.find({ recruiter: recruiter._id }),
+/** This recruiter's own records: hiring stages and applications, by student */
+async function myRecords(recruiter) {
+  const [pipes, apps] = await Promise.all([
+    Pipeline.find({ recruiter: recruiter._id }).lean(),
     Application.find({ recruiter: recruiter._id }).populate("job", "title").sort({ createdAt: -1 }).lean(),
   ]);
   const applied = new Map();
   for (const a of apps) if (a.job) applied.set(String(a.student), [...(applied.get(String(a.student)) || []), { jobId: String(a.job._id), title: a.job.title, note: a.note, at: a.createdAt }]);
-  const byCandidate = new Map(pipes.map((p) => [String(p.candidate), p]));
-  return students.map((u) => {
-    const c = candidateSummary(u);
-    const p = byCandidate.get(c.id);
-    return {
-      ...c,
-      profiles: recruiterProfiles(u),
-      roleMatch: roleMatch(c, job),
-      status: p?.status || "new",
-      interviewAt: p?.interviewAt || null,
-      interviewMode: p?.interviewMode || "",
-      notes: p?.notes || "",
-      applications: applied.get(c.id) || [],
-    };
-  });
+  return { pipes: new Map(pipes.map((p) => [String(p.candidate), p])), applied };
 }
+
+function withRecords(u, { pipes, applied }) {
+  const id = String(u._id);
+  const p = pipes.get(id);
+  const { v: _v, skillKeys: _keys, ...card } = u.card;
+  return {
+    id,
+    email: u.email,
+    ...card,
+    profiles: recruiterProfiles(u),
+    roleMatch: u.roleMatch ?? card.employability,
+    status: p?.status || "new",
+    interviewAt: p?.interviewAt || null,
+    interviewMode: p?.interviewMode || "",
+    notes: p?.notes || "",
+    applications: applied.get(id) || [],
+  };
+}
+
+const oids = (ids) => ids.map((id) => new mongoose.Types.ObjectId(String(id)));
+const idsWhere = (map, test) => oids([...map].filter(([, v]) => test(v)).map(([id]) => id));
+const statusFilter = (status, { pipes }) => (status === "new" ? { _id: { $nin: idsWhere(pipes, (p) => p.status !== "new") } } : { _id: { $in: idsWhere(pipes, (p) => p.status === status) } });
 
 async function findJob(recruiterId, jobId) {
   if (!str(jobId) || !mongoose.isValidObjectId(jobId)) return null;
@@ -69,36 +68,33 @@ async function findJob(recruiterId, jobId) {
 
 // ---- Candidates -----------------------------------------------------------
 const CANDIDATE_PAGE = 24;
+const STRONG_ON_BOARD = 100;
 
 router.get("/candidates", async (req, res) => {
   // A repeated parameter (?q=a&q=b) arrives as a list, so only accept plain text
   const [q, status, college, skill, sort, jobId, applied] = ["q", "status", "college", "skill", "sort", "jobId", "applied"].map((k) => str(req.query[k]));
   const job = await findJob(req.user._id, jobId);
-  const all = await loadPool(req.user, job);
-  let list = all;
+  const [visible, mine] = await Promise.all([visibleTo(req.user), myRecords(req.user)]);
+  const and = [visible, textFilter({ q, college, skill })];
+  if (status) and.push(statusFilter(status, mine));
+  if (applied) and.push({ _id: { $in: idsWhere(mine.applied, (list) => list.some((a) => !job || a.jobId === String(job._id))) } });
+  const match = { $and: and };
 
-  const needle = q.trim().toLowerCase();
-  if (needle) list = list.filter((c) => c.name.toLowerCase().includes(needle) || c.targetRole.toLowerCase().includes(needle));
-  if (status) list = list.filter((c) => c.status === status);
-  if (applied) list = list.filter((c) => c.applications.some((a) => !job || a.jobId === String(job._id)));
-  if (college) list = list.filter((c) => c.college === college);
-  if (skill.trim()) {
-    const wanted = skill.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-    list = list.filter((c) => wanted.every((w) => c.skills.some((s) => s.toLowerCase().includes(w))));
-  }
-
-  const key = (Object.hasOwn(SORTS, sort) && SORTS[sort]) || SORTS.employability;
-  list.sort((a, b) => key(b) - key(a) || b.employability - a.employability);
-  list.forEach((c, i) => (c.rank = i + 1));
-
-  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const page = Math.min(10_000, Math.max(1, parseInt(req.query.page, 10) || 1));
+  const skip = (page - 1) * CANDIDATE_PAGE;
+  const [total, rows, colleges, recommended] = await Promise.all([
+    User.countDocuments(match),
+    rankedPage(match, { job, sort, skip, limit: CANDIDATE_PAGE }),
+    User.distinct("card.college", visible),
+    job ? countMatching({ $and: [visible, { _id: { $nin: idsWhere(mine.pipes, (p) => p.status === "rejected") } }] }, job, 70) : null,
+  ]);
   res.json({
-    total: list.length,
+    total,
     page,
-    pages: Math.max(1, Math.ceil(list.length / CANDIDATE_PAGE)),
-    candidates: list.slice((page - 1) * CANDIDATE_PAGE, page * CANDIDATE_PAGE),
-    colleges: [...new Set(all.map((c) => c.college))].sort(),
-    recommended: job ? all.filter((c) => c.roleMatch >= 70 && c.status !== "rejected").length : null,
+    pages: Math.max(1, Math.ceil(total / CANDIDATE_PAGE)),
+    candidates: rows.map((u, i) => ({ ...withRecords(u, mine), rank: skip + i + 1 })),
+    colleges: colleges.sort(),
+    recommended,
   });
 });
 
@@ -136,10 +132,18 @@ router.get("/candidates/:id", async (req, res) => {
 
 // ---- Pipeline ----------------------------------------------------------------
 router.get("/pipeline", async (req, res) => {
-  const list = await loadPool(req.user, null);
+  const [visible, mine] = await Promise.all([visibleTo(req.user), myRecords(req.user)]);
+  // "New" lists only applicants and the strongest matches, so the board stays usable
+  const started = oids([...new Set([...mine.applied.keys(), ...idsWhere(mine.pipes, (p) => p.status !== "new").map(String)])]);
+  const [known, strong] = await Promise.all([
+    rankedPage({ $and: [visible, { _id: { $in: started } }] }, { limit: 2000 }),
+    rankedPage({ $and: [visible, { _id: { $nin: started }, "card.employability": { $gte: 60 } }] }, { limit: STRONG_ON_BOARD }),
+  ]);
   const board = Object.fromEntries(STATUSES.map((s) => [s, []]));
-  // "New" lists only applicants and strong matches, so the board stays usable
-  for (const c of list) if (c.status !== "new" || c.applications.length || c.employability >= 60) board[c.status].push(c);
+  for (const u of [...known, ...strong]) {
+    const c = withRecords(u, mine);
+    board[c.status].push(c);
+  }
   for (const s of STATUSES) board[s].sort((a, b) => b.employability - a.employability);
   res.json({ board, statuses: STATUSES });
 });
@@ -232,7 +236,13 @@ router.delete("/jobs/:id", async (req, res) => {
 // ---- Analytics -----------------------------------------------------------------
 router.get("/analytics", async (req, res) => {
   const job = await findJob(req.user._id, req.query.jobId);
-  const pool = await loadPool(req.user, job);
+  const [visible, { pipes }] = await Promise.all([visibleTo(req.user), myRecords(req.user)]);
+  // Only the few numbers the charts need, for everyone
+  const rows = await User.aggregate([
+    { $match: visible },
+    { $project: { roleMatch: matchExpression(job), "card.employability": 1, "card.metrics": 1, "card.skills": 1, "card.college": 1 } },
+  ]);
+  const pool = rows.map((u) => ({ ...u.card, roleMatch: u.roleMatch, status: pipes.get(String(u._id))?.status || "new" }));
   const n = pool.length || 1;
   const mean = (f) => Math.round(pool.reduce((s, c) => s + f(c), 0) / n);
   const count = (s) => pool.filter((c) => c.status === s).length;

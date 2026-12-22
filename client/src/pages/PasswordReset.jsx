@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, KeyRound, Mail } from "lucide-react";
-import { post, setToken } from "../lib/api.js";
+import { post } from "../lib/api.js";
 import { useAuth } from "../lib/auth.jsx";
 import { ErrorNote, LoadingButton } from "../components/ui.jsx";
 import Logo from "../components/Logo.jsx";
@@ -91,7 +91,6 @@ export function ResetPassword() {
     setState({ busy: true, error: "" });
     try {
       const r = await post("/auth/reset", { token, password: pw.password });
-      setToken(r.token);
       setUser(r.user);
       navigate("/app", { replace: true });
     } catch (err) {

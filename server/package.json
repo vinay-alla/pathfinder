@@ -24,6 +24,7 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^9.13.6",
     "nodemailer": "^10.6.0",
+    "pyodide": "0.26.4",
     "quickjs-emscripten": "^0.32.0",
     "socket.io": "^4.8.4"
   },

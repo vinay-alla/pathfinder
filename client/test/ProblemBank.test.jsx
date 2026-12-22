@@ -110,6 +110,28 @@ describe("ProblemBank", () => {
     expect(screen.getByText(`1 / ${PROBLEMS.length}`)).toBeInTheDocument();
   });
 
+  test("a Python solve waits for the server's check, then shows how it went", async () => {
+    runTests.mockResolvedValue({ logs: [], results: [{ input: "x", expected: "1", output: "1", pass: true }] });
+    let check = { status: "checking", error: "" };
+    api.mockImplementation(async (path, opts) => {
+      if (path === "/bank") return { progress: check.status === "checking" ? {} : { "two-sum": { code: {}, solvedAt: null, verified: false, check } } };
+      return opts?.method === "POST" ? { verified: false, checking: true } : { ok: true };
+    });
+    await openTwoSum();
+    await userEvent.click(screen.getByRole("radio", { name: "Python" }));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole("button", { name: /Submit/ }));
+      expect(await screen.findByText(/Our server is running your solution too/)).toBeInTheDocument();
+      check = { status: "failed", error: "Our check didn't pass: Wrong answer" };
+      await vi.advanceTimersByTimeAsync(5100);
+      expect(await screen.findByText("Our check didn't pass: Wrong answer")).toBeInTheDocument();
+      expect(screen.queryByText("Solved")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test("if the server's check fails, the problem isn't marked solved", async () => {
     runTests.mockResolvedValue({ logs: [], results: [{ input: "x", expected: "1", output: "1", pass: true }] });
     api.mockImplementation(async (path, opts) => {

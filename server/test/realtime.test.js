@@ -2,7 +2,7 @@
 import { after, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { io as connect } from "socket.io-client";
-import { apiUrl, get, patch, post, signUp, startApi } from "./harness.js";
+import { apiUrl, get, patch, post, signUp, startApi, sessionHeaders } from "./harness.js";
 
 const { default: User } = await import("../src/models/User.js");
 const { realtimeStatus } = await import("../src/realtime.js");
@@ -13,7 +13,7 @@ after(() => open.forEach((s) => s.close()));
 
 /** Connects and records every event. `next(event)` waits for one that hasn't been read yet. */
 async function live(token) {
-  const s = connect(new URL(apiUrl()).origin, { path: "/api/socket", auth: { token }, transports: ["websocket"], reconnection: false, forceNew: true });
+  const s = connect(new URL(apiUrl()).origin, { path: "/api/socket", extraHeaders: sessionHeaders(token), transports: ["websocket"], reconnection: false, forceNew: true });
   open.push(s);
   const seen = [];
   s.onAny((e) => seen.push(e));

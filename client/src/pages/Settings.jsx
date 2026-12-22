@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BellRing, Code2, Download, Eye, KeyRound, Trash2, UserRound } from "lucide-react";
-import { api, getToken, setToken } from "../lib/api.js";
+import { api, request } from "../lib/api.js";
 import { useAuth } from "../lib/auth.jsx";
 import CodingProfiles from "../components/CodingProfiles.jsx";
 import { ErrorNote, LoadingButton, PageHeader } from "../components/ui.jsx";
@@ -60,8 +60,7 @@ export default function Settings() {
     if (pw.newPassword !== pw.confirm) return setPwState({ busy: false, saved: false, error: "New passwords don't match" });
     setPwState({ busy: true, saved: false, error: "" });
     try {
-      const r = await api("/account/password", { method: "POST", body: { currentPassword: pw.currentPassword, newPassword: pw.newPassword } });
-      setToken(r.token);
+      await api("/account/password", { method: "POST", body: { currentPassword: pw.currentPassword, newPassword: pw.newPassword } });
       if (!hasPassword) setUser({ ...user, hasPassword: true });
       setPw({ currentPassword: "", newPassword: "", confirm: "" });
       setPwState({ busy: false, saved: true, error: "" });
@@ -75,8 +74,7 @@ export default function Settings() {
   const exportData = async () => {
     setExporting(true);
     try {
-      const res = await fetch("/api/account/export", { headers: { Authorization: `Bearer ${getToken()}` } });
-      const blob = await res.blob();
+      const blob = await (await request("/account/export")).blob();
       const url = URL.createObjectURL(blob);
       const a = Object.assign(document.createElement("a"), { href: url, download: "pathfinder-data.json" });
       a.click();

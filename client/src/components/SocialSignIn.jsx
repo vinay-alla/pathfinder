@@ -112,7 +112,6 @@ function ProviderButton({ icon, label, onClick, expanded }) {
 function EmailLinkForm({ mode, openToRecruiters, onError }) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
-  const [askName, setAskName] = useState(mode === "signup");
   const [sent, setSent] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -122,7 +121,6 @@ function EmailLinkForm({ mode, openToRecruiters, onError }) {
     try {
       setSent(await post("/auth/email-link", { email, name, profile: loadOnboarding() || {}, openToRecruiters }));
     } catch (err) {
-      if (/name/i.test(err.message)) setAskName(true);
       onError(err.message);
     } finally {
       setBusy(false);
@@ -144,7 +142,7 @@ function EmailLinkForm({ mode, openToRecruiters, onError }) {
   // A nested <form> isn't allowed inside the password form, so this is a div with its own submit
   return (
     <div className="space-y-2 rounded-xl border border-slate-200 p-3">
-      {askName && (
+      {mode === "signup" && (
         <input className="input" aria-label="Your name" placeholder="Your name (for new accounts)" value={name} onChange={(e) => setName(e.target.value)} />
       )}
       <div className="flex gap-2">

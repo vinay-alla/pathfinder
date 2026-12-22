@@ -27,7 +27,11 @@ A push to `main` redeploys the live site on Render. One service serves both the 
 
 ## Architecture
 
-**Everything scored is scored on the server.** Quizzes and interviews are stored with their answers (`Quiz`, `Interview`) and graded there; accepted code is re-run in a sandbox (`services/judge.js`, a worker thread). `services/metrics.js` turns a user's `activities` into metrics and the employability index, and every portal uses it, so all sides see the same number. An activity saved without a `score` never counts: that is how sample AI results are kept out.
+**Everything scored is scored on the server.** Quizzes and interviews are stored with their answers (`Quiz`, `Interview`) and graded there; accepted code is re-run in a sandbox (`services/judge.js`: JavaScript in a worker thread, Python in a locked-down process, checked after the reply). `services/metrics.js` turns a user's `activities` into metrics and the employability index, and every portal uses it, so all sides see the same number. An activity saved without a `score` never counts: that is how sample AI results are kept out.
+
+**Student scores are also stored** as `user.card` (`services/candidates.js`), which recruiter lists rank and page on in the database. `save()` rebuilds it; after a direct `updateOne` that affects a score, call `refreshCard(id)`. If the scoring formula changes, raise `CARD_VERSION` (and `ATS_VERSION` for the resume score) so start-up recalculates old ones.
+
+**Sessions are cookies** (`services/session.js`): an httpOnly `pf_session` plus a readable `pf_csrf` that must come back as `X-CSRF-Token` on anything but GET. Tests use `sessionHeaders(token)` from the harness.
 
 **AI goes through `services/llm/index.js`.** `generateJSON(prompt, fallback)` validates the reply against a schema derived from `fallback()`'s shape, retries once with the errors, and otherwise returns the sample with `_mock: true`. Prompts and their samples live together in `services/prompts.js`. Callers must surface `mock` and must not score it.
 

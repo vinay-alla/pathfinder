@@ -1,6 +1,7 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import { requireAuth, signToken } from "../middleware/auth.js";
+import { requireAuth } from "../middleware/auth.js";
+import { endSession, startSession } from "../services/session.js";
 import Project from "../models/Project.js";
 import Pipeline from "../models/Pipeline.js";
 import Activity from "../models/Activity.js";
@@ -50,11 +51,12 @@ router.post("/password", blockDemo, async (req, res) => {
   const pwError = checkPassword(newPassword);
   if (pwError) return res.status(400).json({ error: pwError });
   req.user.passwordHash = await bcrypt.hash(newPassword, 10);
-  // Invalidate every other session; hand this one a fresh token
+  // Invalidate every other session; this one gets a fresh cookie
   req.user.tokenVersion = (req.user.tokenVersion || 0) + 1;
   await req.user.save();
-  disconnectUser(req.user._id); // this tab reconnects with its fresh token
-  res.json({ token: signToken(req.user) });
+  startSession(req, res, req.user);
+  disconnectUser(req.user._id); // this tab reconnects with its fresh cookie
+  res.json({ ok: true });
 });
 
 // Student-facing view of recruiter activity (shortlists, interviews, offers) and mentor
@@ -200,6 +202,7 @@ router.delete("/", blockDemo, async (req, res) => {
     return res.status(400).json({ error: "You're the only admin. Make someone else an admin before deleting your account." });
   await deleteUserData(req.user);
   await req.user.deleteOne();
+  endSession(req, res);
   res.json({ ok: true });
 });
 

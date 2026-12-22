@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { api, post, setToken } from "../lib/api.js";
+import { api, post } from "../lib/api.js";
 import { useFinishSignIn } from "../lib/useFinishSignIn.js";
 import Spinner from "../components/Spinner.jsx";
 
@@ -27,21 +27,18 @@ function Status({ error }) {
   );
 }
 
-// GitHub redirects here with the session token in the URL fragment
+// GitHub sign-in ends here, with the session cookie already set
 export function OAuthComplete() {
   const finish = useFinishSignIn();
-  const [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("token"));
-  const [error, setError] = useState(token ? "" : "The sign-in response was empty. Please try again.");
+  const [error, setError] = useState("");
   const ran = useRef(false);
   useEffect(() => {
-    if (ran.current || !token) return;
+    if (ran.current) return;
     ran.current = true;
-    window.history.replaceState(null, "", window.location.pathname); // drop the token from the address bar
-    setToken(token);
     api("/auth/me")
-      .then((d) => finish({ token, user: d.user }))
+      .then((d) => finish({ user: d.user }))
       .catch((e) => setError(e.message));
-  }, [token, finish]);
+  }, [finish]);
   return <Status error={error} />;
 }
 

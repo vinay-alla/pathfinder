@@ -28,6 +28,8 @@ services:
         sync: false # optional; 24+ random characters, same as the GitHub secret. Runs scheduled jobs
       - key: JOB_FEEDS
         sync: false # optional; empty = remotive,arbeitnow; none = no live job listings
+      - key: PYTHON_JUDGE
+        sync: false # optional; "off" stops re-running Python solutions, which needs about 150 MB
       - key: PROFILE_SYNC
         sync: false # optional; empty = github,codeforces; none = linked profiles aren't read
       - key: GITHUB_TOKEN
@@ -37,9 +39,9 @@ services:
       - key: APP_URL
         sync: false # your public URL, e.g. https://pathfinder.onrender.com (needed for reset emails)
       - key: SMTP_URL
-        sync: false # optional; smtps://user:pass@smtp.provider.com:465 for password reset emails
+        sync: false # optional; smtp://user:pass@smtp-relay.brevo.com:2525 turns email on (free plan: not port 25, 465 or 587)
       - key: MAIL_FROM
-        sync: false # optional; e.g. Pathfinder <no-reply@yourdomain.com>
+        sync: false # needed with SMTP_URL; a sender your provider has verified
       - key: GOOGLE_CLIENT_ID
         sync: false # optional; turns on that sign-in button
       - key: APPLE_CLIENT_ID

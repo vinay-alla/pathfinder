@@ -6,9 +6,9 @@ import jwt from "jsonwebtoken";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import User from "../models/User.js";
 import LoginLink from "../models/LoginLink.js";
-import { signToken } from "../middleware/auth.js";
 import { isDemoEmail } from "../services/demo.js";
-import { mailEnabled, sendMail } from "../services/mailer.js";
+import { mailEnabled, sendLater } from "../services/mailer.js";
+import { readCookie, signupNonce, startSession } from "../services/session.js";
 import { pickProfile } from "./auth.js";
 
 const router = Router();
@@ -79,7 +79,13 @@ async function signInWithIdentity({ provider, subject, email, name, extra = {} }
   if (user.disabled) throw Object.assign(new Error("This account has been suspended. Contact the Pathfinder admin."), { status: 403 });
   if (extra.githubUsername) user.githubUsername = extra.githubUsername;
   await user.save();
-  return { token: signToken(user), user: user.toPublic(), isNew };
+  return { account: user, isNew };
+}
+
+/** Starts the session and answers with the account. */
+function welcome(req, res, { account, isNew }) {
+  startSession(req, res, account);
+  res.json({ user: account.toPublic(), isNew });
 }
 
 const sendIdentityError = (res, err) => res.status(err.status || 401).json({ error: err.status ? err.message : "Sign-in could not be verified. Please try again." });
@@ -95,7 +101,7 @@ router.post("/google", async (req, res) => {
   try {
     const { payload } = await jwtVerify(credential, googleKeys, { issuer: ["https://accounts.google.com", "accounts.google.com"], audience: clientId });
     if (!payload.email_verified) return res.status(400).json({ error: "Your Google email isn't verified." });
-    res.json(await signInWithIdentity({ provider: "google", subject: payload.sub, email: payload.email, name: payload.name, extra: { profile, openToRecruiters } }));
+    welcome(req, res, await signInWithIdentity({ provider: "google", subject: payload.sub, email: payload.email, name: payload.name, extra: { profile, openToRecruiters } }));
   } catch (err) {
     sendIdentityError(res, err);
   }
@@ -114,7 +120,7 @@ router.post("/apple", async (req, res) => {
     if (String(payload.email_verified) !== "true" && payload.email) return res.status(400).json({ error: "Your Apple email isn't verified." });
     // Apple only sends the user's name on the very first sign-in, from the browser
     const fullName = isStr(name) ? name.trim().slice(0, 80) : "";
-    res.json(await signInWithIdentity({ provider: "apple", subject: payload.sub, email: payload.email, name: fullName, extra: { profile, openToRecruiters } }));
+    welcome(req, res, await signInWithIdentity({ provider: "apple", subject: payload.sub, email: payload.email, name: fullName, extra: { profile, openToRecruiters } }));
   } catch (err) {
     sendIdentityError(res, err);
   }
@@ -123,12 +129,6 @@ router.post("/apple", async (req, res) => {
 // ---- GitHub (OAuth web flow) -------------------------------------------------------
 const STATE_COOKIE = "pf_gh_state";
 const STATE_OPTIONS = { httpOnly: true, sameSite: "lax", path: "/api/auth/github" };
-const readCookie = (req, name) =>
-  (req.get("cookie") || "")
-    .split(";")
-    .map((c) => c.trim())
-    .find((c) => c.startsWith(`${name}=`))
-    ?.slice(name.length + 1);
 
 router.get("/github/start", (req, res) => {
   if (!process.env.GITHUB_CLIENT_ID || !process.env.GITHUB_CLIENT_SECRET) return res.redirect("/login?error=github_not_configured");
@@ -152,7 +152,7 @@ router.get("/github/callback", async (req, res) => {
   const { code, state } = req.query;
   try {
     const { n } = jwt.verify(String(state || ""), process.env.JWT_SECRET);
-    const nonce = readCookie(req, STATE_COOKIE);
+    const nonce = readCookie(req.get("cookie"), STATE_COOKIE);
     res.clearCookie(STATE_COOKIE, STATE_OPTIONS);
     if (!nonce || n !== sha256(nonce)) return fail("github_state");
   } catch {
@@ -176,8 +176,8 @@ router.get("/github/callback", async (req, res) => {
       name: profile.name || profile.login,
       extra: { githubUsername: profile.login },
     });
-    // Hand the session to the browser in the URL fragment (never sent to servers or logs)
-    res.redirect(`${base}/oauth/complete#token=${encodeURIComponent(result.token)}`);
+    startSession(req, res, result.account);
+    res.redirect(`${base}/oauth/complete`);
   } catch (err) {
     console.error("[github]", err.message);
     fail("github_failed");
@@ -193,8 +193,7 @@ router.post("/email-link", async (req, res) => {
   if (!isStr(email) || !EMAIL.test(email.trim())) return res.status(400).json({ error: "Please enter a valid email address" });
   const normalized = email.trim().toLowerCase();
   const existing = await User.findOne({ email: normalized });
-  if (!existing && !(isStr(name) && name.trim())) return res.status(400).json({ error: "Enter your name to create your account", needsName: true });
-  if (!existing && isDemoEmail(normalized)) return res.status(400).json({ error: "Use your own email address" });
+  if (isDemoEmail(normalized)) return res.status(400).json({ error: "Use your own email address" });
   if (existing?.disabled) return res.json({ message: GENERIC });
 
   const base = baseUrl(req);
@@ -206,22 +205,20 @@ router.post("/email-link", async (req, res) => {
   await LoginLink.create({
     email: normalized,
     tokenHash: sha256(token),
-    name: existing ? undefined : name.trim().slice(0, 80),
+    name: !existing && isStr(name) && name.trim() ? name.trim().slice(0, 80) : undefined,
     profile: existing ? undefined : pickProfile(profile || {}),
     openToRecruiters: existing ? undefined : openToRecruiters === true,
     expiresAt: new Date(Date.now() + LINK_TTL_MS),
   });
   const url = `${base}/auth/email-link?token=${token}`;
-  try {
-    await sendMail({
+  // Same reply either way; only the inbox learns whether there's an account
+  const note = existing ? "" : " You don't have an account yet, so opening it creates one.";
+  sendLater({
       to: normalized,
       subject: "Your Pathfinder sign-in link",
-      text: `Open this link within 15 minutes to sign in to Pathfinder:\n\n${url}\n\nIf you didn't ask for this, ignore this email.`,
-      html: `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:auto;color:#0b1533"><h2>Sign in to Pathfinder</h2><p>This link works for 15 minutes:</p><p><a href="${url}" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 20px;border-radius:12px;font-weight:600;text-decoration:none">Sign in</a></p><p style="color:#64748b;font-size:13px">If you didn't ask for this, ignore this email.</p></div>`,
-    });
-  } catch (err) {
-    console.error("[mail] sign-in link failed:", err.message);
-  }
+      text: `Open this link within 15 minutes to sign in to Pathfinder.${note}\n\n${url}\n\nIf you didn't ask for this, ignore this email.`,
+      html: `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:auto;color:#0b1533"><h2>Sign in to Pathfinder</h2><p>This link works for 15 minutes.${note}</p><p><a href="${url}" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 20px;border-radius:12px;font-weight:600;text-decoration:none">Sign in</a></p><p style="color:#64748b;font-size:13px">If you didn't ask for this, ignore this email.</p></div>`,
+  });
   res.json({ message: GENERIC, ...(!production() && !process.env.SMTP_URL ? { devLoginUrl: url } : {}) });
 });
 
@@ -234,13 +231,15 @@ router.post("/email-link/verify", async (req, res) => {
   let user = await User.findOne({ email: link.email });
   let isNew = false;
   if (!user) {
-    user = await User.create({ name: link.name || link.email.split("@")[0], email: link.email, role: "student", emailVerified: true, openToRecruiters: link.openToRecruiters === true, ...(link.profile || {}) });
+    // A sign-up password counts only in the browser that chose it: anyone can type your address
+    const sameBrowser = link.nonceHash && link.nonceHash === sha256(signupNonce(req) || "");
+    user = await User.create({ name: link.name || link.email.split("@")[0], email: link.email, role: link.role || "student", ...(sameBrowser && { passwordHash: link.passwordHash }), emailVerified: true, openToRecruiters: link.openToRecruiters === true, ...(link.profile || {}) });
     isNew = true;
   }
   if (user.disabled) return res.status(403).json({ error: "This account has been suspended. Contact the Pathfinder admin." });
   claimEmail(user);
   await user.save();
-  res.json({ token: signToken(user), user: user.toPublic(), isNew });
+  welcome(req, res, { account: user, isNew });
 });
 
 export default router;

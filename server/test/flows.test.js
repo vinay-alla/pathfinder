@@ -50,13 +50,45 @@ describe("2. practise with results the server checked", () => {
     assert.equal(d.counts.solved, 1);
     assert.equal(d.metrics.codingScore, 70);
   });
-  test("Python solves are kept but only JavaScript is checked here, so they don't score", async () => {
+  const settled = async (u, id) => {
+    for (let i = 0; i < 300; i++) {
+      const p = (await get("/bank", u.token)).body.progress[id];
+      if (p.check?.status !== "checking") return p;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    throw new Error("the check never finished");
+  };
+  const ANAGRAM = "def is_anagram(s, t):\n    return sorted(s) == sorted(t)";
+  test("a Python solve is re-run here too, and counts once it passes", async () => {
     const u = await signUp("Python Pia");
-    const r = await post("/bank/valid-anagram/solve", { language: "python", code: "def is_anagram(s, t):\n    return sorted(s) == sorted(t)" }, u.token);
-    assert.equal(r.body.verified, false);
+    const r = await post("/bank/valid-anagram/solve", { language: "python", code: ANAGRAM }, u.token);
+    assert.deepEqual([r.body.verified, r.body.checking], [false, true]);
+    const p = await settled(u, "valid-anagram");
+    assert.deepEqual([p.verified, p.check.status], [true, "passed"]);
+    await post("/bank/valid-anagram/solve", { language: "python", code: ANAGRAM }, u.token); // solving again doesn't count twice
+    await settled(u, "valid-anagram");
     const d = (await get("/dashboard", u.token)).body;
-    assert.equal(d.counts.practice, 1);
-    assert.equal(d.metrics.codingScore, 0);
+    assert.deepEqual([d.counts.solved, d.metrics.codingScore], [1, 70]);
+  });
+  test("a Python solution that fails here is no longer solved and never scores", async () => {
+    const u = await signUp("Python Wrong");
+    await post("/bank/valid-anagram/solve", { language: "python", code: "def is_anagram(s, t):\n    return True" }, u.token);
+    const p = await settled(u, "valid-anagram");
+    assert.deepEqual([p.solvedAt, p.verified, p.check.status], [null, false, "failed"]);
+    assert.match(p.check.error, /Wrong answer/);
+    assert.equal((await get("/dashboard", u.token)).body.metrics.codingScore, 0);
+  });
+  test("with the Python judge off, solves are kept but don't score", async () => {
+    process.env.PYTHON_JUDGE = "off";
+    try {
+      const u = await signUp("Python Off");
+      const r = await post("/bank/valid-anagram/solve", { language: "python", code: ANAGRAM }, u.token);
+      assert.deepEqual([r.body.verified, r.body.checking], [false, false]);
+      const d = (await get("/dashboard", u.token)).body;
+      assert.deepEqual([d.counts.practice, d.metrics.codingScore], [1, 0]);
+    } finally {
+      delete process.env.PYTHON_JUDGE;
+    }
   });
   test("unknown problems and oversized code are refused", async () => {
     const u = await signUp("Edge Esha");

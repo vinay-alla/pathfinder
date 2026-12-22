@@ -2,9 +2,11 @@ import { Router } from "express";
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
-import { requireAuth, signToken } from "../middleware/auth.js";
+import LoginLink from "../models/LoginLink.js";
+import { requireAuth } from "../middleware/auth.js";
 import { isDemoEmail } from "../services/demo.js";
-import { mailEnabled, resetEmail, sendMail, verifyEmail } from "../services/mailer.js";
+import { alreadyRegisteredEmail, confirmSignupEmail, mailEnabled, resetEmail, sendLater, sendMail, verifyEmail } from "../services/mailer.js";
+import { csrfOk, endSession, markSignup, sessionToken, startSession } from "../services/session.js";
 
 const router = Router();
 
@@ -12,6 +14,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 // Self sign-up roles. Admins are created with `npm run create-user`; recruiters need the
 // organisation's RECRUITER_SIGNUP_CODE so strangers can't browse student profiles.
 const SELF_SIGNUP_ROLES = ["student", "recruiter", "college", "mentor"];
+const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
 const isStr = (v) => typeof v === "string";
 
 export function checkPassword(password) {
@@ -20,6 +23,11 @@ export function checkPassword(password) {
   if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return "Password must include at least one letter and one number";
   return null;
 }
+
+// With email set up, sign-up answers the same way whether or not the address already has an account,
+// and the inbox decides what happens next. Without it there's no other way to tell someone their
+// address is taken, so sign-up is immediate and says so.
+const CHECK_INBOX = "Check your inbox: we've sent you an email to finish signing up. The link works for 24 hours.";
 
 router.post("/register", async (req, res) => {
   const { name, email, password, role = "student", profile = {}, openToRecruiters = false, signupCode } = req.body || {};
@@ -36,35 +44,75 @@ router.post("/register", async (req, res) => {
 
   const normalized = email.trim().toLowerCase();
   if (isDemoEmail(normalized)) return res.status(400).json({ error: "Use your own email address" });
-  if (await User.exists({ email: normalized })) return res.status(409).json({ error: "An account with this email already exists" });
+  const exists = await User.exists({ email: normalized });
+  const passwordHash = await bcrypt.hash(password, 10); // always, so both answers take as long
 
+  if (mailEnabled()) {
+    const base = linkBase(req);
+    if (!base) {
+      console.error("[auth] APP_URL is not set; cannot send sign-up links in production.");
+      return res.status(503).json({ error: "Email sign-up isn't available right now. Use Google or GitHub instead." });
+    }
+    // The link proves the inbox; the cookie proves it's the same person who chose this password.
+    // Without the cookie the account is still theirs, but this password isn't used.
+    const nonce = crypto.randomBytes(24).toString("base64url");
+    markSignup(req, res, nonce);
+    if (exists) sendLater({ to: normalized, ...alreadyRegisteredEmail({ url: `${base}/login` }) });
+    else {
+      const token = crypto.randomBytes(32).toString("base64url");
+      await LoginLink.create({
+        email: normalized,
+        tokenHash: sha256(token),
+        name: name.trim(),
+        role,
+        passwordHash,
+        nonceHash: sha256(nonce),
+        profile: pickProfile(profile),
+        openToRecruiters: openToRecruiters === true,
+        expiresAt: new Date(Date.now() + VERIFY_TTL_MS),
+      });
+      sendLater({ to: normalized, ...confirmSignupEmail({ name: name.trim(), url: `${base}/auth/email-link?token=${token}` }) });
+    }
+    return res.status(202).json({ message: CHECK_INBOX });
+  }
+
+  if (exists) return res.status(409).json({ error: "An account with this email already exists" });
   const user = await User.create({
     name: name.trim(),
     email: normalized,
     role,
-    passwordHash: await bcrypt.hash(password, 10),
+    passwordHash,
     openToRecruiters: openToRecruiters === true,
     ...pickProfile(profile),
   });
-  if (mailEnabled()) await sendVerification(req, user);
-  res.status(201).json({ token: signToken(user), user: user.toPublic() });
+  startSession(req, res, user);
+  res.status(201).json({ user: user.toPublic() });
 });
+
+// Compared against when there's no such account (or no password), so a wrong guess always takes as long
+const NOBODY = bcrypt.hashSync(crypto.randomBytes(16).toString("hex"), 10);
 
 router.post("/login", async (req, res) => {
   const { email, password, role } = req.body || {};
   if (!isStr(email) || !isStr(password)) return res.status(400).json({ error: "Enter your email and password" });
   const user = await User.findOne({ email: email.trim().toLowerCase() });
-  if (user && !user.passwordHash)
-    return res.status(400).json({ error: "This account signs in with Google, Apple, GitHub or an email link. Use one of those, or set a password from Settings." });
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) return res.status(401).json({ error: "Wrong email or password" });
+  const right = await bcrypt.compare(password, user?.passwordHash || NOBODY);
+  if (!right || !user?.passwordHash) return res.status(401).json({ error: "Wrong email or password. If you usually sign in with Google, GitHub or an email link, use that instead." });
   if (user.disabled) return res.status(403).json({ error: "This account has been suspended. Contact the Pathfinder admin." });
   if (isStr(role) && role !== user.role) return res.status(403).json({ error: `This account is registered as ${user.role}, not ${role}` });
-  res.json({ token: signToken(user), user: user.toPublic() });
+  startSession(req, res, user);
+  res.json({ user: user.toPublic() });
+});
+
+router.post("/logout", (req, res) => {
+  const token = sessionToken(req.headers.cookie);
+  if (token && !csrfOk(req, token)) return res.status(403).json({ error: "Please reload the page and try again." });
+  endSession(req, res);
+  res.json({ ok: true });
 });
 
 // ---- Password reset -----------------------------------------------------------
 const RESET_TTL_MS = 30 * 60 * 1000;
-const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
 const GENERIC = "If an account exists for that email, we've sent a link to reset the password.";
 
 router.post("/forgot", async (req, res) => {
@@ -88,11 +136,7 @@ router.post("/forgot", async (req, res) => {
     return res.json({ message: GENERIC });
   }
   const url = `${base}/reset-password?token=${token}`;
-  try {
-    await sendMail({ to: user.email, ...resetEmail({ name: user.name, url }) });
-  } catch (err) {
-    console.error("[mail] reset email failed:", err.message);
-  }
+  sendLater({ to: user.email, ...resetEmail({ name: user.name, url }) }); // not awaited: waiting would show the account exists
   res.json({ message: GENERIC, ...(process.env.NODE_ENV !== "production" && !process.env.SMTP_URL ? { devResetUrl: url } : {}) });
 });
 
@@ -110,7 +154,8 @@ router.post("/reset", async (req, res) => {
   user.resetTokenExpires = undefined;
   user.tokenVersion = (user.tokenVersion || 0) + 1; // sign out every other session
   await user.save();
-  res.json({ token: signToken(user), user: user.toPublic() });
+  startSession(req, res, user);
+  res.json({ user: user.toPublic() });
 });
 
 // ---- Email verification ---------------------------------------------------------

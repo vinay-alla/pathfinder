@@ -65,7 +65,12 @@ export function createApp({ rateLimits = true } = {}) {
     })
   );
   app.use(compression());
-  if (process.env.CLIENT_ORIGIN) app.use("/api", cors({ origin: process.env.CLIENT_ORIGIN.split(",").map((s) => s.trim()) }));
+  if (process.env.CLIENT_ORIGIN) app.use("/api", cors({ origin: process.env.CLIENT_ORIGIN.split(",").map((s) => s.trim()), credentials: true }));
+  // Replies depend on the session cookie, so nothing in between may store them
+  app.use("/api", (_req, res, next) => {
+    res.set("Cache-Control", "private, no-cache");
+    next();
+  });
   app.use(express.json({ limit: "1mb" }));
 
   if (rateLimits) {
