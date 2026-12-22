@@ -11,6 +11,7 @@ export const STATUS_STYLE = {
   goal: { label: "Goal", chip: "bg-aqua-50 text-aqua-800", emoji: "🎯" },
   job: { label: "New job", chip: "bg-ink-50 text-ink-700", emoji: "💼" },
   verified: { label: "Verified", chip: "bg-emerald-50 text-emerald-700", emoji: "✅" },
+  market: { label: "Job matches", chip: "bg-ink-50 text-ink-700", emoji: "📡" },
   application: { label: "Applicant", chip: "bg-emerald-50 text-emerald-700", emoji: "📨" },
 };
 

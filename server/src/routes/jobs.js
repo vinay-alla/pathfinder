@@ -8,6 +8,8 @@ import User from "../models/User.js";
 import { sameWorld } from "../services/demo.js";
 import { jobMatch, normSkill } from "../services/matching.js";
 import { candidateSummary } from "../services/metrics.js";
+import ExternalJob from "../models/ExternalJob.js";
+import { enabledFeeds, marketFilter, marketJobs, marketStatus, publicMarketJob } from "../services/jobFeeds/index.js";
 import { notifyUser } from "../realtime.js";
 
 // The student's side of hiring: browse openings, see the fit, apply and follow the result.
@@ -41,16 +43,26 @@ const publicJob = (j, match) => ({
 
 router.get("/", async (req, res) => {
   const me = candidateSummary(req.user);
-  const q = text(req.query.q, 80).toLowerCase();
-  const type = text(req.query.type, 20);
+  // "" = everything, "platform", "market" (every live source) or one source
+  const source = text(req.query.source, 20);
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-  const [jobs, mine] = await Promise.all([openJobs(req.user), Application.find({ student: req.user._id }).select("job").lean()]);
+  const [jobs, mine, live, market] = await Promise.all([
+    source && source !== "platform" ? [] : openJobs(req.user),
+    Application.find({ student: req.user._id }).select("job").lean(),
+    source === "platform" ? [] : marketJobs(),
+    marketStatus(),
+  ]);
   const applied = new Set(mine.map((a) => String(a.job)));
-  let list = jobs.map((j) => ({ ...publicJob(j, jobMatch(me, j)), applied: applied.has(String(j._id)) }));
-  if (q) list = list.filter((j) => [j.title, j.company, j.role, j.location, ...j.skills].some((s) => String(s).toLowerCase().includes(q)));
-  if (type) list = list.filter((j) => j.type === type);
-  if (req.query.sort !== "new") list.sort((a, b) => b.match.score - a.match.score);
-  res.json({ total: list.length, page, pages: Math.max(1, Math.ceil(list.length / PAGE)), jobs: list.slice((page - 1) * PAGE, page * PAGE), skillsKnown: me.skills.length });
+  const wanted = marketFilter(req.query);
+  const list = [
+    ...jobs.map((j) => ({ ...publicJob(j, jobMatch(me, j)), source: "platform", applied: applied.has(String(j._id)) })).filter(wanted),
+    ...live
+      .filter((j) => (!source || source === "market" || j.source === source) && wanted(j))
+      .map((j) => ({ ...publicMarketJob(j), match: jobMatch(me, j) })),
+  ];
+  if (req.query.sort === "new") list.sort((a, b) => new Date(b.postedAt) - new Date(a.postedAt));
+  else list.sort((a, b) => b.match.score - a.match.score || new Date(b.postedAt) - new Date(a.postedAt));
+  res.json({ market, total: list.length, page, pages: Math.max(1, Math.ceil(list.length / PAGE)), jobs: list.slice((page - 1) * PAGE, page * PAGE), skillsKnown: me.skills.length });
 });
 
 router.get("/applications", async (req, res) => {
@@ -120,7 +132,8 @@ router.delete("/:id/apply", async (req, res) => {
 
 // Turn what a job asks for into lessons on the roadmap
 router.post("/:id/roadmap", async (req, res) => {
-  const job = await findOpen(req, res);
+  const live = mongoose.isValidObjectId(req.params.id) && (await ExternalJob.findOne({ _id: req.params.id, source: { $in: enabledFeeds().map((f) => f.id) } }).lean());
+  const job = live || (await findOpen(req, res));
   if (!job) return;
   const { missing } = jobMatch(candidateSummary(req.user), job);
   const stages = req.user.roadmap?.stages || [];

@@ -12,7 +12,7 @@ async function check(page, name) {
 }
 
 test("public pages", async ({ page }) => {
-  for (const path of ["/", "/login", "/privacy"]) {
+  for (const path of ["/", "/login", "/privacy", "/live-jobs"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     await check(page, path);

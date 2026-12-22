@@ -28,9 +28,14 @@ export default function Landing() {
 
         <header className="relative z-10 flex items-center justify-between p-6">
           <Logo light subtitle={false} />
-          <Link to="/login" className="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold hover:bg-white/10">
-            Sign in
-          </Link>
+          <nav aria-label="Main" className="flex items-center gap-4">
+            <Link to="/live-jobs" className="text-sm font-semibold hover:underline">
+              Live jobs
+            </Link>
+            <Link to="/login" className="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold hover:bg-white/10">
+              Sign in
+            </Link>
+          </nav>
         </header>
 
         <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 text-center">

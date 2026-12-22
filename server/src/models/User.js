@@ -71,6 +71,9 @@ const userSchema = new mongoose.Schema(
     // Students: the college placement cell they chose to share progress with (their consent)
     college: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
     collegeLinkedAt: Date,
+    // Live job alerts: the latest one (at most one a day), and whether the student turned them off
+    jobAlert: { day: String, at: Date, count: Number, title: String, company: String, source: String, score: Number },
+    jobAlertsOff: { type: Boolean, default: false },
     notificationsSeenAt: { type: Date, default: () => new Date(0) },
     // Password reset: only a SHA-256 of the emailed token is stored
     resetTokenHash: { type: String, index: true, sparse: true },
@@ -124,6 +127,7 @@ userSchema.methods.toPublic = function () {
   delete o.tokenVersion;
   delete o.dailyPlan;
   delete o.snapshots;
+  delete o.jobAlert;
   delete o.resetTokenHash;
   delete o.resetTokenExpires;
   delete o.verifyTokenHash;

@@ -15,7 +15,7 @@ const setStatus = (s) => {
   status = s;
   watchers.forEach((w) => w());
 };
-const EVENTS = ["notification", "applications", "pipeline", "mentoring", "mentees", "account"];
+const EVENTS = ["notification", "applications", "pipeline", "mentoring", "mentees", "account", "market"];
 const run = (event, data) => handlers.get(event)?.forEach((fn) => fn(data));
 
 export async function startLive() {

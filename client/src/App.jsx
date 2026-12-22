@@ -9,6 +9,7 @@ import { isAdmin, portalOf } from "./lib/roles.js";
 import Spinner from "./components/Spinner.jsx";
 import Privacy from "./pages/Privacy.jsx";
 import VerifyEmail from "./pages/VerifyEmail.jsx";
+import LiveJobs from "./pages/LiveJobs.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import { ForgotPassword, ResetPassword } from "./pages/PasswordReset.jsx";
 import { EmailLinkComplete, OAuthComplete } from "./pages/AuthComplete.jsx";
@@ -107,6 +108,7 @@ export default function App() {
       <Route path="/start" element={<Onboarding />} />
       <Route path="/login" element={<Login />} />
       <Route path="/privacy" element={<Privacy />} />
+      <Route path="/live-jobs" element={<LiveJobs />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />

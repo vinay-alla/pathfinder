@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Download, Eye, KeyRound, Trash2, UserRound } from "lucide-react";
+import { BellRing, Download, Eye, KeyRound, Trash2, UserRound } from "lucide-react";
 import { api, getToken, setToken } from "../lib/api.js";
 import { useAuth } from "../lib/auth.jsx";
 import { ErrorNote, LoadingButton, PageHeader } from "../components/ui.jsx";
@@ -160,6 +160,18 @@ export default function Settings() {
           <p className={`text-xs ${user.openToRecruiters ? "text-emerald-700" : "text-slate-500"}`}>
             {user.openToRecruiters ? "Your profile is visible to recruiters." : "Your profile is hidden from recruiters."}
           </p>
+        </Section>
+      )}
+
+      {student && (
+        <Section icon={BellRing} title="Job alerts">
+          <label className="flex cursor-pointer items-start justify-between gap-4">
+            <span className="text-sm text-slate-600">
+              <b className="block text-ink-900">Tell me about strong matches</b>
+              When new live listings match your profile by 70% or more, you get one notification, at most once a day.
+            </span>
+            <input type="checkbox" className="mt-1 size-5 shrink-0 accent-ink-600" checked={!user.jobAlertsOff} onChange={(e) => saveProfile({ jobAlerts: e.target.checked })} />
+          </label>
         </Section>
       )}
 

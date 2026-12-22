@@ -30,6 +30,7 @@ router.put("/settings", blockDemo, async (req, res) => {
     req.user.name = name.trim();
   }
   if (typeof openToRecruiters === "boolean") req.user.openToRecruiters = openToRecruiters;
+  if (typeof req.body?.jobAlerts === "boolean" && req.user.role === "student") req.user.jobAlertsOff = !req.body.jobAlerts;
   if (typeof req.body.company === "string" && req.user.role !== "student") {
     const company = req.body.company.trim().slice(0, 80);
     // A verified college can't rename itself into a different institution
@@ -109,7 +110,13 @@ router.get("/notifications", async (req, res) => {
     jobNotifications(req.user),
   ]);
   const seen = req.user.notificationsSeenAt || new Date(0);
+  const alert = req.user.jobAlert;
+  const market =
+    alert?.at && !req.user.jobAlertsOff && Date.now() - alert.at < 14 * 864e5
+      ? [{ id: `market-${alert.day}`, status: "market", recruiter: "Live jobs", company: "", message: `${alert.count === 1 ? "1 new listing matches" : `${alert.count} new listings match`} you. Best: ${alert.title} at ${alert.company} (${alert.score}%)`, to: "/app/jobs?source=market", at: alert.at }]
+      : [];
   const items = [
+    ...market,
     ...jobs,
     ...pipes
       .filter((p) => p.recruiter && isDemo(p.recruiter) === isDemo(req.user)) // the recruiter account may have been deleted

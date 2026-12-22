@@ -26,6 +26,8 @@ import networkRoutes from "./routes/network.js";
 import bankRoutes from "./routes/bank.js";
 import jobRoutes from "./routes/jobs.js";
 import progressRoutes from "./routes/progress.js";
+import marketRoutes from "./routes/market.js";
+import internalRoutes from "./routes/internal.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(here, "../../client/dist");
@@ -104,6 +106,8 @@ export function createApp({ rateLimits = true } = {}) {
   app.use("/api/bank", bankRoutes);
   app.use("/api/jobs", jobRoutes);
   app.use("/api/progress", progressRoutes);
+  app.use("/api/market", marketRoutes);
+  app.use("/api/internal", internalRoutes);
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
   // Production: serve the built React app and let it handle client-side routes

@@ -24,6 +24,10 @@ services:
         sync: false # optional; leave both AI keys empty for sample AI
       - key: ANTHROPIC_API_KEY
         sync: false # optional
+      - key: INTERNAL_CRON_TOKEN
+        sync: false # optional; 24+ random characters, same as the GitHub secret. Runs scheduled jobs
+      - key: JOB_FEEDS
+        sync: false # optional; empty = remotive,arbeitnow; none = no live job listings
       - key: RECRUITER_SIGNUP_CODE
         sync: false # optional; leave empty to close recruiter sign-up
       - key: APP_URL

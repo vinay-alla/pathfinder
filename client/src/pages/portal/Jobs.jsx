@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Briefcase, CalendarClock, Check, ChevronDown, MapPin, Plus, Search, Send, Wallet } from "lucide-react";
 import { api, post } from "../../lib/api.js";
 import { useLive } from "../../lib/realtime.js";
 import { fmtWhen } from "../../lib/notifications.js";
 import { ErrorNote, LoadingButton, PageHeader, Select } from "../../components/ui.jsx";
+import { FeedStatus, JobFacts, LiveFilters, SourceBadge, ViewListing } from "../../components/liveJobs.jsx";
+import { EMPTY_FILTERS, toQuery } from "../../lib/jobFilters.js";
 import { Loading } from "../../components/progress.jsx";
 
 const STAGES = [
@@ -27,7 +29,7 @@ export default function Jobs() {
 
   return (
     <div className="space-y-6">
-      <PageHeader tag="Jobs" title="Jobs" subtitle="Openings from recruiters on Pathfinder, ranked by how well they fit your profile. Applying shares your resume and scores with that recruiter only." />
+      <PageHeader tag="Jobs" title="Jobs" subtitle="Openings from recruiters on Pathfinder and live listings from other job sites, ranked by how well they fit your profile. Applying here shares your resume and scores with that recruiter only; live listings open on their own site." />
       <div role="tablist" className="glass flex w-fit gap-1 rounded-full p-1">
         {[
           ["open", "Open jobs"],
@@ -44,13 +46,14 @@ export default function Jobs() {
 }
 
 function OpenJobs({ onApplied }) {
-  const [filters, setFilters] = useState({ q: "", type: "", sort: "match" });
+  const [params] = useSearchParams();
+  const [filters, setFilters] = useState({ q: "", type: "", sort: "match", ...EMPTY_FILTERS, source: params.get("source") || "" });
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
 
   const load = useCallback(() => {
-    const params = new URLSearchParams({ ...filters, page });
+    const params = toQuery({ ...filters, page });
     return api(`/jobs?${params}`)
       .then((d) => {
         setData(d);
@@ -62,6 +65,8 @@ function OpenJobs({ onApplied }) {
     const t = setTimeout(load, 200);
     return () => clearTimeout(t);
   }, [load]);
+  useLive("market", load);
+  const narrowed = Object.entries(filters).some(([k, v]) => k !== "sort" && k !== "english" && v);
   const set = (k) => (v) => {
     setPage(1);
     setFilters((f) => ({ ...f, [k]: v }));
@@ -74,7 +79,7 @@ function OpenJobs({ onApplied }) {
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" />
           <input className="input pl-9" aria-label="Search jobs" placeholder="Search by title, company, skill or city" value={filters.q} onChange={(e) => set("q")(e.target.value)} />
         </label>
-        <Select ariaLabel="Job type" value={filters.type} onChange={set("type")} options={[["", "All types"], "Full-time", "Internship", "Part-time"]} />
+        <Select ariaLabel="Job type" value={filters.type} onChange={set("type")} options={[["", "All types"], "Full-time", "Internship", "Part-time", "Contract"]} />
         <Select
           ariaLabel="Sort jobs"
           value={filters.sort}
@@ -85,15 +90,17 @@ function OpenJobs({ onApplied }) {
           ]}
         />
       </div>
+      <LiveFilters filters={filters} set={set} sources={data?.market.sources || []} platform />
+      {data && <FeedStatus market={data.market} />}
       <ErrorNote error={error} />
       {!data ? (
         !error && <Loading />
       ) : data.jobs.length === 0 ? (
         <div className="card py-12 text-center">
           <Briefcase className="mx-auto size-8 text-slate-300" />
-          <p className="mt-3 font-semibold text-ink-900">{data.total === 0 && !filters.q && !filters.type ? "No open jobs right now" : "No jobs match these filters"}</p>
+          <p className="mt-3 font-semibold text-ink-900">{narrowed ? "No jobs match these filters" : "No open jobs right now"}</p>
           <p className="mt-1 text-sm text-slate-500">
-            {data.total === 0 && !filters.q && !filters.type ? "New openings show up here and in your notifications. Meanwhile, keep building your profile." : "Try a different search or type."}
+            {narrowed ? "Try a wider search, another source or older listings." : "New openings show up here and in your notifications. Meanwhile, keep building your profile."}
           </p>
         </div>
       ) : (
@@ -181,11 +188,15 @@ function JobCard({ job, onApplied }) {
               </span>
             )}
             <span>Posted {new Date(job.postedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>
+            <JobFacts job={job} />
           </div>
         </div>
-        <span className={`chip px-3 py-1 text-xs ${matchTone(score)}`} title="Skills count most, then your employability index and target role">
-          {score}% match
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <SourceBadge job={job} />
+          <span className={`chip px-3 py-1 text-xs ${matchTone(score)}`} title="Skills count most, then your employability index and target role">
+            {score}% match
+          </span>
+        </div>
       </div>
 
       {job.skills.length > 0 && (
@@ -240,7 +251,9 @@ function JobCard({ job, onApplied }) {
       {added && <p className="text-sm text-emerald-700">{added}</p>}
 
       <div className="flex flex-wrap gap-2">
-        {job.applied ? (
+        {job.url ? (
+          <ViewListing job={job} />
+        ) : job.applied ? (
           <span className="chip gap-1 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
             <Check className="size-4" /> Applied
           </span>
