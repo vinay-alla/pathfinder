@@ -8,9 +8,11 @@
 // Usage:  npm run eval:interview            (uses whichever provider is configured)
 //         LLM_PROVIDER=anthropic npm run eval:interview
 //         RUNS=5 npm run eval:interview
+//         ESTIMATE=1 npm run eval:interview    (says what a run costs and stops)
+//         PER_MINUTE=10 ...                   (slower, for a key with a low limit; default 12 on Gemini)
 // Offline (no key) the grader is the deterministic sample, so the run only proves the harness works.
 import { writeFile, mkdir } from "node:fs/promises";
-import { generateJSON, llmStats, providerLabel, activeProvider } from "../src/services/llm/index.js";
+import { GRADING, generateJSON, llmStats, providerLabel, activeProvider } from "../src/services/llm/index.js";
 import * as P from "../src/services/prompts.js";
 
 const RUNS = Number(process.env.RUNS || 3);
@@ -67,15 +69,26 @@ async function main() {
   const live = Boolean(activeProvider());
   console.log(`Interview grader eval: ${CASES.length * TIERS.length} answers x ${RUNS} runs, provider: ${providerLabel()}\n`);
 
+  const cases = CASES.flatMap((c, i) => TIERS.map((tier) => ({ q: i + 1, tier, ...P.evaluateAnswer({ question: c.question, answer: c[tier], mode: c.mode, role: c.role }) })));
+  const calls = cases.length * RUNS;
+  const tokensIn = Math.round((RUNS * cases.reduce((n, c) => n + c.prompt.length, 0)) / 4);
+  const perMinute = Number(process.env.PER_MINUTE || (activeProvider()?.name === "gemini" ? 12 : 60));
+  console.log(`About ${calls} calls, ${tokensIn} tokens in and ${calls * 300} out${live ? `, ${Math.ceil(calls / perMinute)} minutes` : ""}. Prices: docs/EVALS.md\n`);
+  if (process.env.ESTIMATE) return;
+
   const rows = [];
-  for (const [qi, c] of CASES.entries()) {
-    for (const tier of TIERS) {
-      const { prompt, fallback } = P.evaluateAnswer({ question: c.question, answer: c[tier], mode: c.mode, role: c.role });
-      const replies = await Promise.all(Array.from({ length: RUNS }, () => generateJSON(prompt, fallback)));
-      const scores = replies.map((r) => Number(r.score));
-      rows.push({ q: qi + 1, tier, scores, mean: mean(scores), spread: Math.max(...scores) - Math.min(...scores), sd: sd(scores), mocks: replies.filter((r) => r._mock).length });
-      process.stdout.write(".");
+  for (const { q, tier, prompt, fallback } of cases) {
+    const replies = [];
+    for (let run = 0; run < RUNS; run++) {
+      const started = Date.now();
+      // Exactly how the app asks (routes/ai.js)
+      replies.push(await generateJSON(prompt, fallback, GRADING));
+      const rest = 60_000 / perMinute - (Date.now() - started);
+      if (live && rest > 0) await new Promise((r) => setTimeout(r, rest));
     }
+    const scores = replies.map((r) => Number(r.score));
+    rows.push({ q, tier, scores, mean: mean(scores), spread: Math.max(...scores) - Math.min(...scores), sd: sd(scores), mocks: replies.filter((r) => r._mock).length });
+    process.stdout.write(".");
   }
   console.log("\n");
 

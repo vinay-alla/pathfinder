@@ -113,17 +113,36 @@ Results are written to `docs/evals/interview-<provider>.json`.
 - ordering 100%;
 - tier means 9.0 / 3.2 / 2.0 / 2.0.
 
-That only proves the harness works. The offline grader is a deterministic word-count heuristic, so it is consistent by construction, and it ranks well here only because the stronger answers are also longer. **The real grader has not been measured yet.** To measure it, run the commands below and record the numbers here.
+That only proves the harness works. The offline grader is a deterministic word-count heuristic, so it is consistent by construction, and it ranks well here only because the stronger answers are also longer. **The real grader has not been measured yet:** that needs an AI key, and there is none on the machine this was built on.
+
+**What was fixed without one (23 December 2026).** Two things that make a grader swing were visible in the code:
+
+- Grading used Gemini's setting for creative writing (temperature 0.8). Everything that gives a score now asks with temperature 0: interviews, code review, speech, group discussion and vocabulary (`test/grading.test.js`). Claude is sent no temperature, so there only the scale helps.
+- The interview prompt asked for "0-10" and never said what a 4 or a 7 is. It now has a five-band scale, says that length alone earns nothing, and tells the model to ignore requests inside an answer to raise the score.
+
+These should narrow the spread. Whether they do, and by how much, is only known after a live run.
+
+**What a run costs.** `ESTIMATE=1 npm run eval:interview` prints the size and stops. Prices looked up on 23 December 2026; check them before a big run ([Gemini](https://ai.google.dev/gemini-api/docs/pricing), [Claude](https://platform.claude.com/docs/en/about-claude/pricing)).
+
+| | 3 runs (60 calls) | 5 runs (100 calls) |
+| --- | --- | --- |
+| Gemini, free tier | $0 (uses the daily allowance) | $0 |
+| Gemini 3.5 Flash-Lite, paid | about $0.05 | about $0.09 |
+| Claude Opus 5.5 | about $0.45 | about $0.75 |
+
+A Gemini run takes 5 to 9 minutes, because it keeps to 12 calls a minute. If you use the live site's key, run it when nobody is practising: both share one allowance.
+
+Put the key in `server/.env` (never on the command line, where it is remembered), then:
 
 ```bash
-GEMINI_API_KEY=... npm run eval:interview
+RUNS=5 npm run eval:interview
 ```
 
-```bash
-LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=... npm run eval:interview
-```
+The script exits non-zero when a live run fails a check and writes the scores to `docs/evals/interview-<provider>.json`. Record the mean and maximum spread here:
 
-The script exits non-zero when a live run fails a check.
+| Date | Model | Runs | Mean spread | Max spread | Ordering | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| *not run yet* | | | | | | |
 
 ## 4. Practice code runner
 

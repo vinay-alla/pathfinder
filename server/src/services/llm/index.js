@@ -58,6 +58,10 @@ export function extractJSON(text) {
   }
 }
 
+/** For anything that gives a score: the same answer should get the same mark, so no randomness.
+ *  (Claude has no such setting for its newest models; the scale in the prompt does the work there.) */
+export const GRADING = { temperature: 0 };
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
