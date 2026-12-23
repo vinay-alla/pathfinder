@@ -13,7 +13,7 @@ const BAR = {
 };
 
 export default function AtsInsights({ ats, roles, role, setRole, jd, setJd, onScan, scanning, error, onAddSkill, skills }) {
-  const verdict = !ats ? null : ats.score >= 80 ? ["Strong", "text-emerald-700"] : ats.score >= 60 ? ["Good, needs polish", "text-amber-600"] : ["Likely filtered out", "text-red-700"];
+  const verdict = !ats ? null : ats.score >= 80 ? ["Strong", "text-emerald-700"] : ats.score >= 60 ? ["Good, needs polish", "text-amber-700"] : ["Likely filtered out", "text-red-700"];
   // Older saved scans don't carry a grade or points, so derive them
   const grade = !ats ? null : ats.grade || GRADE(ats.score);
   const pts = (b) => b.points ?? Math.round((b.score * b.weight) / 100);
@@ -115,7 +115,7 @@ export default function AtsInsights({ ats, roles, role, setRole, jd, setJd, onSc
               </p>
             )}
             <div>
-              <div className="label text-red-500!">Missing keywords: click to add the ones you actually know to Skills</div>
+              <div className="label text-red-700!">Missing keywords: click to add the ones you actually know to Skills</div>
               <div className="flex flex-wrap gap-1.5">
                 {ats.keywords.missing.length ? (
                   ats.keywords.missing.map((k) =>

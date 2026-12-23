@@ -138,6 +138,7 @@ describe("4 & 5. resume to recruiter, and jobs", () => {
 
   test("a hidden student doesn't show up, and can't apply without a resume", async () => {
     assert.equal((await get("/recruiter/candidates", recruiter.token)).body.candidates.length, 0);
+    assert.equal((await get("/jobs", student.token)).body.needsResume, true, "the page can say so before a note is written");
     const r = await post(`/jobs/${jobId}/apply`, {}, student.token);
     assert.equal(r.body.needsResume, true);
   });

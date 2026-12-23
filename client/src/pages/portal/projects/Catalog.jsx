@@ -1,30 +1,25 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useLoad } from "../../../lib/useLoad.js";
 import { Clock, Play, Search } from "lucide-react";
-import { api } from "../../../lib/api.js";
 import { DIFF_CHIP } from "../../../lib/constants.js";
-import { ErrorNote } from "../../../components/ui.jsx";
-import Spinner from "../../../components/Spinner.jsx";
+import { ErrorNote, Waiting } from "../../../components/ui.jsx";
 
 /** Ready-made projects students can start in one click. */
 export default function Catalog({ onStart, existingTitles }) {
-  const [items, setItems] = useState(null);
+  const { data, error: loadError, retry } = useLoad("/projects/catalog");
+  const items = data?.projects;
   const [f, setF] = useState({ q: "", domain: "All", difficulty: "All", stack: "All" });
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState(null);
 
-  useEffect(() => {
-    api("/projects/catalog")
-      .then((d) => setItems(d.projects))
-      .catch((e) => setError(e.message));
-  }, []);
 
   const opts = useMemo(() => {
     const all = items || [];
     return { domain: [...new Set(all.map((p) => p.domain))], stack: [...new Set(all.map((p) => p.stack))], difficulty: ["Beginner", "Intermediate", "Advanced"] };
   }, [items]);
 
-  if (!items) return error ? <ErrorNote error={error} /> : <div className="grid h-40 place-items-center"><Spinner /></div>;
+  if (!items) return <Waiting error={loadError} onRetry={retry} className="h-40" />;
 
   const q = f.q.toLowerCase();
   const shown = items.filter(

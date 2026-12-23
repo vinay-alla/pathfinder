@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { Bookmark, CheckCircle2, ChevronDown, CircleDashed, Circle, ExternalLink, NotebookPen, Search, Shuffle } from "lucide-react";
 import { api } from "../../lib/api.js";
-import { ErrorNote, PageHeader, ProgressBar, Ring } from "../../components/ui.jsx";
-import Spinner from "../../components/Spinner.jsx";
+import { ErrorNote, PageHeader, ProgressBar, Ring, Waiting } from "../../components/ui.jsx";
 
 const NEXT = { todo: "attempted", attempted: "solved", solved: "todo" };
 const STATUS_ICON = {
@@ -14,22 +14,18 @@ const DIFF = { Easy: "bg-emerald-50 text-emerald-700", Medium: "bg-amber-50 text
 
 /** Curated DSA sheet with per-problem status, bookmarks and notes, synced to the account. */
 export default function Dsa() {
-  const [data, setData] = useState(null);
   const [progress, setProgress] = useState({});
   const [f, setF] = useState({ q: "", difficulty: "All", status: "All", topic: "All", bookmarked: false });
   const [openTopic, setOpenTopic] = useState(null);
   const [notesFor, setNotesFor] = useState(null);
   const [error, setError] = useState("");
+  const { data, error: loadError, retry } = useLoad("/dsa", {
+    onData: (d) => {
+      setProgress(d.progress || {});
+      setOpenTopic(d.topics[0]);
+    },
+  });
 
-  useEffect(() => {
-    api("/dsa")
-      .then((d) => {
-        setData(d);
-        setProgress(d.progress || {});
-        setOpenTopic(d.topics[0]);
-      })
-      .catch((e) => setError(e.message));
-  }, []);
 
   const st = (id) => progress[id]?.status || "todo";
 
@@ -58,7 +54,7 @@ export default function Dsa() {
     );
   }, [data, f, progress]);
 
-  if (!data) return error ? <ErrorNote error={error} /> : <div className="grid h-64 place-items-center"><Spinner /></div>;
+  if (!data) return <Waiting error={loadError} onRetry={retry} />;
 
   const total = data.problems.length;
   const solved = data.problems.filter((p) => st(p.id) === "solved");

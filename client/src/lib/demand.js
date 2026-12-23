@@ -1,22 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
-import { api } from "./api.js";
 import { useLive } from "./realtime.js";
+import { useLoad } from "./useLoad.js";
 
 /** What employers ask for in a role right now. null while loading; { available: false } if unknown. */
 export function useDemand(role) {
-  const [d, setD] = useState(null);
-  const load = useCallback(
-    () =>
-      api(`/market/demand?role=${encodeURIComponent(role || "")}`)
-        .then(setD)
-        .catch(() => setD({ available: false })),
-    [role]
-  );
-  useEffect(() => {
-    load();
-  }, [load]);
-  useLive("market", load);
-  return d;
+  const { data, error, reload, retry } = useLoad(`/market/demand?role=${encodeURIComponent(role || "")}`);
+  useLive("market", reload);
+  return data || (error ? { available: false, error, retry } : null);
 }
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

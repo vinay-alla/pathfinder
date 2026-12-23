@@ -83,7 +83,7 @@ export default function Progress({ data }) {
             </div>
           </div>
           {table ? (
-            <div className="overflow-x-auto">
+            <div role="region" aria-label="Sessions" tabIndex={0} className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="text-left text-[11px] text-slate-600">
                   <tr>

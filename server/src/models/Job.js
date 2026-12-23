@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { bump } from "../services/cache.js";
 
 const jobSchema = new mongoose.Schema(
   {
@@ -14,5 +15,9 @@ const jobSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Students' lists of openings are kept for a while; any change here makes them out of date
+jobSchema.post("save", () => bump("openings"));
+jobSchema.post("deleteOne", { document: true, query: false }, () => bump("openings"));
 
 export default mongoose.model("Job", jobSchema);

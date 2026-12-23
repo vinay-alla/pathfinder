@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
@@ -12,6 +13,7 @@ const EMBEDDED_PORT = Number(process.env.EMBEDDED_MONGO_PORT) || 27027;
 
 let memoryServer;
 let memoryIsEphemeral = false;
+let testFolder;
 
 const portAnswers = (port) =>
   new Promise((resolve) => {
@@ -39,13 +41,37 @@ export async function assertPortFree(port, waitMs = 8000) {
   }
 }
 
+/**
+ * A folder for a test database, named after this process. A test server that is killed (the only way to
+ * stop one on Windows) can't delete its 300 MB, so each new one clears up after those no longer running.
+ */
+export function testDbFolder(root = path.join(os.tmpdir(), "pathfinder-test-db")) {
+  fs.mkdirSync(root, { recursive: true });
+  for (const name of fs.readdirSync(root)) {
+    const pid = Number(/^(\d+)-/.exec(name)?.[1]);
+    if (!pid) continue;
+    try {
+      process.kill(pid, 0); // only asks whether it is running
+    } catch (e) {
+      if (e.code !== "ESRCH") continue;
+      try {
+        fs.rmSync(path.join(root, name), { recursive: true, force: true });
+      } catch {
+        /* its database is still closing: next time */
+      }
+    }
+  }
+  return fs.mkdtempSync(path.join(root, `${process.pid}-`));
+}
+
 export async function connectDB({ ephemeral = false } = {}) {
   let uri = process.env.MONGODB_URI;
 
   if (ephemeral) {
     // Tests: a throwaway in-memory database on a random port
     const { MongoMemoryServer } = await import("mongodb-memory-server");
-    memoryServer = await MongoMemoryServer.create({ binary });
+    testFolder = testDbFolder();
+    memoryServer = await MongoMemoryServer.create({ binary, instance: { dbPath: testFolder } });
     memoryIsEphemeral = true;
     uri = memoryServer.getUri("pathfinder-test");
   } else if (!uri) {
@@ -77,6 +103,8 @@ export async function disconnectDB() {
   }
   await mongoose.disconnect();
   // Keep server/.data between runs; throw away test databases
-  if (memoryServer) await memoryServer.stop({ doCleanup: memoryIsEphemeral });
+  if (memoryServer) await memoryServer.stop({ doCleanup: memoryIsEphemeral, force: memoryIsEphemeral });
+  if (testFolder) fs.rmSync(testFolder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  testFolder = undefined;
   memoryServer = undefined;
 }

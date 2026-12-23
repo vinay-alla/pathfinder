@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowRight, Building2, CheckCircle2, Clock, Gauge, Spark
 import { post } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
 import { COMPANIES, ROLES } from "../../lib/constants.js";
+import { useReveal } from "../../lib/useReveal.js";
 import MarketPulse, { DemandChip } from "../../components/MarketPulse.jsx";
 import { demandIn, useDemand } from "../../lib/demand.js";
 import { ErrorNote, LoadingButton, MockNote, PageHeader, ProgressBar, Ring } from "../../components/ui.jsx";
@@ -20,6 +21,7 @@ export default function SkillGap() {
   const [company, setCompany] = useState(user.dreamCompany || "");
   const [resumeText, setResumeText] = useState("");
   const [result, setResult] = useState(user.skillGap || null);
+  const results = useReveal(result);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const demand = useDemand(result?.role || role);
@@ -103,7 +105,7 @@ export default function SkillGap() {
       {result && (
         <>
           <MockNote show={result._mock} />
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div ref={results} className="grid scroll-mt-20 gap-6 lg:grid-cols-3">
             <div className="card flex flex-col items-center justify-center text-center">
               <span className="label">Placement readiness</span>
               <Ring value={result.readiness} size={150} label="/ 100" />
@@ -131,7 +133,7 @@ export default function SkillGap() {
                   </div>
                 </div>
                 <div>
-                  <h3 className="label flex items-center gap-1 text-red-500!">
+                  <h3 className="label flex items-center gap-1 text-red-700!">
                     <AlertTriangle className="size-3.5" /> Missing priority skills
                   </h3>
                   <div className="space-y-2">

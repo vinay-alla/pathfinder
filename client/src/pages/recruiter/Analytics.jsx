@@ -1,24 +1,18 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { ago } from "../../lib/time.js";
+import { useLoad } from "../../lib/useLoad.js";
 import { Award, Building2, Percent, Target, Users } from "lucide-react";
-import { api } from "../../lib/api.js";
-import { ErrorNote, PageHeader, Select } from "../../components/ui.jsx";
-import Spinner from "../../components/Spinner.jsx";
+import { ErrorNote, PageHeader, Select, Waiting } from "../../components/ui.jsx";
 import { STATUS_META } from "./status.js";
 
 export default function Analytics() {
-  const [jobs, setJobs] = useState([]);
   const [jobId, setJobId] = useState("");
-  const [d, setD] = useState(null);
-  const [error, setError] = useState("");
+  const { data: mine } = useLoad("/recruiter/jobs"); // only to choose from; the figures work without
+  const jobs = mine?.jobs || [];
+  const { data: d, error, retry } = useLoad(`/recruiter/analytics${jobId ? `?jobId=${jobId}` : ""}`);
 
-  useEffect(() => {
-    api("/recruiter/jobs").then((r) => setJobs(r.jobs)).catch(() => {});
-  }, []);
-  useEffect(() => {
-    api(`/recruiter/analytics${jobId ? `?jobId=${jobId}` : ""}`).then(setD).catch((e) => setError(e.message));
-  }, [jobId]);
 
-  if (!d) return error ? <ErrorNote error={error} /> : <div className="grid h-64 place-items-center"><Spinner /></div>;
+  if (!d) return <Waiting error={error} onRetry={retry} />;
 
   const tiles = [
     ["Total talent", d.totals.talent, Users, "text-slate-500"],
@@ -41,6 +35,9 @@ export default function Analytics() {
           )
         }
       />
+
+      <ErrorNote error={error} onRetry={retry} />
+      {d.updatedAt && <p className="text-xs text-slate-500">Pool figures updated {ago(d.updatedAt)}.</p>}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {tiles.map(([label, value, Icon, tone]) => (

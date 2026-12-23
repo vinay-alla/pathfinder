@@ -7,7 +7,9 @@ import LoginLink from "../models/LoginLink.js";
 import { requireAuth } from "../middleware/auth.js";
 import { isDemoEmail } from "../services/demo.js";
 import { alreadyRegisteredEmail, confirmSignupEmail, mailEnabled, resetEmail, sendLater, sendMail, verifyEmail } from "../services/mailer.js";
+import { disconnectSession } from "../realtime.js";
 import { csrfOk, endSession, markSignup, sessionToken, startSession } from "../services/session.js";
+import { passwordTurn } from "../middleware/limited.js";
 
 const router = Router();
 
@@ -30,7 +32,7 @@ export function checkPassword(password) {
 // address is taken, so sign-up is immediate and says so.
 const CHECK_INBOX = "Check your inbox: we've sent you an email to finish signing up. The link works for 24 hours.";
 
-router.post("/register", async (req, res) => {
+router.post("/register", passwordTurn, async (req, res) => {
   const { name, email, password, role = "student", profile = {}, openToRecruiters = false, signupCode } = req.body || {};
   if (!isStr(name) || !name.trim() || name.length > 80) return res.status(400).json({ error: "Please enter your name (up to 80 characters)" });
   if (!isStr(email) || !EMAIL.test(email.trim()) || email.length > 120) return res.status(400).json({ error: "Please enter a valid email address" });
@@ -93,7 +95,7 @@ router.post("/register", async (req, res) => {
 // Compared against when there's no such account (or no password), so a wrong guess always takes as long
 const NOBODY = bcrypt.hashSync(crypto.randomBytes(16).toString("hex"), 10);
 
-router.post("/login", async (req, res) => {
+router.post("/login", passwordTurn, async (req, res) => {
   const { email, password, role } = req.body || {};
   if (!isStr(email) || !isStr(password)) return res.status(400).json({ error: "Enter your email and password" });
   const user = await User.findOne({ email: email.trim().toLowerCase() });
@@ -109,6 +111,7 @@ router.post("/logout", (req, res) => {
   const token = sessionToken(req.headers.cookie);
   if (token && !csrfOk(req, token)) return res.status(403).json({ error: "Please reload the page and try again." });
   endSession(req, res);
+  if (token) disconnectSession(token);
   res.json({ ok: true });
 });
 
@@ -141,7 +144,7 @@ router.post("/forgot", async (req, res) => {
   res.json({ message: GENERIC, ...(process.env.NODE_ENV !== "production" && !process.env.SMTP_URL ? { devResetUrl: url } : {}) });
 });
 
-router.post("/reset", async (req, res) => {
+router.post("/reset", passwordTurn, async (req, res) => {
   const { token, password } = req.body || {};
   if (!isStr(token) || token.length < 20) return res.status(400).json({ error: "This reset link is invalid" });
   const pwError = checkPassword(password);

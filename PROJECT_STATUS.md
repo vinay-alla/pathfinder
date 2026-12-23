@@ -1,10 +1,14 @@
 # Pathfinder: project status
 
-Updated 22 December 2026, after the eight-phase real-time work (plan and data-source terms in [docs/REALTIME_PLAN.md](docs/REALTIME_PLAN.md)). **None of that work is live yet:** the live site runs commit `64a3e6b` until the newer commits are pushed.
+Updated 23 December 2026. What is left needs your accounts or a decision: see [OWNER_TODO.md](OWNER_TODO.md).
+
+**What is live.** `main` at commit `b8e16f1`, with all eight phases of the real-time work ([plan](docs/REALTIME_PLAN.md)). On 23 December its health check answered with the database, live updates, AI and job feeds all working. Signed-in pages were not checked on the live site.
+
+**What is not live yet.** Everything marked "New" below is on the branch `finish-pathfinder`, waiting to be merged. Merging redeploys the site.
 
 **What Pathfinder is for.** A student picks a target role, finds out what they are missing, learns and practises it, and builds evidence that recruiters, colleges and mentors can trust.
 
-**How this was checked.** 267 server tests and 86 client tests, 24 Playwright tests through the built app (including accessibility checks, axe-core WCAG 2.1 AA, in light and dark mode), lint and build, a load test ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)), and the backup and restore scripts against a real MongoDB. The job sites' real replies were checked by hand once; the tests use recorded shapes.
+**How this was checked.** 309 server tests, 97 client tests and 75 Playwright tests through the built app, lint and build, a load test ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)), and a full backup and restore of 3,034 documents between two real MongoDB servers. The Playwright tests include the whole path from sign-up to a recruiter's live answer at desktop and phone size, every page of all five portals while slow, failing and empty in light and dark mode, and axe-core accessibility checks (WCAG 2.1 AA). The job sites' real replies were checked by hand once; the tests use recorded shapes.
 
 ---
 
@@ -60,7 +64,7 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 | | Feature | Notes |
 | --- | --- | --- |
 | ✅ | Onboarding and first-run welcome | Interests feed the skill gap and roadmap; the study window sizes the daily plan |
-| ✅ | Today's plan | New. Built on the server each day, ticked by real activity, with an optional target date and pace check |
+| ✅ | Today's plan | Built on the server each day, ticked by real activity, with an optional target date and pace check |
 | ✅ | Home: journey, streak, metrics, badges | Streaks use India time (`APP_TIMEZONE`) |
 | ✅ | Skill Gap | Uses the saved resume. Sample results are labelled and never scored |
 | ✅ | Roadmap | Covers the skill gap's high-priority missing skills |
@@ -75,8 +79,8 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 | ✅ | Resume builder, PDF, ATS score, AI rewrite, recruiter visibility switch | |
 | ✅ | Resume import | PDF (read in the browser) or pasted text, sorted by AI or built-in rules; reviewed before it replaces anything. Scanned image PDFs and Word files need pasting or saving as PDF |
 | ✅ | Mock interview | Every answer and its feedback is saved as it is graded; continue, review or delete past interviews |
-| ✅ | Jobs | New. Ranked by fit with missing skills, apply with a note, withdraw, follow the stage, add missing skills to the roadmap |
-| ✅ | Progress | New. Weekly trends, employability over time, days practised, history with full feedback |
+| ✅ | Jobs | Ranked by fit with missing skills, apply with a note, withdraw, follow the stage, add missing skills to the roadmap |
+| ✅ | Progress | Weekly trends, employability over time, days practised, history with full feedback |
 | ✅ | Mentor and college links | |
 | ✅ | Notifications | Pushed live to the in-app bell over Socket.IO; checked every minute while the connection is down. No email or phone push |
 | ⚠️ | Live job listings | Remotive and Arbeitnow, refreshed every 6 hours, on Jobs and a public page. No India-specific source: Adzuna needs a paid licence for this use. Arbeitnow is free for non-commercial use only |
@@ -86,13 +90,14 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 | ✅ | Streaming AI | Follow-up questions, code review, bullet rewrites and discussion replies type out live, with Stop. Scores wait for the complete, validated reply |
 | ✅ | Live updates | Applications, mentor feedback, the recruiter board and applicants, and college approval update without a reload. A Live indicator shows the connection |
 | ✅ | Dark mode | Light, dark or match device |
+| ✅ | Loading, empty and error states | New. Every page says when it is loading or failed and offers another try. When the server is full, it says "Retrying…" and does |
 
 ### Recruiter, college, mentor, admin
 
 | | Feature | Notes |
 | --- | --- | --- |
 | ✅ | Candidate search and ranking | Only students who opted in or applied to this recruiter; demo and real accounts never mix. Scores are stored, so ranking and paging happen in the database (2 ms a page with 5,000 students) |
-| ✅ | Jobs with applicants, close and reopen, pipeline, scheduling, analytics | Bell for new applicants |
+| ✅ | Jobs with applicants, close and reopen, pipeline, scheduling, analytics | Bell for new applicants. New: analytics reads stored totals, not every student |
 | ✅ | College portal with admin approval | |
 | ✅ | Mentor portal | |
 | ✅ | Admin console | |
@@ -107,7 +112,9 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 | ✅ | Usage counts | Daily totals of page views and feature use on the admin's Usage page. Nobody is identified |
 | ✅ | Data sources page | Each feed's last run, counts, errors and limit, with "Refresh now" |
 | ⚠️ | Error reports (Sentry) | Built, tested against a stand-in server, off until `SENTRY_DSN` and `VITE_SENTRY_DSN` are set |
-| ⚠️ | Nightly encrypted backups | The scripts are tested with a real MongoDB; the workflow hasn't run on GitHub yet and does nothing until its two secrets are set |
+| ⚠️ | Nightly encrypted backups | New: stored in a private repository, never as public files. A full restore was tested. **Nothing is backed up until four secrets are set** |
+| ✅ | Configuration check | New. `scripts/verify-live-config.js` prints pass, fail or not set for every service, never a value |
+| ✅ | Several copies through Redis | New, optional. Without `REDIS_URL` one server works from memory as before |
 
 ---
 
@@ -117,7 +124,7 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 - **Sample AI results** appear only without a key or when the AI call fails. They are labelled on screen and saved without a score.
 - **Content kept in code** (needs a deploy to change): DSA sheet, problem bank (the server copy in `server/src/data/problems.json` is exported from the client and a test keeps them in sync), quiz bank, language lessons, project catalog, company profiles, group discussion personas, vocabulary and role keywords. Role keywords cover all 28 roles.
 - **Kept only in the browser:** the theme choice. Older Problem Bank and Language Studio progress kept in the browser by earlier versions is moved to the account once and then removed.
-- **TODOs and dead code:** none marked. Some small helpers are duplicated (speech recognition, shuffle).
+- **TODOs and dead code:** none marked.
 
 ---
 
@@ -132,37 +139,31 @@ All critical and high items from the first audit are fixed: demo accounts can't 
 | Medium | Live has no email, so verification and password reset are off. A student who forgets a password can still sign in with Google or GitHub, but can't reset it |
 | Low | Until email is on, sign-up has to say when an address is already registered |
 | Low | Python needs a JavaScript engine around it, so its sandbox is several layers (separate process, no environment, no files, no network) rather than one sealed one |
-| Low | Recruiter analytics still reads a few numbers for every visible student on each request |
 | Low | The resume score knows a role only by its keywords, so it can't judge depth or truth |
-| Medium | Backups are stored as public artifacts, because the repository is public. They are encrypted, so their safety rests on the passphrase |
-| Low | The interview grader hasn't been checked for consistency on the live model |
+| High | There are no backups at all until the owner sets the secrets |
+| Low | The interview grader now uses a written scale and no randomness, but its consistency on a live model hasn't been measured: that needs a key |
 | Low | The server judge runs one submission per language at a time (20 queued at most) on the free plan's small CPU |
 
-**Remaining risks after the real-time work**, from a review of everything changed since `64a3e6b`
+**Remaining risks**
 
 | | Risk | What would fix it |
 | --- | --- | --- |
-| High | This is a large change (about 175 files) going live in one deploy. It touches sign-in for every request, and everyone has to sign in once more | Take a database backup first, deploy at a quiet time, then sign in, submit a solution and open Jobs on the live site. Render can roll back to the previous deploy in one click |
-| High | The live site has 0.1 CPU. In a container that size it ranks jobs for about 10 students a second, and a class opening the page together would wait | A paid instance; the code has no obvious slow step left |
+| Medium | Merging the branch changes how every page loads its data | Deploy at a quiet time and run the five-minute check in OWNER_TODO. Render can roll back to the previous deploy in one click |
+| Medium | The live site has 0.1 CPU. In a container that size, a class of 60 opening Jobs together now waits up to 5.6 s, down from 9.9 s. A whole campus would queue | A paid instance |
+| Medium | A sleeping free server can take several minutes to answer its first visitor. The app itself starts in about 13 s at that size; the rest is Render waking it | The schedule in OWNER_TODO keeps data fresh; only a paid instance never sleeps |
 | Medium | Live data depends on two small free sources. Either can change its format or terms, and neither covers India. Arbeitnow allows non-commercial use only | Watch the Data sources page; get a licensed Indian source and Arbeitnow's agreement before charging money |
 | Medium | Several parts have never run for real: Sentry, the backup and schedule workflows, email, and streaming with the live model. They were tested against stand-ins | Set them up (list below) and check each once |
 | Medium | Python solutions run in a process on the web server. It has no files, network, secrets or child processes, but it isn't a container, and it shares the free plan's 512 MB | Move code checking to its own service when there is money for one, or set `PYTHON_JUDGE=off` |
-| Medium | One server only. Live events, usage counts waiting to be saved, job caches and circuit breakers are kept in memory | Socket.IO's Redis adapter and a shared cache, before adding a second instance |
+| Low | Several copies were tested together through Redis, but never under load. Rate limits stay separate on each | Load test before relying on a second copy |
 | Low | GitHub turns schedules off after 60 days without a commit, which would quietly stop refreshes and backups | Check the Actions tab, and the dates on the Data sources page |
 | Low | Page views can be inflated by anyone who sends requests on purpose, since nobody is identified | Treat the counts as a guide |
-| Low | A tab signed out from another tab keeps its live connection until it's closed. Events carry no data, so nothing leaks | Close connections per session |
 
-**Fresh clone:** works with no `.env`. The first run downloads a MongoDB program; end-to-end tests need a Playwright browser; the live demo takes up to a minute to wake.
+**Fresh clone:** works with no `.env`. The first run downloads a MongoDB program; end-to-end tests need a Playwright browser; the live demo takes a minute or more to wake.
 
 ---
 
 ## 5. Roadmap
 
-Done: P0 safety, P1 five core flows, P2 daily plan, progress timeline and job matching, P3 design system, dark mode and first-run welcome, and from P4: Language Studio on the account, paged candidates, activity archive, resume import, updated tooling with no audit warnings, accessibility checks in CI, and refreshed screenshots.
+Done: P0 safety, P1 five core flows, P2 daily plan, progress timeline and job matching, P3 design system, dark mode and first-run welcome, and from P4: Language Studio on the account, paged candidates, activity archive, resume import, updated tooling with no audit warnings, accessibility checks in CI, and refreshed screenshots. Then the real-time phases, and on `finish-pathfinder` the items marked New above.
 
-**Left, and needing the owner's accounts**
-
-1. Set up a free email service and add `SMTP_URL` on Render, using port 2525 (turns on verification and password reset).
-2. Publish the Google sign-in app (it is in Testing mode).
-3. Set `INTERNAL_CRON_TOKEN` on Render and as a GitHub secret (dependable refreshes), `MONGODB_URI` and `BACKUP_PASSPHRASE` as GitHub secrets (backups), and `SENTRY_DSN` and `VITE_SENTRY_DSN` on Render (error reports). Steps in [DEPLOYMENT](docs/DEPLOYMENT.md).
-4. Record a short demo video for the README.
+**Left:** everything in [OWNER_TODO.md](OWNER_TODO.md). It needs the owner's accounts, keys or decisions.

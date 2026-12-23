@@ -20,9 +20,10 @@ cd server && node --test test/flows.test.js
 cd server && node --test --test-name-pattern "resume import" test/flows.test.js
 cd client && npx vitest run test/lib.test.js
 cd client && npx playwright test e2e/flows.spec.js -g "jobs"     # needs `npm run build` first
+cd client && npx playwright test states --fully-parallel --shard=1/2   # every page slow, failing and empty (long)
 ```
 
-Playwright starts `server/scripts/e2e-server.js` on port 5055 (in-memory DB, seeded, offline AI) and refuses to reuse a running one.
+Playwright starts `server/scripts/e2e-server.js` on port 5055 (`E2E_PORT` changes it, so suites can run side by side) (in-memory DB, seeded, offline AI) and refuses to reuse a running one.
 
 A push to `main` redeploys the live site on Render. One service serves both the API and `client/dist`.
 
@@ -34,7 +35,11 @@ A push to `main` redeploys the live site on Render. One service serves both the 
 
 **Sessions are cookies** (`services/session.js`): an httpOnly `pf_session` plus a readable `pf_csrf` that must come back as `X-CSRF-Token` on anything but GET. Tests use `sessionHeaders(token)` from the harness.
 
-**AI goes through `services/llm/index.js`.** `generateJSON(prompt, fallback)` validates the reply against a schema derived from `fallback()`'s shape, retries once with the errors, and otherwise returns the sample with `_mock: true`. Prompts and their samples live together in `services/prompts.js`. Callers must surface `mock` and must not score it.
+**AI goes through `services/llm/index.js`.** `generateJSON(prompt, fallback)` validates the reply against a schema derived from `fallback()`'s shape, retries once with the errors, and otherwise returns the sample with `_mock: true`. Prompts and their samples live together in `services/prompts.js`. Callers must surface `mock` and must not score it. Anything that gives a score passes `GRADING` (no randomness).
+
+**Shared, remembered data goes through `services/cache.js`** (memory, or Redis when `REDIS_URL` is set). Anything cached is keyed by a stamp; code that changes the data must `bump()` it. Heavy routes take a turn (`middleware/limited.js`) and answer 503 with `busy: true` when the wait is too long; the client's `api()` retries those by itself. Recruiter analytics reads stored totals (`services/talent.js`), not every student.
+
+**Pages load data with `useLoad(path)`** (`client/src/lib/useLoad.js`) and show `Waiting`, `Loading` or `ErrorNote onRetry` from `ui.jsx`. A new page belongs in the lists in `e2e/states.spec.js`, which checks it slow, failing, empty, and in both themes.
 
 **Two worlds.** Demo logins are public, so accounts at `@demo.pathfinder.local` may only ever meet each other. Any query that shows one user to another needs `sameWorld(user)`; anything that could lock others out of a shared account needs `blockDemo` (`services/demo.js`).
 

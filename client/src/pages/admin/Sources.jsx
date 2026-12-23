@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { CheckCircle2, CircleAlert, CircleSlash, RefreshCw } from "lucide-react";
 import { api } from "../../lib/api.js";
 import { ago } from "../../lib/time.js";
-import Spinner from "../../components/Spinner.jsx";
-import { ErrorNote, LoadingButton } from "../../components/ui.jsx";
+import { ErrorNote, LoadingButton, Waiting } from "../../components/ui.jsx";
 import AdminTabs from "./AdminTabs.jsx";
 
 const when = (d) => (d ? ago(d) : "never");
@@ -11,14 +11,11 @@ const clock = (d) => new Date(d).toLocaleTimeString("en-IN", { hour: "numeric", 
 const JOB_NAMES = { refreshJobs: "Live job listings", aggregateDemand: "Skill demand", syncProfiles: "Coding profiles" };
 
 export default function Sources() {
-  const [data, setData] = useState(null);
+  const { data, setData, error: loadError, retry } = useLoad("/admin/sources");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
 
-  useEffect(() => {
-    api("/admin/sources").then(setData).catch((e) => setError(e.message));
-  }, []);
 
   const run = async (id) => {
     setBusy(id);
@@ -41,7 +38,7 @@ export default function Sources() {
       <ErrorNote error={error} />
       {note && <p role="status" className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{note}</p>}
       {!data ? (
-        !error && <div className="grid h-40 place-items-center"><Spinner /></div>
+        <Waiting error={loadError} onRetry={retry} className="h-40" />
       ) : (
         <>
           {!data.schedule && (

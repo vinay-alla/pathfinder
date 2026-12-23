@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { useSearchParams } from "react-router-dom";
 import { BarChart3, BookOpen, Languages, Mic, Trophy, Users } from "lucide-react";
-import { api } from "../../lib/api.js";
-import { PageHeader } from "../../components/ui.jsx";
+import { PageHeader, Waiting } from "../../components/ui.jsx";
 import SpeechPractice from "./communication/SpeechPractice.jsx";
 import GdSimulator from "./communication/GdSimulator.jsx";
 import Vocabulary from "./communication/Vocabulary.jsx";
@@ -20,12 +20,8 @@ const TABS = [
 export default function Communication() {
   const [params] = useSearchParams();
   const [tab, setTab] = useState(() => (TABS.some(([id]) => id === params.get("tab")) ? params.get("tab") : "speech"));
-  const [progress, setProgress] = useState(null);
+  const { data: progress, error, reload: refresh, retry } = useLoad("/communication/progress");
 
-  const refresh = useCallback(() => api("/communication/progress").then(setProgress).catch(() => {}), []);
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
 
   return (
     <div className="space-y-6">
@@ -61,7 +57,7 @@ export default function Communication() {
       </div>
       {tab === "vocab" && <Vocabulary onSaved={refresh} />}
       {tab === "languages" && <LanguageStudio />}
-      {tab === "progress" && progress && <Progress data={progress} />}
+      {tab === "progress" && (progress ? <Progress data={progress} /> : <Waiting error={error} onRetry={retry} />)}
     </div>
   );
 }

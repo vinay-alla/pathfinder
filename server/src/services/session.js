@@ -23,7 +23,10 @@ export const readCookie = (header, name) =>
 export const sessionToken = (cookieHeader) => readCookie(cookieHeader, SESSION) || null;
 export const csrfFor = (token) => crypto.createHmac("sha256", process.env.JWT_SECRET).update(`csrf:${token}`).digest("base64url");
 
-export const signToken = (user) => jwt.sign({ id: user._id, role: user.role, v: user.tokenVersion || 0 }, process.env.JWT_SECRET, { expiresIn: "7d" });
+// The random id keeps two sign-ins in the same second apart
+export const signToken = (user) => jwt.sign({ id: user._id, role: user.role, v: user.tokenVersion || 0 }, process.env.JWT_SECRET, { expiresIn: "7d", jwtid: crypto.randomBytes(9).toString("base64url") });
+/** Names one sign-in without giving away its token */
+export const sessionId = (token) => crypto.createHash("sha256").update(token).digest("base64url");
 
 // Secure whenever the site is served over HTTPS (the host says so in X-Forwarded-Proto). Plain-http
 // installs on localhost or a LAN still work.

@@ -5,6 +5,7 @@ import User from "../models/User.js";
 import Pipeline, { STATUSES } from "../models/Pipeline.js";
 import { sameWorld } from "../services/demo.js";
 import { bestPlacement, candidateSummary, cohortStats, riskFlags, roadmapStages } from "../services/metrics.js";
+import { listTurn } from "../middleware/limited.js";
 
 // Placement-cell portal. A college account sees only students who linked themselves to it
 // (that link is the student's consent), and only once an admin has verified the account.
@@ -20,7 +21,7 @@ function requireVerified(req, res, next) {
 }
 
 async function loadCohort(college) {
-  const students = await User.find({ role: "student", college: college._id, disabled: { $ne: true }, ...sameWorld(college) }).select("-passwordHash");
+  const students = await User.find({ role: "student", college: college._id, disabled: { $ne: true }, ...sameWorld(college) }).select("email card collegeLinkedAt").lean();
   const pipes = await Pipeline.find({ candidate: { $in: students.map((s) => s._id) } }).select("candidate status");
   const byStudent = new Map();
   for (const p of pipes) {
@@ -29,7 +30,7 @@ async function loadCohort(college) {
     byStudent.get(k).push(p);
   }
   return students.map((u) => {
-    const c = candidateSummary(u);
+    const c = { ...u.card, id: String(u._id), email: u.email }; // the stored candidateSummary()
     const mine = byStudent.get(c.id) || [];
     return {
       id: c.id,
@@ -51,7 +52,7 @@ async function loadCohort(college) {
 
 const strip = ({ _pipes, ...c }) => c;
 
-router.get("/overview", requireVerified, async (req, res) => {
+router.get("/overview", requireVerified, listTurn, async (req, res) => {
   const cohort = await loadCohort(req.user);
   const stats = cohortStats(cohort);
   const allPipes = cohort.flatMap((c) => c._pipes);
@@ -79,7 +80,7 @@ router.get("/overview", requireVerified, async (req, res) => {
   });
 });
 
-router.get("/students", requireVerified, async (req, res) => {
+router.get("/students", requireVerified, listTurn, async (req, res) => {
   const { q = "", filter = "" } = req.query;
   let list = await loadCohort(req.user);
   const needle = String(q).trim().toLowerCase();

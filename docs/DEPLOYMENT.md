@@ -62,6 +62,7 @@ docker run -p 5000:5000 -e NODE_ENV=production -e MONGODB_URI="mongodb+srv://...
 | `SENTRY_DSN`, `VITE_SENTRY_DSN` | no | Error reports from the server and the browser. See [Error reports](#error-reports) |
 | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | no | Let the build upload source maps, so browser errors show real code |
 | `LOG_LEVEL` | no | `debug`, `info` (default), `warn` or `error` |
+| `REDIS_URL` | no | Only for running several copies. See [More than one copy](#more-than-one-copy) |
 | `PYTHON_JUDGE` | no | `off` stops the server re-running Python solutions, which needs about 100 MB while one runs. Python solves then don't score |
 
 ## Email
@@ -115,6 +116,16 @@ Off until configured. Reports contain the error and where in the code it happene
 3. For readable browser errors, create an organization token in Sentry (**Settings → Auth Tokens**) and set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` (its short name) and `SENTRY_PROJECT` (the React project's short name).
 4. Redeploy: the `VITE_` and source-map settings are read during the build. Source maps are uploaded to Sentry, deleted from the build, and never served.
 
+## Checking the configuration
+
+```bash
+node scripts/verify-live-config.js
+```
+
+Prints `PASS`, `FAIL` or `NOT SET` for the site, email, Google, GitHub, Sentry, the cron token and backups, with a hint for each failure and never a value. The easiest way to run it is on GitHub, where the secrets already are: **Actions → Check live configuration → Run workflow**.
+
+With `INTERNAL_CRON_TOKEN`, the live server tests its own settings by asking each service. Without it, the script can only say what is switched on (`NOT CHECKED`). It can't see everything: that the sender address is verified, that your site is in Google's allowed origins, and that GitHub's callback address is right only show when you sign in or send yourself an email.
+
 ## Logs and health
 
 Logs are JSON, one line per request, without query strings, bodies or headers. Each line has a `req` id that is also returned as `X-Request-Id` and included in "Something went wrong" replies, so one failure can be found in Render's log search.
@@ -123,25 +134,43 @@ Logs are JSON, one line per request, without query strings, bodies or headers. E
 
 ## Backups
 
-`.github/workflows/backup.yml` runs every night: it dumps the database, encrypts it with AES-256 before writing it to disk, restores it into a throwaway database to prove it works, and keeps it for 7 days as a GitHub artifact.
+`.github/workflows/backup.yml` runs every night: it dumps the database, encrypts it with AES-256 before writing it to disk, restores it into a throwaway database to prove it works, and stores it in **a separate private GitHub repository** as a release file. It reads each stored copy back to check it, and keeps the newest 14.
 
-**This repository is public, so anyone signed in to GitHub can download the artifact.** Its passphrase is all that protects it, and a copy someone downloads can be attacked for years. Use a long random passphrase, or make the repository private.
+This repository is public, so nothing is uploaded here. The script checks on every run that the backup repository is private, and refuses unencrypted files.
 
-1. In Atlas, open **Database Access** and add a user for backups with only the built-in role **Only read any database**.
-2. In GitHub, open **Settings → Secrets and variables → Actions** and add:
+1. In GitHub, create a **private** repository, for example `pathfinder-backups`, and tick **Add a README** (a release needs at least one commit).
+2. Open **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Under **Repository access** choose **Only select repositories** and that one repository. Under **Permissions → Repository permissions** set **Contents** to **Read and write**. Tokens expire after a year at most, so note the date: the nightly run starts failing then, and GitHub emails you.
+3. In Atlas, open **Database Access** and add a user for backups with only the built-in role **Only read any database**.
+4. In this repository, open **Settings → Secrets and variables → Actions** and add:
    - `MONGODB_URI`: that user's connection string, including the database name
    - `BACKUP_PASSPHRASE`: a random passphrase of at least 20 characters, for example from a password manager. **Keep a copy there too**: without it no backup can be opened.
-3. Open **Actions → Database backup → Run workflow** to check it.
+   - `BACKUP_REPO`: the private repository, as `owner/name`
+   - `BACKUP_REPO_TOKEN`: the token from step 2
+5. Open **Actions → Database backup → Run workflow** to check it.
 
-Without both secrets the workflow does nothing.
+Without all four secrets the workflow does nothing.
 
-**To restore**, download the artifact from the workflow run and unzip it. You need `bash`, `gpg` and MongoDB's database tools. Restore under another name first and look at it. The address must **not** include a database name; the names come from the backup:
+**To restore**, you need Node, `bash`, `gpg` and MongoDB's database tools. Fetch a backup (or download the file from the private repository's **Releases** page):
+
+```bash
+BACKUP_REPO="owner/pathfinder-backups" BACKUP_REPO_TOKEN="..." node scripts/backup-store.mjs fetch latest pathfinder.archive.gz.gpg
+```
+
+`list` shows what there is, and a name from that list can be used instead of `latest`. Restore under another name first and look at it. The address must **not** include a database name; the names come from the backup:
 
 ```bash
 MONGODB_URI="mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/" BACKUP_PASSPHRASE="..." bash scripts/restore.sh pathfinder.archive.gz.gpg --nsFrom "pathfinder.*" --nsTo "restored.*"
 ```
 
 To replace the live data, run it with `--drop` instead of the `--ns` options, as a user that can write. That deletes each collection in the backup before restoring it, so anything newer than the backup is lost.
+
+## More than one copy
+
+One copy of the server needs nothing extra. To run several, give them all the same `REDIS_URL`: a change made on one copy then reaches tabs connected to another, signing out closes that session's tabs everywhere, and cached job lists are shared and refreshed together. Any Redis 6 or newer works, and nothing in it needs backing up.
+
+- The load balancer must send a visitor to the same copy each time ("sticky sessions") if WebSockets are blocked on their network, because the fallback uses several requests.
+- If Redis goes away, each copy carries on by itself from memory and reconnects when it's back. `GET /api/health` shows `cache` as `memory`, `redis` or `redis down, using memory`.
+- Rate limits, the queues for heavy requests and the Python judge stay separate on each copy, so with two copies the limits are twice as generous.
 
 ## Usage counts
 

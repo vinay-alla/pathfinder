@@ -24,6 +24,8 @@ export default [
       "react-refresh/only-export-components": ["error", { allowConstantExport: true, allowExportNames: ["useAuth"] }],
       // Clickable overlays close on Escape too; labels wrap their controls
       "jsx-a11y/no-autofocus": "off",
+      // Areas that scroll sideways have to be reachable by keyboard
+      "jsx-a11y/no-noninteractive-tabindex": ["error", { tags: [], roles: ["tabpanel", "region"] }],
     },
   },
   // Tests, e2e scripts and tool configs run in Node

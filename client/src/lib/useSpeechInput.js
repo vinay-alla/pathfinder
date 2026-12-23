@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-
-const Recognition = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
+import { Recognition } from "./speech.js";
 
 // Browser speech-to-text (Chrome / Edge). Calls onFinal(text) for each finished phrase,
 // and keeps listening through pauses until stop() is called.
@@ -18,6 +17,15 @@ export function useSpeechInput(onFinal) {
   const stop = useCallback(() => {
     wanted.current = false;
     rec.current?.stop();
+    setInterim("");
+  }, []);
+  /** Stops and drops the phrase still being recognised, for when the text has already been sent. */
+  const cancel = useCallback(() => {
+    wanted.current = false;
+    if (rec.current) {
+      rec.current.onresult = null;
+      rec.current.abort();
+    }
     setInterim("");
   }, []);
 
@@ -59,7 +67,7 @@ export function useSpeechInput(onFinal) {
     return true;
   }, []);
 
-  useEffect(() => () => stop(), [stop]);
+  useEffect(() => () => cancel(), [cancel]);
 
-  return { supported: Boolean(Recognition), listening, interim, start, stop };
+  return { supported: Boolean(Recognition), listening, interim, start, stop, cancel };
 }

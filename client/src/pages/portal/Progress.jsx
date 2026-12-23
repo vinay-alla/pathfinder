@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { Link } from "react-router-dom";
 import { Activity, ChevronRight, History, LineChart } from "lucide-react";
-import { api } from "../../lib/api.js";
-import { ErrorNote, MockNote, PageHeader } from "../../components/ui.jsx";
-import { Loading } from "../../components/progress.jsx";
+import { ErrorNote, Loading, MockNote, PageHeader, Waiting } from "../../components/ui.jsx";
 import Modal from "../../components/Modal.jsx";
 
 // Each line on the chart; colours are distinguishable for the common kinds of colour blindness
@@ -18,18 +17,13 @@ const KIND_LABEL = { coding: "Coding", mcq: "Quiz", interview: "Interview", skil
 const short = (day) => new Date(day + "T00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
 export default function Progress() {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    api("/progress").then(setData).catch((e) => setError(e.message));
-  }, []);
+  const { data, error, retry } = useLoad("/progress");
 
   return (
     <div className="space-y-6">
       <PageHeader tag="Progress" title="Your progress" subtitle="How your scores have moved week by week, and everything you've done, with the feedback you got." />
-      <ErrorNote error={error} />
       {!data ? (
-        !error && <Loading />
+        <Waiting error={error} onRetry={retry} />
       ) : (
         <>
           <div className="grid gap-6 lg:grid-cols-3">
@@ -198,19 +192,9 @@ function ActiveDays({ days, weeks }) {
 function HistoryList({ total }) {
   const [track, setTrack] = useState("");
   const [page, setPage] = useState(1);
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
+  const { data, error, retry } = useLoad(`/progress/history?${new URLSearchParams({ track, page })}`);
   const [open, setOpen] = useState(null);
 
-  useEffect(() => {
-    let alive = true;
-    api(`/progress/history?${new URLSearchParams({ track, page })}`)
-      .then((d) => alive && setData(d))
-      .catch((e) => alive && setError(e.message));
-    return () => {
-      alive = false;
-    };
-  }, [track, page]);
 
   return (
     <section className="card space-y-4" aria-labelledby="history-title">
@@ -235,7 +219,7 @@ function HistoryList({ total }) {
           ))}
         </div>
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onRetry={retry} />
       {!data ? (
         !error && <Loading />
       ) : data.items.length === 0 ? (
@@ -295,11 +279,7 @@ function HistoryList({ total }) {
 }
 
 function AttemptModal({ id, onClose }) {
-  const [a, setA] = useState(null);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    api(`/progress/attempts/${id}`).then(setA).catch((e) => setError(e.message));
-  }, [id]);
+  const { data: a, error, retry } = useLoad(`/progress/attempts/${id}`);
   const d = a?.data || {};
   const list = (title, items) =>
     items?.length > 0 && (
@@ -317,7 +297,7 @@ function AttemptModal({ id, onClose }) {
     <Modal label="Session details" onClose={onClose} className="glass-strong w-full max-w-2xl rounded-3xl">
       <div className="max-h-[80vh] space-y-4 overflow-y-auto p-6">
         {!a ? (
-          error ? <ErrorNote error={error} /> : <Loading />
+          <Waiting error={error} onRetry={retry} />
         ) : (
           <>
             <div className="flex items-start justify-between gap-3">

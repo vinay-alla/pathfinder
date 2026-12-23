@@ -93,7 +93,7 @@ export default function SpeechPractice({ onSaved }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             {topic && <span className="chip bg-ink-50 text-ink-700">{topic.category}</span>}
-            <h2 className="mt-2 text-xl font-bold text-ink-900">{topic ? topic.topic : "Loading topic..."}</h2>
+            <h2 className="mt-2 text-xl font-bold text-ink-900">{topic ? topic.topic : loadingTopic ? <span role="status">Finding you a topic…</span> : "No topic yet"}</h2>
           </div>
           <LoadingButton loading={loadingTopic} loadingText="Generating..." className="btn-ghost" onClick={newTopic} disabled={running || analyzing}>
             <RefreshCw className="size-4" /> Generate random topic
@@ -161,7 +161,7 @@ export default function SpeechPractice({ onSaved }) {
             <Sparkles className="size-4" /> Analyze this speech
           </LoadingButton>
         )}
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onRetry={!topic ? newTopic : undefined} />
       </div>
 
       {result && <SpeechResult r={result} />}

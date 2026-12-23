@@ -1,5 +1,5 @@
 // Small wrappers around the browser's text-to-speech and speech recognition.
-const Recognition = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
+export const Recognition = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
 export const canListen = Boolean(Recognition);
 export const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
 

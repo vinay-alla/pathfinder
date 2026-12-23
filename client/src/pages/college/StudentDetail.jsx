@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Briefcase, Mail, UserMinus } from "lucide-react";
 import { api } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
-import { ErrorNote, LoadingButton, Ring } from "../../components/ui.jsx";
+import { ErrorNote, LoadingButton, Ring, Waiting } from "../../components/ui.jsx";
 import Modal from "../../components/Modal.jsx";
-import { ActivityList, Loading, MetricBars, RiskChips, RoadmapStages } from "../../components/progress.jsx";
+import { ActivityList, MetricBars, RiskChips, RoadmapStages } from "../../components/progress.jsx";
 import { fmtDay } from "../../lib/progress.js";
 import { Avatar, StatusBadge } from "../recruiter/shared.jsx";
 import { AwaitingVerification } from "./shared.jsx";
@@ -14,19 +15,13 @@ export default function CollegeStudent() {
   const { user } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
-  const [s, setS] = useState(null);
-  const [error, setError] = useState("");
+  const { data, error, retry } = useLoad(user.verified && `/college/students/${id}`);
+  const s = data?.student;
   const [removing, setRemoving] = useState(false);
 
-  useEffect(() => {
-    if (user.verified)
-      api(`/college/students/${id}`)
-        .then((r) => setS(r.student))
-        .catch((e) => setError(e.message));
-  }, [id, user.verified]);
 
   if (!user.verified) return <AwaitingVerification user={user} />;
-  if (!s) return error ? <ErrorNote error={error} /> : <Loading />;
+  if (!s) return <Waiting error={error} onRetry={retry} />;
 
   return (
     <div className="space-y-6">

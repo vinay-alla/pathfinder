@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import ResumeImport from "../../components/ResumeImport.jsx";
 import { createPortal } from "react-dom";
 import { Building2, Check, Download, FileText, Loader2, ScanSearch, Wand2 } from "lucide-react";
 import { api, post } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
-import { ErrorNote, PageHeader } from "../../components/ui.jsx";
-import Spinner from "../../components/Spinner.jsx";
+import { PageHeader, Waiting } from "../../components/ui.jsx";
 import VisibilityToggle from "../../components/VisibilityToggle.jsx";
 import Builder from "./resume/Builder.jsx";
 import ResumePreview from "./resume/ResumePreview.jsx";
@@ -31,11 +30,12 @@ export default function Resume() {
   const [save, setSave] = useState("saved"); // saved | saving | error
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const timer = useRef();
   const lastSaved = useRef(null);
   const pending = useRef(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     api("/resume")
       .then((d) => {
         lastSaved.current = JSON.stringify(d.resume);
@@ -44,8 +44,11 @@ export default function Resume() {
         setRoles(d.roles);
         if (d.ats?.role) setRole(d.ats.role);
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => setLoadError(e.message));
   }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   // Debounced auto-save on every edit
   useEffect(() => {
@@ -105,7 +108,7 @@ export default function Resume() {
       [b.section]: r[b.section].map((x, i) => (i === b.item ? { ...x, bullets: x.bullets.map((t, j) => (j === b.index ? text : t)) } : x)),
     }));
 
-  if (!resume) return error ? <ErrorNote error={error} /> : <div className="grid h-64 place-items-center"><Spinner /></div>;
+  if (!resume) return <Waiting error={loadError} onRetry={() => (setLoadError(""), load())} />;
 
   return (
     <div className="space-y-6">
@@ -184,7 +187,7 @@ function SaveState({ state }) {
         <Loader2 className="size-3.5 animate-spin" /> Saving...
       </span>
     );
-  if (state === "error") return <span className="text-xs text-red-500">Not saved</span>;
+  if (state === "error") return <span className="text-xs text-red-700">Not saved</span>;
   return (
     <span className="flex items-center gap-1 text-xs text-emerald-700">
       <Check className="size-3.5" /> Saved

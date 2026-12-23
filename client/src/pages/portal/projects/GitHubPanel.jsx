@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../../lib/useLoad.js";
 import { ExternalLink, Import, RefreshCw, Star } from "lucide-react";
 import { api } from "../../../lib/api.js";
 import { useAuth } from "../../../lib/auth.jsx";
-import { ErrorNote, LoadingButton } from "../../../components/ui.jsx";
+import { ErrorNote, LoadingButton, Waiting } from "../../../components/ui.jsx";
 
 // Milestones that turn an existing repository into a recruiter-ready portfolio piece
 const POLISH = [
@@ -18,31 +19,17 @@ const POLISH = [
 export default function GitHubPanel({ onImport, existingUrls }) {
   const { user, setUser } = useAuth();
   const [username, setUsername] = useState(user.githubUsername || "");
-  const [data, setData] = useState(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [showForks, setShowForks] = useState(false);
 
-  const load = useCallback(async (name) => {
-    setBusy("load");
-    setError("");
-    try {
-      setData(await api(`/projects/github/repos?user=${encodeURIComponent(name)}`));
-    } catch (e) {
-      setError(e.message);
-      setData(null);
-    } finally {
-      setBusy("");
-    }
-  }, []);
-
   const linked = user.githubUsername;
-  useEffect(() => {
-    if (!linked) return;
-    api(`/projects/github/repos?user=${encodeURIComponent(linked)}`)
-      .then(setData)
-      .catch((e) => setError(e.message));
-  }, [linked]);
+  const { data, error: loadError, reload, retry } = useLoad(linked && `/projects/github/repos?user=${encodeURIComponent(linked)}`);
+  const refresh = async () => {
+    setBusy("load");
+    await reload();
+    setBusy("");
+  };
 
   const save = async (e) => {
     e.preventDefault();
@@ -51,7 +38,6 @@ export default function GitHubPanel({ onImport, existingUrls }) {
     try {
       const d = await api("/projects/github", { method: "PUT", body: { username: username.trim() } });
       setUser(d.user);
-      if (!username.trim()) setData(null);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -94,14 +80,14 @@ export default function GitHubPanel({ onImport, existingUrls }) {
         <div className="flex flex-wrap gap-2">
           <label className="relative min-w-56 flex-1">
             <span className="sr-only">GitHub username</span>
-            <span className="absolute top-1/2 left-3 -translate-y-1/2 text-sm text-slate-400">github.com/</span>
+            <span className="absolute top-1/2 left-3 -translate-y-1/2 text-sm text-slate-500">github.com/</span>
             <input className="input pl-24" placeholder="username" value={username} onChange={(e) => setUsername(e.target.value)} />
           </label>
           <LoadingButton loading={busy === "save"} loadingText="Saving..." type="submit" disabled={username.trim() === (user.githubUsername || "")}>
             {username.trim() ? "Link account" : "Unlink"}
           </LoadingButton>
           {linked && (
-            <button type="button" className="btn-ghost" onClick={() => load(linked)} disabled={busy === "load"}>
+            <button type="button" className="btn-ghost" onClick={() => refresh()} disabled={busy === "load"}>
               <RefreshCw className={`size-4 ${busy === "load" ? "animate-spin" : ""}`} /> Refresh
             </button>
           )}
@@ -109,7 +95,9 @@ export default function GitHubPanel({ onImport, existingUrls }) {
         <ErrorNote error={error} />
       </form>
 
-      {data && (
+      {linked && !data && <Waiting error={loadError} onRetry={retry} className="h-32" />}
+      {linked && data && <ErrorNote error={loadError} onRetry={retry} />}
+      {linked && data && (
         <div className="card space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-bold text-ink-900">

@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { Link, useSearchParams } from "react-router-dom";
 import { Search } from "lucide-react";
-import { api } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
-import { ErrorNote, PageHeader } from "../../components/ui.jsx";
-import { Loading, RiskChips } from "../../components/progress.jsx";
+import { ErrorNote, Loading, PageHeader } from "../../components/ui.jsx";
+import { RiskChips } from "../../components/progress.jsx";
 import { Avatar, StatusBadge } from "../recruiter/shared.jsx";
 import { AwaitingVerification } from "./shared.jsx";
 
@@ -21,19 +21,9 @@ export default function CollegeStudents() {
   const [params, setParams] = useSearchParams();
   const filter = params.get("filter") || "";
   const [q, setQ] = useState("");
-  const [students, setStudents] = useState(null);
-  const [error, setError] = useState("");
+  const { data, error, retry } = useLoad(user.verified && `/college/students?${new URLSearchParams({ q, filter })}`, { delay: 200 });
+  const students = data?.students;
 
-  useEffect(() => {
-    if (!user.verified) return;
-    const t = setTimeout(() => {
-      const qs = new URLSearchParams({ q, filter });
-      api(`/college/students?${qs}`)
-        .then((r) => setStudents(r.students))
-        .catch((e) => setError(e.message));
-    }, 200);
-    return () => clearTimeout(t);
-  }, [q, filter, user.verified]);
 
   if (!user.verified) return <AwaitingVerification user={user} />;
 
@@ -56,7 +46,7 @@ export default function CollegeStudents() {
         </label>
       </div>
 
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onRetry={retry} />
       {!students ? (
         !error && <Loading />
       ) : students.length === 0 ? (

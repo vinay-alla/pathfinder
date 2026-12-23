@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { useLoad } from "../../../lib/useLoad.js";
 import { CheckCircle2, Flag, Lightbulb, Mic, MicOff, Send, Sparkles, Users } from "lucide-react";
-import { api, post } from "../../../lib/api.js";
+import { post } from "../../../lib/api.js";
 import { useStream } from "../../../lib/stream.js";
 import StreamStatus, { Cursor } from "../../../components/StreamStatus.jsx";
 import { useAuth } from "../../../lib/auth.jsx";
 import { useSpeechInput } from "../../../lib/useSpeechInput.js";
-import { ErrorNote, LoadingButton, MockNote, ProgressBar } from "../../../components/ui.jsx";
-import Spinner from "../../../components/Spinner.jsx";
+import { ErrorNote, LoadingButton, MockNote, ProgressBar, Waiting } from "../../../components/ui.jsx";
 import { FeedbackBox } from "./SpeechPractice.jsx";
 
 const COLORS = {
@@ -19,7 +19,7 @@ const MIN_TURNS = 3;
 
 export default function GdSimulator({ onSaved }) {
   const { user } = useAuth();
-  const [meta, setMeta] = useState(null); // { personas, topics }
+  const { data: meta, error: loadError, retry } = useLoad("/communication/gd/personas"); // { personas, topics }
   const [topicInput, setTopicInput] = useState("");
   const [gd, setGd] = useState(null); // { topic, messages, mock }
   const [draft, setDraft] = useState("");
@@ -31,9 +31,6 @@ export default function GdSimulator({ onSaved }) {
   const bottom = useRef(null);
   const speech = useSpeechInput((t) => setDraft((d) => (d ? `${d} ${t}` : t)));
 
-  useEffect(() => {
-    api("/communication/gd/personas").then(setMeta).catch((e) => setError(e.message));
-  }, []);
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [gd?.messages.length, talk.partial]);
@@ -91,7 +88,7 @@ export default function GdSimulator({ onSaved }) {
     }
   };
 
-  if (!meta) return error ? <ErrorNote error={error} /> : <div className="grid h-40 place-items-center"><Spinner /></div>;
+  if (!meta) return <Waiting error={loadError} onRetry={retry} className="h-40" />;
 
   const myTurns = gd?.messages.filter((m) => m.role === "user").length || 0;
 
@@ -192,7 +189,7 @@ export default function GdSimulator({ onSaved }) {
           <div className="space-y-2 border-t border-slate-100 pt-3">
             <div className="flex items-center justify-between">
               <span className="label mb-0">Speak or type your argument</span>
-              {speech.listening && <span className="flex items-center gap-1 text-xs text-red-500"><Mic className="size-3.5" /> Listening to your speech...</span>}
+              {speech.listening && <span className="flex items-center gap-1 text-xs text-red-700"><Mic className="size-3.5" /> Listening to your speech...</span>}
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <button

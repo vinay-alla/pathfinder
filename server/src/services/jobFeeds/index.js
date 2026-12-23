@@ -5,6 +5,7 @@
 // JOB_FEEDS picks the sources ("remotive,arbeitnow"); "none" turns them off.
 import ExternalJob, { MAX_AGE_DAYS } from "../../models/ExternalJob.js";
 import FeedRun from "../../models/FeedRun.js";
+import { bump, stamp } from "../cache.js";
 import { log } from "../log.js";
 import { extractSkills, isTechnical, roleOf } from "../skills.js";
 import { arbeitnow } from "./arbeitnow.js";
@@ -84,27 +85,34 @@ async function refreshFeed(adapter) {
 export async function refreshFeeds() {
   const results = [];
   for (const adapter of enabledFeeds()) results.push(await refreshFeed(adapter));
-  clearMarketCache();
+  await clearMarketCache();
   return results;
 }
 
 // Listings change a few times a day but are read on every visit to Jobs, so keep them in memory
 let cache = null;
 let statusCache = null;
-export const clearMarketCache = () => (cache = statusCache = null);
-export async function marketJobs() {
-  if (cache?.until > Date.now()) return cache.jobs;
+export const clearMarketCache = () => {
+  cache = statusCache = null;
+  return bump("market"); // so other copies of the server drop theirs too
+};
+export const marketJobs = async () => (await marketList()).jobs;
+/** The listings, newest first, and an id that changes when they do. */
+export async function marketList() {
+  const now = await stamp("market");
+  if (cache?.until > Date.now() && cache.stamp === now) return cache;
   const on = enabledFeeds().map((f) => f.id);
-  const jobs = on.length ? await ExternalJob.find({ source: { $in: on } }).sort({ postedAt: -1 }).limit(2000).lean() : [];
-  cache = { jobs, until: Date.now() + 60_000 };
-  return jobs;
+  const jobs = on.length ? await ExternalJob.find({ source: { $in: on } }).sort({ postedAt: -1, _id: 1 }).limit(2000).lean() : [];
+  cache = { jobs, id: `${now}:${on}:${jobs.length}:${jobs[0]?._id}:${jobs.at(-1)?._id}`, stamp: now, until: Date.now() + 60_000 };
+  return cache;
 }
 
 /** How fresh the listings are, for the "Updated ... ago" line. */
 export async function marketStatus() {
-  if (!(statusCache?.until > Date.now())) {
+  const now = await stamp("market");
+  if (!(statusCache?.until > Date.now() && statusCache.stamp === now)) {
     const [runs, counts] = await Promise.all([FeedRun.find().lean(), ExternalJob.aggregate([{ $group: { _id: "$source", n: { $sum: 1 } } }])]);
-    statusCache = { runs, counts, until: Date.now() + 60_000 };
+    statusCache = { runs, counts, stamp: now, until: Date.now() + 60_000 };
   }
   const { runs, counts } = statusCache;
   const sources = enabledFeeds().map(({ id, name, homepage, about }) => {

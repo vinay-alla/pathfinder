@@ -21,7 +21,7 @@ test("usage: opening pages is counted and shown to the admin", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Page views" })).toBeVisible();
   await page.getByLabel("Include demo accounts").check();
   const pages = page.locator("section", { has: page.getByRole("heading", { name: "Most opened pages" }) });
-  await expect(pages.getByRole("listitem").filter({ hasText: "Jobs" })).toContainText(/[2-9]/);
+  await expect(pages.getByRole("listitem").filter({ has: page.getByText("Jobs", { exact: true }) })).toContainText(/[2-9]/);
   await shot(page, "usage");
   await accessible(page);
 });

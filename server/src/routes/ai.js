@@ -3,7 +3,7 @@ import { Router } from "express";
 import mongoose from "mongoose";
 import { requireAuth } from "../middleware/auth.js";
 import { streamable } from "../middleware/streamable.js";
-import { generateJSON } from "../services/llm/index.js";
+import { GRADING, generateJSON } from "../services/llm/index.js";
 import { demandFor, weightByDemand } from "../services/skillDemand.js";
 import { resumeText } from "../services/ats.js";
 import * as P from "../services/prompts.js";
@@ -100,7 +100,7 @@ router.post("/practice/evaluate", streamable, async (req, res) => {
   const language = text(req.body?.language, 40) || "JavaScript";
   if (!problem || typeof problem !== "object" || !text(problem.title, 200) || !code) return res.status(400).json({ error: "Problem and code are required" });
   const { prompt, fallback } = P.evaluateCode({ problem, code, language });
-  const result = await generateJSON(prompt, fallback, req.ai("feedback", "improvements", "timeComplexity", "spaceComplexity"));
+  const result = await generateJSON(prompt, fallback, { ...req.ai("feedback", "improvements", "timeComplexity", "spaceComplexity"), ...GRADING });
   result.score = clampScore(result.score);
   const attempt = await Attempt.create({
     user: req.user._id,
@@ -264,7 +264,7 @@ router.post("/interview/evaluate", streamable, async (req, res) => {
   if (!turn || index !== interview.answered) return res.status(409).json({ error: "This question was already answered" });
 
   const { prompt, fallback } = P.evaluateAnswer({ question: turn.question, answer, mode: interview.mode, role: interview.role });
-  const r = await generateJSON(prompt, fallback, req.ai(...(turn.primary ? ["followUp"] : [])));
+  const r = await generateJSON(prompt, fallback, { ...req.ai(...(turn.primary ? ["followUp"] : [])), ...GRADING });
   const list = (v) => (Array.isArray(v) ? v : []).slice(0, 5).map((x) => text(x, 400)).filter(Boolean);
   const feedback = { strengths: list(r.strengths), improvements: list(r.improvements), modelAnswer: text(r.modelAnswer, 2000) };
   const score = Math.min(10, Math.max(0, Number(r.score) || 0));

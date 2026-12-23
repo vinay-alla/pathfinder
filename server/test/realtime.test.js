@@ -82,6 +82,18 @@ describe("live updates", () => {
     await live(res.body.token);
   });
 
+  test("signing out closes that session's tabs, and no other device's", async () => {
+    const u = await signUp("Two Device Tara");
+    const phone = (await post("/auth/login", { email: u.email, password: "Passw0rd!" })).body.token;
+    assert.notEqual(phone, u.token);
+    const [tab1, tab2, other] = await Promise.all([live(u.token), live(u.token), live(phone)]);
+    const gone = Promise.all([tab1, tab2].map(({ s }) => new Promise((r) => s.once("disconnect", r))));
+    assert.equal((await post("/auth/logout", {}, u.token)).status, 200);
+    assert.deepEqual(await gone, ["io server disconnect", "io server disconnect"]);
+    await settle();
+    assert.ok(other.s.connected);
+  });
+
   test("a college hears when an admin verifies it", async () => {
     const admin = await signUp("Live Admin");
     await User.updateOne({ _id: admin.id }, { role: "admin" });

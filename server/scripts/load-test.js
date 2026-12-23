@@ -14,6 +14,7 @@ const PORT = Number(process.env.PORT || 7099);
 const SOCKETS = Number(process.env.SOCKETS || 500);
 const SECONDS = Number(process.env.SECONDS || 8);
 const LISTINGS = 1000;
+const CLASS = Number(process.env.CLASS || 60);
 
 if (process.argv[2] === "serve") await serve();
 else await measure();
@@ -42,9 +43,25 @@ async function serve() {
   );
   for (const id of ["remotive", "arbeitnow"]) await FeedRun.findByIdAndUpdate(id, { triedAt: at, okAt: at }, { upsert: true });
   await aggregateDemand();
+  // A class of students with a term of practice behind them
+  const { default: User } = await import("../src/models/User.js");
+  const { signToken, csrfFor } = await import("../src/services/session.js");
+  await User.deleteMany({ email: /@load\.test$/ });
+  const cookies = [];
+  for (let i = 0; i < CLASS; i++) {
+    const activities = Array.from({ length: 150 }, (_, k) => ({ kind: ["coding", "mcq", "lesson"][k % 3], title: `Practice ${k}`, score: (i * 7 + k * 13) % 101, detail: { status: "correct", note: "x".repeat(200) } }));
+    const u = await User.create({ name: `Load ${i}`, email: `load${i}@load.test`, passwordHash: "x", role: "student", targetRole: roles[i % 3][0], resume: { personal: { name: `Load ${i}` }, skills: roles[i % 3][1].slice(0, 1 + (i % 4)) }, activities });
+    const token = signToken(u);
+    cookies.push(`pf_session=${token}; pf_csrf=${csrfFor(token)}`);
+  }
   const app = createApp({ rateLimits: false });
-  const server = http.createServer((req, res) => (req.url === "/__load" ? res.end(String(process.memoryUsage().rss)) : app(req, res)));
-  attachRealtime(server);
+  const server = http.createServer((req, res) => {
+    if (req.url === "/__load") return res.end(String(process.memoryUsage().rss));
+    if (req.url === "/__class") return res.end(JSON.stringify(cookies));
+    app(req, res);
+  });
+  server.keepAliveTimeout = 120_000; // as in src/index.js
+  await attachRealtime(server);
   server.listen(PORT, () => console.log(`load-test server ready on ${PORT}`));
 }
 
@@ -86,6 +103,45 @@ async function measure() {
     ];
     console.table(rows);
 
+    // A whole class opens Jobs in the same second, twice, while someone else uses the site.
+    // Browsers wait and try again when the server says it's busy, so this does too.
+    const cls = await fetch(`${url}/__class`).then((r) => r.json());
+    const visit = async (cookie, started) => {
+      for (let tries = 0; ; tries++) {
+        const r = await fetch(`${url}/api/jobs`, { headers: { Cookie: cookie } }).catch(() => null);
+        if (!r) {
+          dropped++;
+          await wait(500);
+          continue;
+        }
+        await r.arrayBuffer();
+        if (r.ok) return { ms: performance.now() - started, tries };
+        if (r.status !== 503 || tries > 60) return { ms: null, tries };
+        await wait(Number(r.headers.get("retry-after") || 1) * 1000 * (0.5 + Math.random() / 2));
+      }
+    };
+    let dropped = 0;
+    const crowd = [];
+    for (const title of ["First visit", "Coming back"]) {
+      const others = [];
+      let on = true;
+      const bystander = (async () => {
+        while (on) {
+          const t = performance.now();
+          await fetch(`${url}/api/market/jobs`).then((r) => r.arrayBuffer());
+          others.push(performance.now() - t);
+          await wait(100);
+        }
+      })();
+      const t = performance.now();
+      const visits = await Promise.all(cls.map((c) => visit(c, t)));
+      on = false;
+      await bystander;
+      const done = visits.filter((v) => v.ms !== null).map((v) => v.ms);
+      crowd.push({ [`${cls.length} students at once`]: title, "median (ms)": p(done, 0.5), "last one (ms)": p(done, 1), "asked to wait": visits.filter((v) => v.tries).length, failed: visits.length - done.length, "connections dropped": dropped, "someone else's page, slowest (ms)": p(others, 1) });
+    }
+    console.table(crowd);
+
     // Live updates: many open tabs, then one recruiter moves one student again and again
     const before = await memory();
     const started = performance.now();
@@ -115,7 +171,6 @@ async function measure() {
       first.push(Math.min(...times));
       last.push(Math.max(...times));
     }
-    const p = (list, q) => Math.round(list.sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * q))] * 10) / 10;
     console.table({
       "connections open": sockets.filter((s) => s.connected).length,
       "time to connect them all (ms)": Math.round(connected),
@@ -134,6 +189,10 @@ async function measure() {
   process.exit(0);
 }
 
+/** The value that a share `q` of the list is below, e.g. 0.5 for the median */
+function p(list, q) {
+  return Math.round(list.sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * q))] * 10) / 10;
+}
 function wait(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }

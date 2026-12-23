@@ -20,7 +20,7 @@ export function startApi(setup) {
   before(async () => {
     await connectDB({ ephemeral: true });
     server = createApp({ rateLimits: false }).listen(0);
-    attachRealtime(server);
+    await attachRealtime(server);
     base = `http://127.0.0.1:${server.address().port}/api`;
     await setup?.();
   });

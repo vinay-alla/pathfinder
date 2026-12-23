@@ -74,7 +74,7 @@ export default function Login() {
                     setError("");
                     if (m === "signup" && role === "admin") setRole("student");
                   }}
-                  className={`rounded-full px-3 py-1 ${mode === m ? "bg-ink-900 text-white" : "text-slate-500"}`}
+                  className={`rounded-full px-3 py-1 whitespace-nowrap ${mode === m ? "bg-ink-900 text-white" : "text-slate-500"}`}
                 >
                   {l}
                 </button>

@@ -2,6 +2,7 @@
 // or a failing AI provider is reported, but must not make the host restart the site.
 import mongoose from "mongoose";
 import { realtimeStatus } from "../realtime.js";
+import { cacheStatus } from "./cache.js";
 import { clearMarketCache, enabledFeeds, marketStatus } from "./jobFeeds/index.js";
 import { aiEnabled, llmHealth } from "./llm/index.js";
 
@@ -26,5 +27,5 @@ export const forgetFeedHealth = () => {
 export async function health() {
   const up = mongoose.connection.readyState === 1;
   const jobs = up ? await Promise.race([feedHealth(), new Promise((r) => setTimeout(r, 1000, { status: "unknown", updatedAt: null }))]).catch(() => ({ status: "unknown", updatedAt: null })) : { status: "unknown", updatedAt: null };
-  return { ok: up, db: up ? "connected" : "disconnected", ai: aiEnabled(), llm: llmHealth(), realtime: realtimeStatus().on ? "on" : "off", jobs, uptime: Math.round(process.uptime()) };
+  return { ok: up, db: up ? "connected" : "disconnected", ai: aiEnabled(), llm: llmHealth(), realtime: realtimeStatus().on ? "on" : "off", cache: cacheStatus(), jobs, uptime: Math.round(process.uptime()) };
 }

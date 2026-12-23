@@ -213,7 +213,7 @@ function Coding() {
           <div className="grid gap-3 sm:grid-cols-4">
             <ScoreTile label="Overall accuracy" value={`${accuracy}%`} />
             <ScoreTile label="Problems solved" value={`${solved} / ${set.problems.length}`} tone="text-emerald-700" />
-            <ScoreTile label="Attempted / partial" value={results.length - solved} tone="text-amber-600" />
+            <ScoreTile label="Attempted / partial" value={results.length - solved} tone="text-amber-700" />
             <ScoreTile label="Total hints used" value={states.reduce((a, s) => a + s.hints, 0)} />
           </div>
           <div className="space-y-2">
@@ -388,7 +388,7 @@ function Mcq() {
         </span>
       </div>
       <h3 className="text-lg font-semibold text-ink-900">{q.question}</h3>
-      {q.code && <pre className="theme-fixed overflow-x-auto rounded-xl bg-ink-950 p-4 font-mono text-sm text-ink-50">{q.code}</pre>}
+      {q.code && <pre role="region" aria-label="Code" tabIndex={0} className="theme-fixed overflow-x-auto rounded-xl bg-ink-950 p-4 font-mono text-sm text-ink-50">{q.code}</pre>}
       <div className="grid gap-3 sm:grid-cols-2">
         {q.options.map((o, i) => (
           <button

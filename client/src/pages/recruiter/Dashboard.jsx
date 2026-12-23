@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { useLive } from "../../lib/realtime.js";
 import { Link } from "react-router-dom";
 import { BadgeCheck, Briefcase, CalendarClock, Eye, Filter, Lock, LockOpen, Plus, Search, Sparkles, Trash2, Trophy, UserCheck, UserX } from "lucide-react";
 import { api, post } from "../../lib/api.js";
 import { ROLES } from "../../lib/constants.js";
 import { ProfileChips } from "../../components/profileStats.jsx";
-import { ErrorNote, LoadingButton, PageHeader, Select } from "../../components/ui.jsx";
-import Spinner from "../../components/Spinner.jsx";
+import { ErrorNote, Loading, LoadingButton, PageHeader, Select } from "../../components/ui.jsx";
 import { Avatar, ScheduleModal, StatusBadge } from "./shared.jsx";
 import { STATUS_META, fmtDate, updateStatus } from "./status.js";
 
@@ -22,28 +22,15 @@ export default function RecruiterDashboard() {
   const [jobs, setJobs] = useState([]);
   const [jobId, setJobId] = useState("");
   const [filters, setFilters] = useState({ q: "", status: "", college: "", skill: "", sort: "employability", applied: "" });
-  const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [scheduling, setScheduling] = useState(null);
   const [showJobForm, setShowJobForm] = useState(false);
   const [page, setPage] = useState(1);
 
-  useEffect(() => {
-    api("/recruiter/jobs").then((d) => setJobs(d.jobs)).catch((e) => setError(e.message));
-  }, []);
+  const own = useLoad("/recruiter/jobs", { onData: (d) => setJobs(d.jobs) });
 
-  const load = useCallback(() => {
-    const params = new URLSearchParams({ ...filters, page, ...(jobId ? { jobId } : {}) });
-    return api(`/recruiter/candidates?${params}`)
-      .then(setData)
-      .catch((e) => setError(e.message));
-  }, [filters, jobId, page]);
-
-  // Debounce so typing in search/skill doesn't fire a request per key
-  useEffect(() => {
-    const t = setTimeout(load, 250);
-    return () => clearTimeout(t);
-  }, [load]);
+  // Waits for typing to stop, so search doesn't fire a request per key
+  const { data, error: loadError, reload: load, retry } = useLoad(`/recruiter/candidates?${new URLSearchParams({ ...filters, page, ...(jobId ? { jobId } : {}) })}`, { delay: 250 });
   useLive("pipeline", load);
 
   const set = (k) => (v) => {
@@ -191,10 +178,9 @@ export default function RecruiterDashboard() {
         </label>
 
         <ErrorNote error={error} />
+        <ErrorNote error={loadError || own.error} onRetry={() => (loadError && retry(), own.error && own.retry())} />
         {!data ? (
-          <div className="grid h-40 place-items-center">
-            <Spinner />
-          </div>
+          !loadError && <Loading className="h-40" />
         ) : data.candidates.length === 0 ? (
           <p className="py-10 text-center text-sm text-slate-500">
             {filters.applied ? "Nobody has applied yet. Students see your open jobs on their Jobs page." : "No candidates match these filters."}
