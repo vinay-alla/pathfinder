@@ -37,7 +37,7 @@ Open the [live demo](https://pathfinder-a22q.onrender.com/login), choose the rol
 | **Mentor** | `mentor@demo.pathfinder.local` | A mentee's scores, goals and feedback |
 
 > [!NOTE]
-> The demo runs on free hosting, so the first visit after a quiet spell can take about a minute to wake up. AI features run on Gemini's free tier and fall back to built-in sample responses when the daily limit is reached; the app labels those as samples. The accounts are shared and public, so please don't enter real personal details.
+> The demo runs on free hosting, so the first visit after a quiet spell can take a minute or more to wake up. AI features run on Gemini's free tier and fall back to built-in sample responses when the daily limit is reached; the app labels those as samples. The accounts are shared and public, so please don't enter real personal details.
 
 ## What it does
 
@@ -83,12 +83,12 @@ Every module is described in [docs/FEATURES.md](docs/FEATURES.md).
 
   | Level | Tests | What they cover |
   | --- | --- | --- |
-  | Server | 267 | API, core flows, sessions and CSRF, live updates, streaming, job feeds and their failure modes, both code judges, LLM layer, ATS scorer and error-report scrubbing, against an in-memory MongoDB with no network |
-  | Client | 86 | Components, problem bank and code sandbox (Vitest + React Testing Library) |
-  | End to end | 24 | User journeys for every role, a live update across two browsers, a streamed interview reply, job listings with the feeds on and off, and axe-core WCAG 2.1 AA checks in light and dark mode (Playwright) |
+  | Server | 309 | API, core flows, sessions and CSRF, live updates, streaming, job feeds and their failure modes, both code judges, LLM layer, ATS scorer and error-report scrubbing, against an in-memory MongoDB with no network |
+  | Client | 97 | Components, problem bank and code sandbox (Vitest + React Testing Library) |
+  | End to end | 75 | The whole path from sign-up to a recruiter's live answer on a desktop and a phone, every page of every portal while slow, failing and empty, a live update across two browsers, a streamed interview reply, job listings with the feeds on and off, and axe-core WCAG 2.1 AA checks in light and dark mode (Playwright) |
 
 - **Privacy is the student's choice.** Students decide whether recruiters can see them (applying to a job shares the profile with that recruiter only), confirm their own college, and can end a mentorship at any time. Recruiters' private notes never reach students or colleges. Anyone can export their data or delete their account.
-- **Production basics.** httpOnly session cookies with CSRF protection, Helmet CSP, rate limits, sessions revoked on password change, JSON logs with request ids, error reports with personal details removed, nightly encrypted backups that are test-restored, and Google, Apple and GitHub sign-in when configured.
+- **Production basics.** httpOnly session cookies with CSRF protection, Helmet CSP, rate limits, sessions revoked on password change, JSON logs with request ids, error reports with personal details removed, encrypted backups to a private repository that are test-restored, and Google, Apple and GitHub sign-in when configured.
 
 ## Architecture
 
@@ -139,7 +139,8 @@ flowchart LR
 | --- | --- | --- |
 | A recruiter's click until every open tab of the student hears | 6 ms (100 tabs, 500 connections) | 99 ms (40 tabs, 200 connections) |
 | Live listings, requests a second | 5,164 | 90 |
-| Jobs ranked for a student, requests a second | 552, up from 223 | 10 |
+| Jobs ranked for a student, requests a second | 1,525 | 33, up from 9 |
+| 60 students opening Jobs together: the last one has their page | 0.13 s | 5.6 s, down from 9.9 s |
 | One page of 5,000 ranked candidates | 2.1 ms, down from 1,935 ms | not measured |
 
 Medians, with method and limits in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
@@ -205,12 +206,13 @@ Re-running the seed replaces only `@demo.pathfinder.local` accounts. Don't run i
 | Lint, server tests, client tests and build | `npm run check` |
 | Playwright end-to-end flows | `npm run e2e` |
 | Load test | `npm run load-test --prefix server` |
+| Is the live site set up right? | `node scripts/verify-live-config.js` |
 | Interview grader eval (needs an AI key) | `npm run eval:interview` |
 | Re-capture the screenshots and GIF | `npm run build --prefix client && npm run screenshots --prefix client` |
 
 ## Known limits
 
-- The interview grader's consistency eval (20 answers × 3 runs) is built, but so far it has only run on the offline samples, not a live model.
+- The interview grader marks against a written scale with no randomness, but its consistency has not been measured on a live model yet ([what that takes](docs/EVALS.md#3-mock-interview-grader-consistency)).
 - Voice input needs Chrome or Edge. Typing works everywhere.
 - The live listings are mostly remote or in Germany. There is no free source for India whose terms allow this use.
 - The ATS scorer knows a role only by its keywords, so it can't judge depth or truth.
@@ -225,4 +227,5 @@ Re-running the seed replaces only `@demo.pathfinder.local` accounts. Don't run i
 | [Performance](docs/PERFORMANCE.md) | Load tests of live updates and the jobs endpoints |
 | [Deployment](docs/DEPLOYMENT.md) | Render + MongoDB Atlas, Docker, environment variables, backups and security notes |
 | [Project status](PROJECT_STATUS.md) | What works, what doesn't, and the open risks |
-| [Demo script](docs/DEMO_SCRIPT.md) | A 10-minute walkthrough covering all five roles |
+| [Demo script](docs/DEMO_SCRIPT.md) | A two-minute video, shot by shot |
+| [Owner's to-do list](OWNER_TODO.md) | What still needs an account, a key or a decision |

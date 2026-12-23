@@ -26,6 +26,8 @@ This is what used to hurt on the small server. 60 students with long histories o
 
 On the laptop the ranked list went from 552 to 1,779 requests a second, and the class's last page arrives in 121 ms (59 ms coming back).
 
+A last run on the finished branch, with other programs open on the laptop: 1,525 ranked lists a second, the class done in 131 ms and 69 ms, 500 live connections with nothing missed, and no failures. The small server was not measured again.
+
 What changed:
 
 - A student's ranked list is remembered for ten minutes. It is worked out again as soon as the listings, a recruiter's job or anything it depends on in their profile changes, and whether they applied is always read fresh.

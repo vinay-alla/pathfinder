@@ -65,12 +65,12 @@ const basis = (me, jobs, marketId) => crypto.createHash("sha1").update(JSON.stri
 
 // The busiest page of the site. It reads only the student's stored summary, and remembers the pages
 // it has ranked until something they depend on changes.
-router.get("/", requireAuthLight("card"), requireRole("student"), listTurn, async (req, res) => {
+router.get("/", requireAuthLight("card resume.personal.name"), requireRole("student"), listTurn, async (req, res) => {
   const me = req.user.card || candidateSummary(await User.findById(req.user._id));
   // "" = everything, "platform", "market" (every live source) or one source
   const source = text(req.query.source, 20);
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-  const [jobs, mine, live, market, hasResume] = await Promise.all([openList(req.user), Application.find({ student: req.user._id }).select("job").lean(), marketList(), marketStatus(), User.exists({ _id: req.user._id, "resume.personal.name": { $nin: [null, ""] } })]);
+  const [jobs, mine, live, market] = await Promise.all([openList(req.user), Application.find({ student: req.user._id }).select("job").lean(), marketList(), marketStatus()]);
 
   const key = `ranked:${req.user._id}`;
   const on = basis(me, jobs, live.id);
@@ -91,7 +91,7 @@ router.get("/", requireAuthLight("card"), requireRole("student"), listTurn, asyn
     pages: Math.max(1, Math.ceil(total / PAGE)),
     jobs: shown.map((j) => (j.source === "platform" ? { ...j, applied: applied.has(j.id) } : j)),
     skillsKnown: me.skills.length,
-    needsResume: !hasResume, // applying here is refused without one
+    needsResume: !req.user.resume?.personal?.name, // applying here is refused without one
   });
 });
 
