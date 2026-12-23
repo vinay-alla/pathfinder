@@ -72,6 +72,7 @@ export const checkGitHub = (env) =>
     return fail("GitHub gave an unexpected answer. Try again later.");
   });
 
+export const SENTRY = { forMs: 25_000, everyMs: 4000 }; // shorter in tests
 /** Sends an empty status note, which makes no issue in Sentry. (Without any content, even a wrong key is accepted.) */
 const checkSentryKey = (dsn) =>
   safely(async () => {
@@ -79,18 +80,22 @@ const checkSentryKey = (dsn) =>
     const m = /^https:\/\/([0-9a-f]+)@([\w.-]+)\/(\d+)$/i.exec(dsn.trim());
     if (!m) return fail("This isn't a Sentry DSN. It looks like https://key@something.ingest.sentry.io/123");
     const [, key, host, project] = m;
-    // The first question about a project can be accepted before its key has been looked up
-    for (let i = 0; i < 3; i++) {
-      const r = await ask(`https://${host}/api/${project}/envelope/`, {
+    // Sentry accepts anything until it has looked the key up, which takes around 15 seconds
+    let answered = 0;
+    for (const until = Date.now() + SENTRY.forMs; ; ) {
+      const r = await fetch(`https://${host}/api/${project}/envelope/`, {
         method: "POST",
         headers: { "Content-Type": "application/x-sentry-envelope", "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${key}` },
         body: '{}\n{"type":"client_report"}\n{}\n',
-      });
-      if ([401, 403, 404].includes(r.status)) return fail("Sentry refused this DSN. The project or key may have been deleted.");
-      if (r.status >= 500) return fail("Sentry had a problem. Try again later.");
-      if (i < 2) await new Promise((done) => setTimeout(done, 1500));
+        signal: AbortSignal.timeout(5000),
+      }).catch(() => null);
+      if ([401, 403, 404].includes(r?.status)) return fail("Sentry refused this DSN. The project or key may have been deleted.");
+      if (r?.ok) answered++;
+      if (Date.now() + SENTRY.everyMs > until) break;
+      await new Promise((done) => setTimeout(done, SENTRY.everyMs));
     }
-    return pass("Sentry accepted the key.");
+    if (!answered) return fail("Sentry didn't answer properly. Check the address, or try again later.");
+    return pass("Sentry kept accepting the key.");
   });
 export const checkSentry = (env) => checkSentryKey(env.SENTRY_DSN);
 export const checkBrowserSentry = (env) => checkSentryKey(env.VITE_SENTRY_DSN);

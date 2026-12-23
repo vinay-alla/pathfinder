@@ -7,6 +7,7 @@ import { fakeGitHub } from "./fixtures/fakeGitHub.js";
 import { apiUrl, startApi } from "./harness.js";
 
 startApi();
+Object.assign(C.SENTRY, { forMs: 30, everyMs: 10 });
 const TOKEN = "cron-token-that-is-long-enough-1234";
 const env = {
   SMTP_URL: "smtp://SECRETuser:SECRETpass@mail.test:2525", MAIL_FROM: "Pathfinder <SECRET@site.test>",
@@ -61,6 +62,9 @@ describe("each service", () => {
     outside(GOOD);
     assert.equal((await C.checkSentry(env)).status, "pass");
     outside({ "sentry.io": 403 });
+    assert.equal((await C.checkSentry(env)).status, "fail");
+    let n = 0; // it accepts a wrong key until it has looked it up
+    globalThis.fetch = async () => new Response("{}", { status: n++ ? 403 : 200 });
     assert.equal((await C.checkSentry(env)).status, "fail");
     assert.equal((await C.checkBrowserSentry({ VITE_SENTRY_DSN: "https://sentry.io" })).status, "fail");
   });
