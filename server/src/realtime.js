@@ -3,10 +3,10 @@
 // Events only say "something changed"; the browser then refetches through the normal API, which
 // checks permissions. So a socket can never show anyone more than the API would.
 // Rooms: every connection joins user:<id> and <role>:<id> (e.g. recruiter:<id>), so all of a
-// person's open tabs and devices update together.
+// person's open tabs and devices update together. session:<id> holds one browser's tabs, for sign-out.
 import { Server } from "socket.io";
 import { userFromToken } from "./middleware/auth.js";
-import { sessionToken } from "./services/session.js";
+import { sessionId, sessionToken } from "./services/session.js";
 
 let io = null;
 
@@ -19,18 +19,20 @@ export function attachRealtime(httpServer) {
   });
   server.use(async (socket, next) => {
     try {
-      const { user, error } = await userFromToken(sessionToken(socket.handshake.headers.cookie));
+      const token = sessionToken(socket.handshake.headers.cookie);
+      const { user, error } = await userFromToken(token);
       if (error) return next(new Error("unauthorized"));
       socket.data.userId = String(user._id);
       socket.data.role = user.role;
+      socket.data.session = sessionId(token);
       next();
     } catch {
       next(new Error("unavailable"));
     }
   });
   server.on("connection", (socket) => {
-    const { userId, role } = socket.data;
-    socket.join([`user:${userId}`, `${role}:${userId}`]);
+    const { userId, role, session } = socket.data;
+    socket.join([`user:${userId}`, `${role}:${userId}`, `session:${session}`]);
   });
   io = server;
   return server;
@@ -49,6 +51,11 @@ export function notifyRole(role, userId, event, data = {}) {
 /** Cuts a user's live connections when their sessions are revoked (password change, suspension). */
 export function disconnectUser(userId) {
   io?.in(`user:${userId}`).disconnectSockets(true);
+}
+
+/** Cuts the live connections of one sign-in: signing out closes that browser's other tabs, not other devices. */
+export function disconnectSession(token) {
+  io?.in(`session:${sessionId(token)}`).disconnectSockets(true);
 }
 
 export const realtimeStatus = () => ({ on: Boolean(io), connections: io?.engine.clientsCount ?? 0 });

@@ -29,3 +29,14 @@ test("live: the student's application and bell update when the recruiter moves t
   await expect(second.getByLabel("Move Arjun Mehta")).toHaveValue(target);
   await context.close();
 });
+
+test("signing out in one tab signs out the other tabs too", async ({ context }) => {
+  const [first, second] = [await context.newPage(), await context.newPage()];
+  await signInWithToken(first, demo("rohan"));
+  await first.goto("/app/settings");
+  await second.goto("/app/jobs");
+  await expect(second.getByText("Live", { exact: true })).toBeVisible();
+  await first.getByRole("button", { name: /account menu|Rohan/i }).first().click();
+  await first.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(second).toHaveURL(/\/login/);
+});

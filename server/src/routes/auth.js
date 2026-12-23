@@ -7,6 +7,7 @@ import LoginLink from "../models/LoginLink.js";
 import { requireAuth } from "../middleware/auth.js";
 import { isDemoEmail } from "../services/demo.js";
 import { alreadyRegisteredEmail, confirmSignupEmail, mailEnabled, resetEmail, sendLater, sendMail, verifyEmail } from "../services/mailer.js";
+import { disconnectSession } from "../realtime.js";
 import { csrfOk, endSession, markSignup, sessionToken, startSession } from "../services/session.js";
 
 const router = Router();
@@ -109,6 +110,7 @@ router.post("/logout", (req, res) => {
   const token = sessionToken(req.headers.cookie);
   if (token && !csrfOk(req, token)) return res.status(403).json({ error: "Please reload the page and try again." });
   endSession(req, res);
+  if (token) disconnectSession(token);
   res.json({ ok: true });
 });
 

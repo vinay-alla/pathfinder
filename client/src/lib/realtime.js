@@ -1,4 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { hasSession } from "./api.js";
 
 // The live connection. The server only says that something changed; pages then refetch it.
 // While it's down, notifications fall back to checking every minute (see notifications.js).
@@ -33,8 +34,14 @@ export async function startLive() {
     });
     socket.on("disconnect", (reason) => {
       setStatus("offline");
-      // The server hangs up when sessions are revoked; reconnect in case this browser has a new one
-      if (reason === "io server disconnect") setTimeout(() => mine === wanted && socket?.connect(), 1000);
+      // The server hangs up when sessions are revoked: reconnect if this browser has a new one, and
+      // otherwise this person signed out in another tab
+      if (reason === "io server disconnect")
+        setTimeout(() => {
+          if (mine !== wanted) return;
+          if (hasSession()) socket?.connect();
+          else window.dispatchEvent(new Event("pf:signed-out"));
+        }, 1000);
     });
     socket.on("connect_error", () => {
       setStatus("offline");
