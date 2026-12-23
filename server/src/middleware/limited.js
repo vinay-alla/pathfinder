@@ -22,6 +22,9 @@ export function limited({ at = 2, waiting = 20, forMs = 8000 } = {}) {
   };
 
   return (req, res, proceed) => {
+    // They left while an earlier step was busy. Their "close" has already been, so a place given now
+    // would never be handed back.
+    if (res.destroyed) return;
     const start = () => {
       running++;
       let done = false;

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import express from "express";
 
 const { limited } = await import("../src/middleware/limited.js");
+const one = limited({ at: 1, waiting: 5, forMs: 200 });
 let server, url, running, most, release;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -15,6 +16,8 @@ before(async () => {
     running--;
     res.json({ ok: true });
   });
+  // Someone leaves while an earlier step (looking up who they are) is still busy
+  app.get("/late", async (_req, _res, next) => (await wait(100), next()), one, (_req, res) => res.json({ ok: true }));
   app.get("/fast", (_req, res) => res.json({ ok: true }));
   server = app.listen(0);
   await new Promise((r) => server.once("listening", r));
@@ -65,5 +68,14 @@ describe("taking turns", () => {
     open();
     assert.deepEqual((await Promise.all([one, two, next])).map((r) => r.status), [200, 200, 200]);
     assert.equal(running, 0);
+  });
+  test("someone who left before their turn began doesn't hold a place for ever", async () => {
+    const gone = new AbortController();
+    const left = fetch(`${url}/late`, { signal: gone.signal }).catch(() => "left");
+    await wait(40);
+    gone.abort();
+    assert.equal(await left, "left");
+    await wait(150);
+    assert.equal((await fetch(`${url}/late`)).status, 200);
   });
 });
