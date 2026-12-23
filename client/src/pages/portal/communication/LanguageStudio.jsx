@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, Languages, Mic, Volume2 } from "lucide-react";
 import { ALL_LANGUAGES, phrasesFor } from "../../../lib/languages.js";
 import { canListen, canSpeak, listenOnce, pronunciationScore, speak } from "../../../lib/speech.js";
+import { shuffle } from "../../../lib/shuffle.js";
 import { ErrorNote, ProgressBar } from "../../../components/ui.jsx";
 import { api } from "../../../lib/api.js";
 
@@ -29,15 +30,6 @@ async function loadProgress() {
   return s;
 }
 const MASTERED = 70; // pronunciation score that counts a phrase as mastered
-
-function shuffle(a) {
-  const x = [...a];
-  for (let i = x.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [x[i], x[j]] = [x[j], x[i]];
-  }
-  return x;
-}
 
 /** Learn everyday and workplace phrases in 12 languages: listen, speak, get scored, quiz. */
 export default function LanguageStudio() {

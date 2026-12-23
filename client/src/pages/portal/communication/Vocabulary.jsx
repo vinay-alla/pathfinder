@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { BookOpen, CheckCircle2, PenLine, Trophy, Volume2, XCircle } from "lucide-react";
 import { api, post } from "../../../lib/api.js";
+import { shuffle } from "../../../lib/shuffle.js";
 import { ErrorNote, LoadingButton, MockNote } from "../../../components/ui.jsx";
 import Spinner from "../../../components/Spinner.jsx";
 
@@ -131,8 +132,8 @@ function Quiz({ words, onSaved }) {
   const questions = useMemo(
     () =>
       words.map((w) => {
-        const others = words.filter((x) => x.word !== w.word).sort(() => Math.random() - 0.5).slice(0, 3);
-        const options = [w, ...others].sort(() => Math.random() - 0.5).map((x) => x.meaning);
+        const others = shuffle(words.filter((x) => x.word !== w.word)).slice(0, 3);
+        const options = shuffle([w, ...others]).map((x) => x.meaning);
         return { word: w.word, options, answer: w.meaning };
       }),
     [words]

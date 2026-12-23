@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useCountdown } from "../../lib/useCountdown.js";
 import { Clock, Mic, MicOff, Send, Sparkles, Trash2, Volume2, X } from "lucide-react";
 import { api, post } from "../../lib/api.js";
+import { speak } from "../../lib/speech.js";
+import { useSpeechInput } from "../../lib/useSpeechInput.js";
 import { useStream } from "../../lib/stream.js";
 import StreamStatus, { Cursor } from "../../components/StreamStatus.jsx";
 import { useAuth } from "../../lib/auth.jsx";
@@ -16,8 +18,6 @@ const MODES = [
   { id: "Full Panel", desc: "Integrated mix of Technical + HR + Behavioral" },
 ];
 const DIFFS = ["Easy", "Medium", "Hard"];
-
-const SpeechRecognition = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
 
 export default function Interview() {
   const { user } = useAuth();
@@ -143,44 +143,24 @@ function Room({ seconds, session, onExit, onFinished }) {
   const [answer, setAnswer] = useState("");
   const [mock, setMock] = useState(session.mock);
   const [deadline, setDeadline] = useState(() => Date.now() + seconds * 1000);
-  const [listening, setListening] = useState(false);
+  const speech = useSpeechInput((said) => setAnswer((a) => (a ? `${a.trimEnd()} ${said}` : said)));
   const reply = useStream();
   const busy = reply.busy;
   const [error, setError] = useState("");
-  const rec = useRef(null);
 
   const q = turns[i];
 
   // Read each new question aloud
   useEffect(() => {
-    speak(q.question);
+    speak(q.question, "en-IN", 1);
   }, [q.question]);
 
-  useEffect(
-    () => () => {
-      rec.current?.stop();
-      window.speechSynthesis?.cancel();
-    },
-    []
-  );
+  useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
   const toggleMic = () => {
-    if (!SpeechRecognition) return setError("Voice input isn't supported in this browser. Try Chrome or Edge, or type your answer.");
-    if (listening) return rec.current?.stop();
-    const r = new SpeechRecognition();
-    r.continuous = true;
-    r.interimResults = false;
-    r.lang = "en-IN";
-    const base = answer ? answer + " " : "";
-    let spoken = "";
-    r.onresult = (e) => {
-      for (let k = e.resultIndex; k < e.results.length; k++) if (e.results[k].isFinal) spoken += e.results[k][0].transcript + " ";
-      setAnswer(base + spoken.trim());
-    };
-    r.onend = () => setListening(false);
-    r.start();
-    rec.current = r;
-    setListening(true);
+    if (!speech.supported) return setError("Voice input isn't supported in this browser. Try Chrome or Edge, or type your answer.");
+    if (speech.listening) speech.stop();
+    else speech.start();
   };
 
   // Picks up from what the server has, for when an answer was saved but this page never heard back
@@ -196,7 +176,7 @@ function Room({ seconds, session, onExit, onFinished }) {
   };
 
   const submit = async () => {
-    rec.current?.stop();
+    speech.cancel();
     setError("");
     try {
       const result = await reply.run("/ai/interview/evaluate", { id: session.id, index: i, answer: answer.trim() || "(no answer)" });
@@ -245,7 +225,7 @@ function Room({ seconds, session, onExit, onFinished }) {
         <div className="rounded-2xl bg-gradient-to-br from-ink-950 to-ink-800 p-6 text-white">
           <div className="mb-3 flex items-center justify-between text-xs font-bold text-aqua-300">
             Strict AI interviewer ({session.difficulty})
-            <button onClick={() => speak(q.question)} aria-label="Read question aloud">
+            <button onClick={() => speak(q.question, "en-IN", 1)} aria-label="Read question aloud">
               <Volume2 className="size-4" />
             </button>
           </div>
@@ -268,9 +248,9 @@ function Room({ seconds, session, onExit, onFinished }) {
         </label>
         <ErrorNote error={error} />
         <div className="flex flex-wrap justify-between gap-3">
-          <button className={listening ? "btn bg-red-500 text-white" : "btn-ghost"} onClick={toggleMic}>
-            {listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
-            {listening ? "Stop listening" : "Start voice answer"}
+          <button className={speech.listening ? "btn bg-red-500 text-white" : "btn-ghost"} onClick={toggleMic}>
+            {speech.listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
+            {speech.listening ? "Stop listening" : "Start voice answer"}
           </button>
           <LoadingButton loading={busy} loadingText="Evaluating..." className="btn-accent" onClick={submit}>
             <Send className="size-4" /> Submit answer
@@ -380,12 +360,4 @@ function List({ title, items = [], tone }) {
       </ul>
     </div>
   );
-}
-
-function speak(text) {
-  if (!("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.rate = 1;
-  window.speechSynthesis.speak(u);
 }
