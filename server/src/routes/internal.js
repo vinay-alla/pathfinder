@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { Router } from "express";
+import { serverChecks } from "../services/configChecks.js";
 import { JOBS, runJob } from "../services/scheduler.js";
 
 // Called by GitHub Actions on a schedule. The x-internal-cron-token header must match INTERNAL_CRON_TOKEN.
@@ -19,5 +20,8 @@ router.post("/jobs/:name", async (req, res) => {
   const r = await runJob(req.params.name, { trigger: "schedule" });
   res.status(r.busy ? 409 : r.ok ? 200 : 500).json(r);
 });
+
+// Is this server's own configuration right? Says pass, fail or "not set" and never a value.
+router.post("/config-check", async (_req, res) => res.json({ checks: await serverChecks() }));
 
 export default router;

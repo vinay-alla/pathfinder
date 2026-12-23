@@ -116,6 +116,16 @@ Off until configured. Reports contain the error and where in the code it happene
 3. For readable browser errors, create an organization token in Sentry (**Settings → Auth Tokens**) and set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` (its short name) and `SENTRY_PROJECT` (the React project's short name).
 4. Redeploy: the `VITE_` and source-map settings are read during the build. Source maps are uploaded to Sentry, deleted from the build, and never served.
 
+## Checking the configuration
+
+```bash
+node scripts/verify-live-config.js
+```
+
+Prints `PASS`, `FAIL` or `NOT SET` for the site, email, Google, GitHub, Sentry, the cron token and backups, with a hint for each failure and never a value. The easiest way to run it is on GitHub, where the secrets already are: **Actions → Check live configuration → Run workflow**.
+
+With `INTERNAL_CRON_TOKEN`, the live server tests its own settings by asking each service. Without it, the script can only say what is switched on (`NOT CHECKED`). It can't see everything: that the sender address is verified, that your site is in Google's allowed origins, and that GitHub's callback address is right only show when you sign in or send yourself an email.
+
 ## Logs and health
 
 Logs are JSON, one line per request, without query strings, bodies or headers. Each line has a `req` id that is also returned as `X-Request-Id` and included in "Something went wrong" replies, so one failure can be found in Render's log search.
