@@ -1,22 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { useLive } from "../../lib/realtime.js";
 import { Link } from "react-router-dom";
 import { CalendarClock, Check, Inbox, Target, Users, X } from "lucide-react";
-import { api, post } from "../../lib/api.js";
-import { ErrorNote, PageHeader, ProgressBar } from "../../components/ui.jsx";
-import { Loading, RiskChips, StatTile } from "../../components/progress.jsx";
+import { post } from "../../lib/api.js";
+import { ErrorNote, PageHeader, ProgressBar, Waiting } from "../../components/ui.jsx";
+import { RiskChips, StatTile } from "../../components/progress.jsx";
 import { fmtDay } from "../../lib/progress.js";
 import { Avatar } from "../recruiter/shared.jsx";
 
 export default function MentorDashboard() {
-  const [d, setD] = useState(null);
+  const { data: d, error: loadError, reload: load, retry } = useLoad("/mentor/mentees");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
 
-  const load = useCallback(() => api("/mentor/mentees").then(setD).catch((e) => setError(e.message)), []);
-  useEffect(() => {
-    load();
-  }, [load]);
   useLive("mentees", load);
 
   const respond = async (id, accept) => {
@@ -32,7 +29,7 @@ export default function MentorDashboard() {
     }
   };
 
-  if (!d) return error ? <ErrorNote error={error} /> : <Loading />;
+  if (!d) return <Waiting error={loadError} onRetry={retry} />;
 
   const openGoals = d.mentees.reduce((s, m) => s + m.goals.open, 0);
   const overdue = d.mentees.reduce((s, m) => s + m.goals.overdue, 0);
@@ -40,7 +37,7 @@ export default function MentorDashboard() {
   return (
     <div className="space-y-6">
       <PageHeader tag="Mentor" title="My Mentees" subtitle="Follow your mentees' progress, leave feedback on their work and set goals with due dates." />
-      <ErrorNote error={error} />
+      <ErrorNote error={error || loadError} onRetry={error ? undefined : retry} />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile label="Mentees" value={d.mentees.length} icon={Users} />

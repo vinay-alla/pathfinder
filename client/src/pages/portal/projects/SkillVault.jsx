@@ -5,7 +5,6 @@ import { ProfileFacts, ProfileIcon } from "../../../components/profileStats.jsx"
 import { api } from "../../../lib/api.js";
 
 export default function SkillVault({ vault, onOpenProject }) {
-  if (!vault) return null;
   const verified = vault.skills.filter((s) => s.status === "verified");
   const evidence = vault.skills.filter((s) => s.status !== "verified");
 
@@ -13,7 +12,7 @@ export default function SkillVault({ vault, onOpenProject }) {
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-3">
         <Tile label="Verified skills" value={vault.verifiedCount} tone="text-emerald-700" />
-        <Tile label="Skills with evidence in progress" value={evidence.length} tone="text-amber-600" />
+        <Tile label="Skills with evidence in progress" value={evidence.length} tone="text-amber-700" />
         <Tile label="Total skills in vault" value={vault.skills.length} tone="text-ink-900" />
       </div>
 
@@ -38,7 +37,7 @@ export default function SkillVault({ vault, onOpenProject }) {
               ([title, list, ok]) =>
                 list.length > 0 && (
                   <div key={title}>
-                    <div className={`label ${ok ? "text-emerald-700!" : "text-amber-600!"}`}>{title}</div>
+                    <div className={`label ${ok ? "text-emerald-700!" : "text-amber-700!"}`}>{title}</div>
                     <div className="grid gap-3 md:grid-cols-2">
                       {list.map((s) => (
                         <div key={s.skill} className={`rounded-xl border p-4 ${ok ? "border-emerald-200 bg-emerald-50/40" : "border-amber-200 bg-amber-50/30"}`}>

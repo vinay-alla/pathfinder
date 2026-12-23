@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../lib/useLoad.js";
 import { Link } from "react-router-dom";
 import { MapPin, Search, Wallet } from "lucide-react";
-import { api } from "../lib/api.js";
 import { useAuth } from "../lib/auth.jsx";
 import Logo from "../components/Logo.jsx";
-import { ErrorNote } from "../components/ui.jsx";
-import { Loading } from "../components/progress.jsx";
+import { ErrorNote, Loading } from "../components/ui.jsx";
 import { FeedStatus, JobFacts, LiveFilters, SourceBadge, ViewListing } from "../components/liveJobs.jsx";
 import { EMPTY_FILTERS, toQuery } from "../lib/jobFilters.js";
 
@@ -14,22 +13,7 @@ export default function LiveJobs() {
   const { user } = useAuth();
   const [filters, setFilters] = useState({ q: "", ...EMPTY_FILTERS });
   const [page, setPage] = useState(1);
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
-  const load = useCallback(
-    () =>
-      api(`/market/jobs?${toQuery({ ...filters, page })}`)
-        .then((d) => {
-          setData(d);
-          setError("");
-        })
-        .catch((e) => setError(e.message)),
-    [filters, page]
-  );
-  useEffect(() => {
-    const t = setTimeout(load, 200);
-    return () => clearTimeout(t);
-  }, [load]);
+  const { data, error, retry } = useLoad(`/market/jobs?${toQuery({ ...filters, page })}`, { delay: 200 });
   const set = (k) => (v) => {
     setPage(1);
     setFilters((f) => ({ ...f, [k]: v }));
@@ -56,7 +40,7 @@ export default function LiveJobs() {
         </label>
         <LiveFilters filters={filters} set={set} sources={data?.market.sources || []} />
         {data && <FeedStatus market={data.market} />}
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onRetry={retry} />
         {!data && !error && <Loading />}
         {data?.total === 0 && data.market.updatedAt && <p className="card py-10 text-center text-slate-600">No listings match these filters. Try a wider search.</p>}
         <ul className="space-y-4">

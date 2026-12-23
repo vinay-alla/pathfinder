@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react";
-import { api } from "../../lib/api.js";
+import { useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import DayBars from "../../components/DayBars.jsx";
-import Spinner from "../../components/Spinner.jsx";
-import { ErrorNote, Select } from "../../components/ui.jsx";
+import { ErrorNote, Loading, Select } from "../../components/ui.jsx";
 import AdminTabs from "./AdminTabs.jsx";
 
 const PAGES = {
@@ -16,18 +15,8 @@ const RANGES = { "7 days": 7, "30 days": 30, "90 days": 90 };
 export default function Usage() {
   const [range, setRange] = useState("30 days");
   const [demo, setDemo] = useState(false);
-  const [report, setReport] = useState(null);
-  const [error, setError] = useState("");
+  const { data: report, error, retry } = useLoad(`/admin/usage?days=${RANGES[range]}${demo ? "&demo=1" : ""}`);
 
-  useEffect(() => {
-    let gone = false;
-    api(`/admin/usage?days=${RANGES[range]}${demo ? "&demo=1" : ""}`)
-      .then((r) => !gone && (setReport(r), setError("")))
-      .catch((e) => !gone && setError(e.message));
-    return () => {
-      gone = true;
-    };
-  }, [range, demo]);
 
   const total = report?.days.reduce((n, d) => n + d.views, 0);
   return (
@@ -39,9 +28,9 @@ export default function Usage() {
           <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} /> Include demo accounts
         </label>
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onRetry={retry} />
       {!report ? (
-        !error && <div className="grid h-40 place-items-center"><Spinner /></div>
+        !error && <Loading className="h-40" />
       ) : (
         <>
           <section className="card">

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import { useLoad } from "../lib/useLoad.js";
 import { Link } from "react-router-dom";
 import { ArrowRight, CalendarCheck, CheckCircle2, Circle, Coffee, Flag } from "lucide-react";
 import { api } from "../lib/api.js";
-import { ProgressBar } from "./ui.jsx";
+import { ErrorNote, ProgressBar } from "./ui.jsx";
 
 const PACE = {
   "on-track": ["On track", "bg-emerald-50 text-emerald-700"],
@@ -16,22 +17,27 @@ const fmtDay = (d) => new Date(d + "T00:00").toLocaleDateString("en-IN", { day: 
 
 /** Today's tasks, picked by the server from the student's weakest areas. Ticks come from real activity. */
 export default function TodayPlan() {
-  const [plan, setPlan] = useState(null);
-  const [error, setError] = useState("");
+  const { data: plan, setData: setPlan, error, reload: load, retry } = useLoad("/progress/plan");
 
   useEffect(() => {
-    const load = () => api("/progress/plan").then(setPlan).catch((e) => setError(e.message));
-    load();
     // Coming back from a task should tick it
     const onFocus = () => document.visibilityState === "visible" && load();
     document.addEventListener("visibilitychange", onFocus);
     return () => document.removeEventListener("visibilitychange", onFocus);
-  }, []);
+  }, [load]);
 
-  if (error) return null; // Home still works without it
+  if (error && !plan)
+    return (
+      <section className="card space-y-3" aria-labelledby="plan-title">
+        <h2 id="plan-title" className="text-lg font-bold text-ink-900">
+          Today's plan
+        </h2>
+        <ErrorNote error={error} onRetry={retry} />
+      </section>
+    );
   if (!plan)
     return (
-      <section className="card animate-pulse space-y-3" aria-label="Loading today's plan">
+      <section className="card animate-pulse space-y-3" role="status" aria-label="Loading today's plan">
         <div className="h-5 w-40 rounded bg-slate-100" />
         <div className="h-12 rounded-xl bg-slate-100" />
         <div className="h-12 rounded-xl bg-slate-100" />

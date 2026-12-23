@@ -1,24 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { Link } from "react-router-dom";
 import { CalendarClock, GripVertical } from "lucide-react";
-import { api } from "../../lib/api.js";
-import { ErrorNote, PageHeader } from "../../components/ui.jsx";
-import Spinner from "../../components/Spinner.jsx";
+import { ErrorNote, PageHeader, Waiting } from "../../components/ui.jsx";
 import { Avatar, ScheduleModal } from "./shared.jsx";
 import { useLive } from "../../lib/realtime.js";
 import { STATUS_META, fmtDate, updateStatus } from "./status.js";
 
 export default function Pipeline() {
-  const [data, setData] = useState(null);
+  const { data: data, setData: setData, error: loadError, reload: load, retry } = useLoad("/recruiter/pipeline");
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(null);
   const [over, setOver] = useState(null);
   const [scheduling, setScheduling] = useState(null);
 
-  const load = useCallback(() => api("/recruiter/pipeline").then(setData).catch((e) => setError(e.message)), []);
-  useEffect(() => {
-    load();
-  }, [load]);
   // Moves made in another tab or on another device, and new applicants. Never redraw mid-drag.
   useLive("pipeline", () => !dragging && load());
 
@@ -41,7 +36,7 @@ export default function Pipeline() {
     }
   };
 
-  if (!data) return error ? <ErrorNote error={error} /> : <div className="grid h-64 place-items-center"><Spinner /></div>;
+  if (!data) return <Waiting error={loadError} onRetry={retry} />;
 
   return (
     <div className="space-y-6">
@@ -50,8 +45,8 @@ export default function Pipeline() {
         title="Interview Pipeline"
         subtitle="Drag candidates between stages, or use the menu on each card. New shows applicants and strong matches (60+)."
       />
-      <ErrorNote error={error} />
-      <div className="grid gap-4 overflow-x-auto pb-2 md:grid-cols-5">
+      <ErrorNote error={error || loadError} onRetry={error ? undefined : retry} />
+      <div role="region" aria-label="Pipeline stages" tabIndex={0} className="grid gap-4 overflow-x-auto pb-2 md:grid-cols-5">
         {data.statuses.map((s) => {
           const meta = STATUS_META[s];
           const list = data.board[s];

@@ -1,28 +1,23 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { Activity, Ban, BadgeCheck, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, HeartHandshake, Search, ShieldCheck, Trash2, Users, X } from "lucide-react";
 import { api } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
-import { ErrorNote, LoadingButton, Select } from "../../components/ui.jsx";
+import { ErrorNote, Loading, LoadingButton, Select, Waiting } from "../../components/ui.jsx";
 import DayBars from "../../components/DayBars.jsx";
 import AdminTabs from "./AdminTabs.jsx";
 import Modal from "../../components/Modal.jsx";
-import Spinner from "../../components/Spinner.jsx";
 
 const ROLES = ["student", "recruiter", "college", "mentor", "admin"];
 
 export default function AdminConsole() {
-  const [stats, setStats] = useState(null);
-  const [error, setError] = useState("");
+  const { data: stats, error, retry } = useLoad("/admin/stats");
 
-  useEffect(() => {
-    api("/admin/stats").then(setStats).catch((e) => setError(e.message));
-  }, []);
 
   return (
     <div className="space-y-6">
       <AdminTabs title="Admin Console" subtitle="Platform health, growth and user management." />
-      <ErrorNote error={error} />
-      {stats ? <Overview s={stats} /> : !error && <div className="grid h-40 place-items-center"><Spinner /></div>}
+      {stats ? <Overview s={stats} /> : <Waiting error={error} onRetry={retry} className="h-40" />}
       <UserTable />
     </div>
   );
@@ -88,21 +83,12 @@ function UserTable() {
   const [q, setQ] = useState("");
   const [role, setRole] = useState("");
   const [page, setPage] = useState(1);
-  const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [assignFor, setAssignFor] = useState(null);
 
-  const load = useCallback(() => {
-    const params = new URLSearchParams({ q, role, page: String(page) });
-    return api(`/admin/users?${params}`).then(setData).catch((e) => setError(e.message));
-  }, [q, role, page]);
-
-  useEffect(() => {
-    const t = setTimeout(load, 250);
-    return () => clearTimeout(t);
-  }, [load]);
+  const { data, error: loadError, reload: load, retry } = useLoad(`/admin/users?${new URLSearchParams({ q, role, page })}`, { delay: 250 });
 
   const update = async (u, patch) => {
     setBusyId(u.id);
@@ -139,6 +125,7 @@ function UserTable() {
           </label>
           <div className="w-40">
             <Select
+              ariaLabel="Role"
               value={role}
               onChange={(v) => {
                 setRole(v);
@@ -150,11 +137,10 @@ function UserTable() {
         </div>
       </div>
       <ErrorNote error={error} />
+      <ErrorNote error={loadError} onRetry={retry} />
 
       {!data ? (
-        <div className="grid h-32 place-items-center">
-          <Spinner />
-        </div>
+        !loadError && <Loading className="h-32" />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">

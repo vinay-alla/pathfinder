@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CalendarClock, ExternalLink, FileText, FolderGit2, Mail, MessageSquarePlus, Mic, Plus, Target, Trash2, UserMinus, X } from "lucide-react";
 import { api, post } from "../../lib/api.js";
-import { ErrorNote, LoadingButton, Ring } from "../../components/ui.jsx";
+import { ErrorNote, LoadingButton, Ring, Waiting } from "../../components/ui.jsx";
 import Modal from "../../components/Modal.jsx";
-import { Loading, MetricBars, RiskChips, RoadmapStages } from "../../components/progress.jsx";
+import { MetricBars, RiskChips, RoadmapStages } from "../../components/progress.jsx";
 import ResumePreview from "../portal/resume/ResumePreview.jsx";
 import { Avatar } from "../recruiter/shared.jsx";
 import { TARGET_LABEL, fmtDay } from "../../lib/progress.js";
@@ -14,19 +15,15 @@ const KIND_LABEL = { speech: "Speech", gd: "Group discussion", interview: "Mock 
 export default function MenteeDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [d, setD] = useState(null);
+  const { data: d, error: loadError, reload: load, retry } = useLoad(`/mentor/mentees/${id}`);
   const [error, setError] = useState("");
   const [feedbackFor, setFeedbackFor] = useState(null); // { target, refId, refTitle }
   const [goalOpen, setGoalOpen] = useState(false);
   const [ending, setEnding] = useState(false);
   const [showResume, setShowResume] = useState(false);
 
-  const load = useCallback(() => api(`/mentor/mentees/${id}`).then(setD).catch((e) => setError(e.message)), [id]);
-  useEffect(() => {
-    load();
-  }, [load]);
 
-  if (!d) return error ? <ErrorNote error={error} /> : <Loading />;
+  if (!d) return <Waiting error={loadError} onRetry={retry} />;
   const m = d.mentee;
 
   const toggleGoal = async (g) => {
@@ -55,7 +52,7 @@ export default function MenteeDetail() {
       <Link to="/app" className="btn-ghost w-fit">
         <ArrowLeft className="size-4" /> Back to mentees
       </Link>
-      <ErrorNote error={error} />
+      <ErrorNote error={error || loadError} onRetry={error ? undefined : retry} />
 
       <div className="card flex flex-wrap items-center gap-5">
         <Avatar name={m.name} size="size-16 text-xl" />

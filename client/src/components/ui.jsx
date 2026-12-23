@@ -89,9 +89,33 @@ export function Ring({ value, size = 120, label }) {
   );
 }
 
-export function ErrorNote({ error }) {
+export function ErrorNote({ error, onRetry }) {
   if (!error) return null;
-  return <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>;
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      {error}
+      {onRetry && (
+        <button type="button" className="btn-ghost shrink-0" onClick={onRetry}>
+          Try again
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Instead of a page's data: that it's loading, or what went wrong and another try */
+export function Waiting({ error, onRetry, className }) {
+  return error ? <ErrorNote error={error} onRetry={onRetry} /> : <Loading className={className} />;
+}
+
+/** While a page or a part of one is loading */
+export function Loading({ label = "Loading", className = "h-64" }) {
+  return (
+    <div role="status" className={`grid place-items-center ${className}`}>
+      <Spinner />
+      <span className="sr-only">{label}…</span>
+    </div>
+  );
 }
 
 export function MockNote({ show }) {

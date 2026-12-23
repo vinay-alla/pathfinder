@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, TrendingUp } from "lucide-react";
 import { basis } from "../lib/demand.js";
+import { ErrorNote } from "./ui.jsx";
 import { ago } from "../lib/time.js";
 
 const LEVEL = { High: "bg-emerald-50 text-emerald-700", Medium: "bg-amber-50 text-amber-700", Low: "bg-slate-100 text-slate-600" };
@@ -61,6 +62,8 @@ export default function MarketPulse({ demand, role, action, limit = 8 }) {
       </div>
       {!demand ? (
         <div className="h-40 animate-pulse rounded-xl bg-slate-100" role="status" aria-label="Loading market data" />
+      ) : demand.error ? (
+        <ErrorNote error={demand.error} onRetry={demand.retry} />
       ) : !demand.available ? (
         <p className="py-6 text-center text-sm text-slate-500">There isn&apos;t enough live job data yet. This fills in as listings are collected.</p>
       ) : (

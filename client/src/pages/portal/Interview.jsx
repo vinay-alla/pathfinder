@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { useSearchParams } from "react-router-dom";
 import { useCountdown } from "../../lib/useCountdown.js";
 import { Clock, Mic, MicOff, Send, Sparkles, Trash2, Volume2, X } from "lucide-react";
@@ -25,18 +26,8 @@ export default function Interview() {
   const [session, setSession] = useState(null); // the interview as the server stores it
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [history, setHistory] = useState(null);
 
-  const loadHistory = useCallback(
-    () =>
-      api("/ai/interviews")
-        .then((d) => setHistory(d.interviews))
-        .catch((e) => setError(e.message)),
-    []
-  );
-  useEffect(() => {
-    loadHistory();
-  }, [loadHistory]);
+  const { data: past, setData: setPast, error: historyError, reload: loadHistory, retry } = useLoad("/ai/interviews");
   // Linked from the Progress page: open that interview's review
   const [params, setParams] = useSearchParams();
   useEffect(() => {
@@ -57,7 +48,7 @@ export default function Interview() {
   const remove = async (id) => {
     try {
       await api(`/ai/interviews/${id}`, { method: "DELETE" });
-      setHistory((h) => h.filter((x) => x.id !== id));
+      setPast((h) => ({ interviews: h.interviews.filter((x) => x.id !== id) }));
     } catch (e) {
       setError(e.message);
     }
@@ -129,7 +120,7 @@ export default function Interview() {
             <Sparkles className="size-4" /> Start interview
           </LoadingButton>
         </div>
-        <History items={history} onOpen={open} onRemove={remove} />
+        {historyError && !past ? <ErrorNote error={historyError} onRetry={retry} /> : <History items={past?.interviews} onOpen={open} onRemove={remove} />}
         </>
       )}
     </div>

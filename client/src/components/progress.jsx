@@ -2,7 +2,6 @@
 // roadmap stages, risk flags and recent activity.
 import { AlertTriangle } from "lucide-react";
 import { ProgressBar } from "./ui.jsx";
-import Spinner from "./Spinner.jsx";
 import { METRIC_LABELS, fmtDay } from "../lib/progress.js";
 
 export function StatTile({ label, value, icon: Icon, tone = "text-slate-500", hint }) {
@@ -120,10 +119,3 @@ export function ActivityList({ items }) {
   );
 }
 
-export function Loading() {
-  return (
-    <div className="grid h-64 place-items-center">
-      <Spinner />
-    </div>
-  );
-}

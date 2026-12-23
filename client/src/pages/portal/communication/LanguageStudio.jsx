@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Check, Languages, Mic, Volume2 } from "lucide-react";
 import { ALL_LANGUAGES, phrasesFor } from "../../../lib/languages.js";
 import { canListen, canSpeak, listenOnce, pronunciationScore, speak } from "../../../lib/speech.js";
 import { shuffle } from "../../../lib/shuffle.js";
-import { ErrorNote, ProgressBar } from "../../../components/ui.jsx";
+import { ErrorNote, ProgressBar, Waiting } from "../../../components/ui.jsx";
 import { api } from "../../../lib/api.js";
 
 // Progress is saved to the account. Older versions kept it in this browser; that is moved over once.
@@ -33,21 +33,26 @@ const MASTERED = 70; // pronunciation score that counts a phrase as mastered
 
 /** Learn everyday and workplace phrases in 12 languages: listen, speak, get scored, quiz. */
 export default function LanguageStudio() {
-  const [progress, setProgress] = useState({}); // { [langId]: { [phraseIndex]: bestScore } }
+  const [progress, setProgress] = useState(null); // { [langId]: { [phraseIndex]: bestScore } }
   const [langId, setLangId] = useState("hi");
   const [error, setError] = useState("");
-  useEffect(() => {
-    loadProgress()
+  const [loadError, setLoadError] = useState("");
+  const load = useCallback(() => {
+    return loadProgress()
       .then((s) => {
         setProgress(s.scores);
         if (ALL_LANGUAGES.some((l) => l.id === s.last)) setLangId(s.last);
       })
-      .catch((e) => setError(`Couldn't load your saved progress. ${e.message}`));
+      .catch((e) => setLoadError(`Couldn't load your saved progress. ${e.message}`));
   }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
   const [mode, setMode] = useState("learn");
+  const saved = progress || {};
   const lang = ALL_LANGUAGES.find((l) => l.id === langId);
   const phrases = phrasesFor(langId);
-  const mine = progress[langId] || {};
+  const mine = saved[langId] || {};
   const mastered = phrases.filter((_, i) => (mine[i] || 0) >= MASTERED).length;
 
   const choose = (id) => {
@@ -55,13 +60,14 @@ export default function LanguageStudio() {
     put(id, {}).catch(() => {});
   };
   const saveScore = (i, score) => {
-    setProgress((p) => ({ ...p, [langId]: { ...p[langId], [i]: Math.max(p[langId]?.[i] || 0, score) } }));
+    setProgress((p) => ({ ...p, [langId]: { ...p?.[langId], [i]: Math.max(p?.[langId]?.[i] || 0, score) } }));
     put(langId, { index: i, score }).catch((e) => setError(`Your score wasn't saved. ${e.message}`));
   };
 
   return (
     <div className="space-y-5">
       <ErrorNote error={error} />
+      {!progress && <Waiting error={loadError} onRetry={() => (setLoadError(""), load())} className="h-12" />}
       <div className="card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-bold text-navy-900">
@@ -71,7 +77,7 @@ export default function LanguageStudio() {
         </div>
         <div className="flex flex-wrap gap-2">
           {ALL_LANGUAGES.map((l) => {
-            const p = progress[l.id] || {};
+            const p = saved[l.id] || {};
             const done = Object.values(p).filter((s) => s >= MASTERED).length;
             return (
               <button

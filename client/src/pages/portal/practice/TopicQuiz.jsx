@@ -1,27 +1,18 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../../lib/useLoad.js";
 import { CheckCircle2, XCircle } from "lucide-react";
-import { api, post } from "../../../lib/api.js";
-import { ErrorNote, LoadingButton } from "../../../components/ui.jsx";
+import { post } from "../../../lib/api.js";
+import { ErrorNote, LoadingButton, Waiting } from "../../../components/ui.jsx";
 
 // Quiz from our own question bank. The server deals the questions, keeps the answers and the score.
 export default function TopicQuiz() {
-  const [bank, setBank] = useState(null); // { total, subjects: [{ name, count, best }] }
+  const { data: bank, error: loadError, reload: loadBank, retry } = useLoad("/ai/practice/quiz/subjects");
   const [subjects, setSubjects] = useState(["Data Structures"]);
   const [count, setCount] = useState(10);
   const [quiz, setQuiz] = useState(null); // { id, questions, picks: { [index]: { choice, correct, answerIndex, explanation } }, result }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const loadBank = useCallback(
-    () =>
-      api("/ai/practice/quiz/subjects")
-        .then(setBank)
-        .catch((e) => setError(e.message)),
-    []
-  );
-  useEffect(() => {
-    loadBank();
-  }, [loadBank]);
 
   const start = async () => {
     setBusy(true);
@@ -41,8 +32,9 @@ export default function TopicQuiz() {
         <div className="card space-y-4">
           <h2 className="font-bold text-navy-900">Topic quiz</h2>
           <p className="text-sm text-slate-600">
-            {bank ? `${bank.total} questions across ${bank.subjects.length} subjects.` : "Loading subjects..."} Pick subjects; answers are explained right after you choose.
+            {bank && `${bank.total} questions across ${bank.subjects.length} subjects. `}Pick subjects; answers are explained right after you choose.
           </p>
+          {!bank && <Waiting error={loadError} onRetry={retry} className="h-24" />}
           <div className="flex flex-wrap gap-2">
             {(bank?.subjects || []).map(({ name: s, count: size, best }) => {
               const on = subjects.includes(s);

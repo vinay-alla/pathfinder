@@ -1,38 +1,24 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, BadgeCheck, CalendarClock, Check, ExternalLink, Mail, UserCheck, UserX } from "lucide-react";
-import { api } from "../../lib/api.js";
 import { LinkedProfiles } from "../../components/profileStats.jsx";
-import { ErrorNote, LoadingButton, ProgressBar, Ring } from "../../components/ui.jsx";
-import Spinner from "../../components/Spinner.jsx";
+import { ErrorNote, LoadingButton, ProgressBar, Ring, Waiting } from "../../components/ui.jsx";
 import ResumePreview from "../portal/resume/ResumePreview.jsx";
 import { Avatar, ScheduleModal, StatusBadge } from "./shared.jsx";
 import { STATUS_META, fmtDate, updateStatus } from "./status.js";
 
 export default function CandidateProfile() {
   const { id } = useParams();
-  const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [notes, setNotes] = useState("");
+  const { data: data, error: loadError, reload: load, retry } = useLoad(`/recruiter/candidates/${id}`, { onData: (d) => setNotes(d.pipeline.notes || "") });
   const [savingNotes, setSavingNotes] = useState(false);
   const [notesSaved, setNotesSaved] = useState(false);
   const [scheduling, setScheduling] = useState(false);
 
-  const load = useCallback(
-    () =>
-      api(`/recruiter/candidates/${id}`)
-        .then((d) => {
-          setData(d);
-          setNotes(d.pipeline.notes || "");
-        })
-        .catch((e) => setError(e.message)),
-    [id]
-  );
-  useEffect(() => {
-    load();
-  }, [load]);
 
-  if (!data) return error ? <ErrorNote error={error} /> : <div className="grid h-64 place-items-center"><Spinner /></div>;
+  if (!data) return <Waiting error={loadError} onRetry={retry} />;
 
   const c = data.candidate;
   const p = data.pipeline;
@@ -75,7 +61,7 @@ export default function CandidateProfile() {
       <Link to="/app" className="btn-ghost w-fit">
         <ArrowLeft className="size-4" /> Back to candidates
       </Link>
-      <ErrorNote error={error} />
+      <ErrorNote error={error || loadError} onRetry={error ? undefined : retry} />
 
       {data.applications?.length > 0 && (
         <div className="card space-y-2 border-emerald-200 bg-emerald-50/60">
@@ -152,7 +138,7 @@ export default function CandidateProfile() {
             </div>
             {c.skillGap?.missingSkills?.length > 0 && (
               <>
-                <div className="label mt-4 text-red-500!">Gaps flagged by Pathfinder AI</div>
+                <div className="label mt-4 text-red-700!">Gaps flagged by Pathfinder AI</div>
                 <div className="flex flex-wrap gap-1.5">
                   {c.skillGap.missingSkills.map((m) => (
                     <span key={m.skill} className="chip bg-red-50 text-red-700">

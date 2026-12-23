@@ -73,7 +73,7 @@ function Block({ title, lines, copied, onCopy }) {
           {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />} {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="theme-fixed overflow-x-auto rounded-xl bg-navy-950 p-3 font-mono text-xs leading-relaxed text-ink-50">{lines.join(NL)}</pre>
+      <pre role="region" aria-label="Git commands" tabIndex={0} className="theme-fixed overflow-x-auto rounded-xl bg-navy-950 p-3 font-mono text-xs leading-relaxed text-ink-50">{lines.join(NL)}</pre>
     </div>
   );
 }

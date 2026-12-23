@@ -1,21 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { useLive } from "../../lib/realtime.js";
 import { Building2, CalendarClock, HeartHandshake, Link2, MessageSquareText, Send, Target, Trash2, Unlink } from "lucide-react";
 import { api, post } from "../../lib/api.js";
 import { TARGET_LABEL, fmtDay } from "../../lib/progress.js";
-import { ErrorNote, LoadingButton, PageHeader } from "../../components/ui.jsx";
-import { Loading } from "../../components/progress.jsx";
+import { ErrorNote, LoadingButton, PageHeader, Waiting } from "../../components/ui.jsx";
 
 export default function Mentoring() {
-  const [d, setD] = useState(null);
-  const [error, setError] = useState("");
-  const load = useCallback(() => api("/network").then(setD).catch((e) => setError(e.message)), []);
-  useEffect(() => {
-    load();
-  }, [load]);
+  const { data: d, error: loadError, reload: load, retry } = useLoad("/network");
   useLive("mentoring", load);
 
-  if (!d) return error ? <ErrorNote error={error} /> : <Loading />;
+  if (!d) return <Waiting error={loadError} onRetry={retry} />;
 
   const openGoals = d.goals.filter((g) => !g.done);
   const doneGoals = d.goals.filter((g) => g.done);
@@ -241,7 +236,7 @@ function MentorsCard({ mentors, onChange }) {
           <span className="label">Invite a mentor by email</span>
           <div className="flex gap-2">
             <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="mentor@example.com" required />
-            <LoadingButton loading={busy} loadingText="" type="submit" className="btn-accent shrink-0" aria-label="Send invitation">
+            <LoadingButton loading={busy} loadingText="" type="submit" className="btn-accent shrink-0">
               <Send className="size-4" /> Invite
             </LoadingButton>
           </div>

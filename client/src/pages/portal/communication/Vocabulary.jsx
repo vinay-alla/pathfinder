@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useLoad } from "../../../lib/useLoad.js";
 import { BookOpen, CheckCircle2, PenLine, Trophy, Volume2, XCircle } from "lucide-react";
-import { api, post } from "../../../lib/api.js";
+import { post } from "../../../lib/api.js";
 import { shuffle } from "../../../lib/shuffle.js";
-import { ErrorNote, LoadingButton, MockNote } from "../../../components/ui.jsx";
-import Spinner from "../../../components/Spinner.jsx";
+import { ErrorNote, LoadingButton, MockNote, Waiting } from "../../../components/ui.jsx";
 
 function say(text) {
   if (!("speechSynthesis" in window)) return;
@@ -12,15 +12,11 @@ function say(text) {
 }
 
 export default function Vocabulary({ onSaved }) {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
+  const { data, error, retry } = useLoad("/communication/vocab/daily");
   const [mode, setMode] = useState("learn");
 
-  useEffect(() => {
-    api("/communication/vocab/daily").then(setData).catch((e) => setError(e.message));
-  }, []);
 
-  if (!data) return error ? <ErrorNote error={error} /> : <div className="grid h-40 place-items-center"><Spinner /></div>;
+  if (!data) return <Waiting error={error} onRetry={retry} className="h-40" />;
 
   return (
     <div className="space-y-6">

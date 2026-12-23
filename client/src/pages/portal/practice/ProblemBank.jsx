@@ -3,10 +3,9 @@ import { CheckCircle2, ChevronLeft, Circle, Lightbulb, Play, RotateCcw, Search, 
 import { PROBLEMS, PROBLEM_TOPICS, testsFor } from "../../../lib/problemBank.js";
 import { preloadPython, runTests, TIME_LIMIT_MS } from "../../../lib/runCode.js";
 import { DIFF_CHIP } from "../../../lib/constants.js";
-import { ErrorNote, LoadingButton } from "../../../components/ui.jsx";
+import { ErrorNote, Loading, LoadingButton } from "../../../components/ui.jsx";
 import { api } from "../../../lib/api.js";
 import { useLive } from "../../../lib/realtime.js";
-import { Loading } from "../../../components/progress.jsx";
 
 // Progress is kept on the server. Older versions kept it in this browser only; that is moved over once.
 const OLD_KEY = "pf_problem_bank";
@@ -159,12 +158,13 @@ export default function ProblemBank() {
   if (state === "loading") return <Loading />;
   if (state !== "ready")
     return (
-      <div className="space-y-3">
-        <ErrorNote error={`Couldn't load your progress. ${state}`} />
-        <button className="btn-ghost" onClick={() => setState("loading") || reload()}>
-          Try again
-        </button>
-      </div>
+      <ErrorNote
+        error={`Couldn't load your progress. ${state}`}
+        onRetry={() => {
+          setState("loading");
+          reload();
+        }}
+      />
     );
 
   const solvedCount = Object.keys(progress.solved).length;
@@ -382,7 +382,7 @@ function RunResult({ r }) {
   const passed = r.results.filter((t) => t.pass).length;
   return (
     <div className="card space-y-3" role="status">
-      <div className={`text-lg font-bold ${passed === r.results.length ? "text-emerald-700" : "text-amber-600"}`}>
+      <div className={`text-lg font-bold ${passed === r.results.length ? "text-emerald-700" : "text-amber-700"}`}>
         {r.passed ? "Accepted. All tests passed!" : `${passed} / ${r.results.length} tests passed`}
       </div>
       {r.results.map((t, i) => (
@@ -392,7 +392,7 @@ function RunResult({ r }) {
             <div>
               <div>
                 {/^Stress/.test(t.input) ? t.input : "Hidden test"}
-                {typeof t.ms === "number" && <span className="text-slate-400"> · {t.ms} ms</span>}
+                {typeof t.ms === "number" && <span className="text-slate-500"> · {t.ms} ms</span>}
               </div>
               {/* Hidden inputs stay hidden; only say what kind of failure it was */}
               {!t.pass && <div className="text-red-700">{/^(Memory|\w*Error)/.test(t.output) ? t.output : "Wrong answer"}</div>}

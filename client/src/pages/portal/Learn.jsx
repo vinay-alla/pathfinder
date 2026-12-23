@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, CheckCircle2, ChevronDown, Circle, Clock, Map, PlayCircle, Trophy } from "lucide-react";
-import { api } from "../../lib/api.js";
-import { ErrorNote, PageHeader, ProgressBar } from "../../components/ui.jsx";
-import Spinner from "../../components/Spinner.jsx";
+import { PageHeader, ProgressBar, Waiting } from "../../components/ui.jsx";
 
 const STATUS = {
   completed: ["Completed", "bg-emerald-50 text-emerald-700"],
@@ -12,20 +11,11 @@ const STATUS = {
 };
 
 export default function Learn() {
-  const [d, setD] = useState(null);
-  const [error, setError] = useState("");
+  const { data: d, error, retry } = useLoad("/learn", { onData: (r) => setOpen(r.continue?.module ?? 0) });
   const [open, setOpen] = useState(null);
 
-  useEffect(() => {
-    api("/learn")
-      .then((r) => {
-        setD(r);
-        setOpen(r.continue?.module ?? 0);
-      })
-      .catch((e) => setError(e.message));
-  }, []);
 
-  if (!d) return error ? <ErrorNote error={error} /> : <div className="grid h-64 place-items-center"><Spinner /></div>;
+  if (!d) return <Waiting error={error} onRetry={retry} />;
 
   if (!d.modules.length)
     return (

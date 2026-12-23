@@ -1,38 +1,9 @@
 import { Suspense, useEffect, useState } from "react";
+import { Loading } from "./ui.jsx";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import {
-  BarChart3,
-  BookOpen,
-  Briefcase,
-  Building2,
-  HeartHandshake,
-  Bot,
-  ChevronDown,
-  Code2,
-  ListChecks,
-  FileText,
-  FolderGit2,
-  GraduationCap,
-  Home,
-  KanbanSquare,
-  LayoutDashboard,
-  LogOut,
-  Map,
-  Menu,
-  Settings,
-  ShieldCheck,
-  MessagesSquare,
-  Target,
-  Users,
-  X,
-  TrendingUp,
-  Sun,
-  Moon,
-  Monitor,
-} from "lucide-react";
+import { BarChart3, BookOpen, Briefcase, Building2, HeartHandshake, Bot, ChevronDown, Code2, ListChecks, FileText, FolderGit2, GraduationCap, Home, KanbanSquare, LayoutDashboard, LogOut, Map, Menu, Settings, ShieldCheck, MessagesSquare, Target, Users, X, TrendingUp, Sun, Moon, Monitor } from "lucide-react";
 import Logo from "./Logo.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
-import Spinner from "./Spinner.jsx";
 import AccountNotice from "./AccountNotice.jsx";
 import NotificationBell from "./NotificationBell.jsx";
 import LiveIndicator from "./LiveIndicator.jsx";
@@ -218,7 +189,7 @@ export default function PortalLayout() {
           <div className="mx-auto max-w-6xl">
             <ErrorBoundary resetKey={location.pathname}>
               {/* Pages are code-split; show a spinner while one downloads */}
-              <Suspense fallback={<div className="grid h-64 place-items-center"><Spinner /></div>}>
+              <Suspense fallback={<Loading />}>
                 <Outlet />
               </Suspense>
             </ErrorBoundary>

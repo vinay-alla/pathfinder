@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { FolderGit2, Github, LayoutGrid, ShieldCheck } from "lucide-react";
-import { api, post } from "../../lib/api.js";
-import { ErrorNote, PageHeader, ProgressBar } from "../../components/ui.jsx";
-import Spinner from "../../components/Spinner.jsx";
+import { post } from "../../lib/api.js";
+import { PageHeader, ProgressBar, Waiting } from "../../components/ui.jsx";
 import Recommend from "./projects/Recommend.jsx";
 import { DIFF_CHIP } from "../../lib/constants.js";
 import ProjectDetail from "./projects/ProjectDetail.jsx";
@@ -14,25 +14,15 @@ const FILTERS = ["All", "Beginner", "Intermediate", "Advanced"];
 
 export default function Projects() {
   const [tab, setTab] = useState("projects");
-  const [options, setOptions] = useState(null);
-  const [projects, setProjects] = useState(null);
-  const [vault, setVault] = useState(null);
+  const { data: options, error: optionsError, retry: retryOptions } = useLoad("/projects/options");
+  const { data: list, setData: setList, error: listError, retry: retryList } = useLoad("/projects");
+  const projects = list?.projects;
+  const setProjects = (fn) => setList((l) => ({ ...l, projects: fn(l.projects) }));
+  const { data: vault, error: vaultError, reload: loadVault, retry: retryVault } = useLoad("/projects/vault");
   const [recs, setRecs] = useState(null);
   const [filter, setFilter] = useState("All");
   const [open, setOpen] = useState(null);
-  const [error, setError] = useState("");
 
-  const loadVault = useCallback(() => api("/projects/vault").then(setVault).catch(() => {}), []);
-
-  useEffect(() => {
-    Promise.all([api("/projects/options"), api("/projects")])
-      .then(([o, p]) => {
-        setOptions(o);
-        setProjects(p.projects);
-      })
-      .catch((e) => setError(e.message));
-    loadVault();
-  }, [loadVault]);
 
   const start = async (rec) => {
     const { project } = await post("/projects", { project: rec });
@@ -46,7 +36,8 @@ export default function Projects() {
     loadVault();
   };
 
-  if (!options || !projects) return error ? <ErrorNote error={error} /> : <div className="grid h-64 place-items-center"><Spinner /></div>;
+  if (!options || !projects)
+    return <Waiting error={optionsError || listError} onRetry={() => (optionsError && retryOptions(), listError && retryList())} />;
 
   const shown = projects.filter((p) => filter === "All" || p.difficulty === filter);
 
@@ -128,6 +119,8 @@ export default function Projects() {
             )}
           </div>
         </>
+      ) : tab === "vault" && !vault ? (
+        <Waiting error={vaultError} onRetry={retryVault} />
       ) : tab === "vault" && (
         <SkillVault vault={vault} onOpenProject={(id) => setOpen(projects.find((p) => p._id === id) || null)} />
       )}

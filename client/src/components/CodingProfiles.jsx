@@ -1,25 +1,25 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../lib/useLoad.js";
 import { BadgeCheck, ExternalLink, RefreshCw, Unlink } from "lucide-react";
 import { api } from "../lib/api.js";
 import { ago } from "../lib/time.js";
 import { ProfileFacts, ProfileIcon } from "./profileStats.jsx";
-import { ErrorNote, LoadingButton } from "./ui.jsx";
+import { ErrorNote, LoadingButton, Waiting } from "./ui.jsx";
 
 /** Settings: link GitHub, Codeforces and LeetCode, prove they're yours, refresh or unlink them. */
 export default function CodingProfiles({ isDemo }) {
-  const [sites, setSites] = useState(null);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    api("/profiles").then((r) => setSites(r.profiles)).catch((e) => setError(e.message));
-  }, []);
+  const { data, setData, error, retry } = useLoad("/profiles");
+  const sites = data?.profiles;
+  const setSites = (profiles) => setData({ profiles });
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-600">
         Link your public profiles. Once you prove an account is yours, Codeforces counts towards your coding score and GitHub towards your portfolio, and recruiters see them if you let recruiters find you. We only read what&apos;s public, once a day.
       </p>
       {isDemo && <p className="text-sm text-slate-500">This is a shared demo account, so linking is off.</p>}
-      <ErrorNote error={error} />
-      {sites && (
+      {!sites ? (
+        <Waiting error={error} onRetry={retry} className="h-24" />
+      ) : (
         <ul className="divide-y divide-slate-100">
           {Object.entries(sites).map(([kind, site]) => (
             <Site key={kind} kind={kind} site={site} locked={isDemo} onChange={setSites} />

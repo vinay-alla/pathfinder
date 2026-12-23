@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Building2, CheckCircle2, CircleHelp, IndianRupee, ListChecks, XCircle } from "lucide-react";
 import { api, post } from "../../../lib/api.js";
-import { ErrorNote, LoadingButton, ProgressBar, Ring } from "../../../components/ui.jsx";
+import { ErrorNote, Loading, LoadingButton, ProgressBar, Ring } from "../../../components/ui.jsx";
 
 const VERDICT = {
   "Ready to apply": "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -29,8 +29,8 @@ export default function CompanyReadiness() {
     }
   };
 
-  useEffect(() => {
-    api("/resume/companies")
+  const load = useCallback(() => {
+    return api("/resume/companies")
       .then((d) => {
         const first = d.dreamCompany || d.companies[0];
         setCompanies(d.companies.includes(first) ? d.companies : [first, ...d.companies]);
@@ -40,6 +40,9 @@ export default function CompanyReadiness() {
       .then(setReport)
       .catch((e) => setError(e.message));
   }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   return (
     <div className="space-y-6">
@@ -64,7 +67,8 @@ export default function CompanyReadiness() {
             <ListChecks className="size-4" /> Check readiness
           </LoadingButton>
         </div>
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onRetry={company && report ? () => check(company) : () => (setError(""), load())} />
+        {!report && !error && <Loading className="h-40" />}
       </div>
 
       {report && (

@@ -88,7 +88,7 @@ export default function ProjectDetail({ project: initial, onClose, onChange }) {
               <div className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-ink-200">
                 <FolderTree className="size-3.5" /> Suggested structure
               </div>
-              <pre className="overflow-x-auto font-mono text-xs leading-relaxed text-ink-50">{p.architecture}</pre>
+              <pre role="region" aria-label="Architecture" tabIndex={0} className="overflow-x-auto font-mono text-xs leading-relaxed text-ink-50">{p.architecture}</pre>
             </div>
           )}
         </div>

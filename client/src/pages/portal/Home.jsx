@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { Link } from "react-router-dom";
 import { ArrowRight, Award, BookOpen, Bot, Briefcase, CalendarClock, ClipboardCheck, Code2, FileText, Flame, FolderGit2, Map, MessagesSquare, Target, Trophy } from "lucide-react";
 import { api } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
-import { ErrorNote, ProgressBar } from "../../components/ui.jsx";
+import { ProgressBar, Waiting } from "../../components/ui.jsx";
 import { Caps, Topo } from "../../components/editorial.jsx";
 import { STATUS_STYLE, fmtWhen } from "../../lib/notifications.js";
 import { buildJourney } from "../../lib/journey.js";
 import JourneyPath from "../../components/JourneyPath.jsx";
-import Spinner from "../../components/Spinner.jsx";
 import TodayPlan from "../../components/TodayPlan.jsx";
 import MarketPulse from "../../components/MarketPulse.jsx";
 import { useDemand } from "../../lib/demand.js";
@@ -21,20 +21,17 @@ function greeting() {
 
 export default function Home() {
   const { user } = useAuth();
-  const [d, setD] = useState(null);
-  const [error, setError] = useState("");
+  const { data: d, error, retry } = useLoad("/dashboard");
   const [learn, setLearn] = useState(null);
   const [opps, setOpps] = useState([]);
   const demand = useDemand(user.targetRole);
 
   useEffect(() => {
-    api("/dashboard").then(setD).catch((e) => setError(e.message));
     api("/learn").then(setLearn).catch(() => {});
     api("/account/notifications").then((r) => setOpps(r.items)).catch(() => {});
   }, []);
 
-  if (error) return <ErrorNote error={error} />;
-  if (!d) return <div className="grid h-64 place-items-center"><Spinner /></div>;
+  if (!d) return <Waiting error={error} onRetry={retry} />;
 
   const metrics = [
     { label: "Skill Readiness", value: d.metrics.skillReadiness, icon: Target, },

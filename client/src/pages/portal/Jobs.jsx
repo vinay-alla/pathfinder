@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { Link, useSearchParams } from "react-router-dom";
 import { Briefcase, CalendarClock, Check, ChevronDown, MapPin, Plus, Search, Send, Wallet } from "lucide-react";
 import { api, post } from "../../lib/api.js";
 import { useLive } from "../../lib/realtime.js";
 import { fmtWhen } from "../../lib/notifications.js";
-import { ErrorNote, LoadingButton, PageHeader, Select } from "../../components/ui.jsx";
+import { ErrorNote, Loading, LoadingButton, PageHeader, Select, Waiting } from "../../components/ui.jsx";
 import { FeedStatus, JobFacts, LiveFilters, SourceBadge, ViewListing } from "../../components/liveJobs.jsx";
 import { EMPTY_FILTERS, toQuery } from "../../lib/jobFilters.js";
-import { Loading } from "../../components/progress.jsx";
 
 const STAGES = [
   ["applied", "Applied"],
@@ -20,11 +20,9 @@ const matchTone = (s) => (s >= 75 ? "bg-emerald-50 text-emerald-700" : s >= 50 ?
 
 export default function Jobs() {
   const [tab, setTab] = useState("open");
-  const [apps, setApps] = useState(null);
-  const loadApps = useCallback(() => api("/jobs/applications").then((r) => setApps(r.applications)).catch(() => setApps([])), []);
-  useEffect(() => {
-    loadApps();
-  }, [loadApps]);
+  const mine = useLoad("/jobs/applications");
+  const apps = mine.data?.applications;
+  const loadApps = mine.reload;
   useLive("applications", loadApps);
 
   return (
@@ -40,7 +38,7 @@ export default function Jobs() {
           </button>
         ))}
       </div>
-      {tab === "open" ? <OpenJobs onApplied={loadApps} /> : <Applications apps={apps} onChange={loadApps} onBrowse={() => setTab("open")} />}
+      {tab === "open" ? <OpenJobs onApplied={loadApps} /> : !apps ? <Waiting error={mine.error} onRetry={mine.retry} /> : <Applications apps={apps} onChange={loadApps} onBrowse={() => setTab("open")} />}
     </div>
   );
 }
@@ -49,22 +47,8 @@ function OpenJobs({ onApplied }) {
   const [params] = useSearchParams();
   const [filters, setFilters] = useState({ q: "", type: "", sort: "match", ...EMPTY_FILTERS, source: params.get("source") || "" });
   const [page, setPage] = useState(1);
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
+  const { data, error, reload: load, retry } = useLoad(`/jobs?${toQuery({ ...filters, page })}`, { delay: 200 });
 
-  const load = useCallback(() => {
-    const params = toQuery({ ...filters, page });
-    return api(`/jobs?${params}`)
-      .then((d) => {
-        setData(d);
-        setError("");
-      })
-      .catch((e) => setError(e.message));
-  }, [filters, page]);
-  useEffect(() => {
-    const t = setTimeout(load, 200);
-    return () => clearTimeout(t);
-  }, [load]);
   useLive("market", load);
   const narrowed = Object.entries(filters).some(([k, v]) => k !== "sort" && k !== "english" && v);
   const set = (k) => (v) => {
@@ -92,7 +76,7 @@ function OpenJobs({ onApplied }) {
       </div>
       <LiveFilters filters={filters} set={set} sources={data?.market.sources || []} platform />
       {data && <FeedStatus market={data.market} />}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onRetry={retry} />
       {!data ? (
         !error && <Loading />
       ) : data.jobs.length === 0 ? (
@@ -283,7 +267,6 @@ function JobCard({ job, onApplied }) {
 
 function Applications({ apps, onChange, onBrowse }) {
   const [error, setError] = useState("");
-  if (!apps) return <Loading />;
   if (!apps.length)
     return (
       <div className="card py-12 text-center">
@@ -320,7 +303,7 @@ function Applications({ apps, onChange, onBrowse }) {
                   <h3 className="font-bold text-ink-900">{a.title}</h3>
                   <p className="text-sm text-slate-600">
                     {a.company}
-                    {a.location && <span className="text-slate-400"> · {a.location}</span>}
+                    {a.location && <span className="text-slate-500"> · {a.location}</span>}
                   </p>
                   <p className="mt-0.5 text-xs text-slate-500">Applied {new Date(a.appliedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
                 </div>
@@ -340,7 +323,7 @@ function Applications({ apps, onChange, onBrowse }) {
                   {STAGES.map(([s, label], i) => (
                     <li key={s} aria-current={i === reached ? "step" : undefined}>
                       <div className={`h-1.5 rounded-full ${i <= reached ? "bg-emerald-500" : "bg-slate-200"}`} />
-                      <span className={`mt-1.5 block text-xs ${i === reached ? "font-semibold text-ink-900" : i < reached ? "text-emerald-700" : "text-slate-400"}`}>{label}</span>
+                      <span className={`mt-1.5 block text-xs ${i === reached ? "font-semibold text-ink-900" : i < reached ? "text-emerald-700" : "text-slate-500"}`}>{label}</span>
                     </li>
                   ))}
                 </ol>

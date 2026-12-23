@@ -131,7 +131,7 @@ export default function SkillGap() {
                   </div>
                 </div>
                 <div>
-                  <h3 className="label flex items-center gap-1 text-red-500!">
+                  <h3 className="label flex items-center gap-1 text-red-700!">
                     <AlertTriangle className="size-3.5" /> Missing priority skills
                   </h3>
                   <div className="space-y-2">

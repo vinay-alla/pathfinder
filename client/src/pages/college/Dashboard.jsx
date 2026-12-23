@@ -1,27 +1,23 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useLoad } from "../../lib/useLoad.js";
 import { Link } from "react-router-dom";
 import { Activity, AlertTriangle, ArrowRight, Award, Briefcase, Gauge, Users } from "lucide-react";
-import { api } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
-import { ErrorNote, PageHeader, Select } from "../../components/ui.jsx";
+import { PageHeader, Select, Waiting } from "../../components/ui.jsx";
 import MarketPulse from "../../components/MarketPulse.jsx";
 import { useDemand } from "../../lib/demand.js";
-import { BarCard, Loading, RiskChips, StatTile } from "../../components/progress.jsx";
+import { BarCard, RiskChips, StatTile } from "../../components/progress.jsx";
 import { STATUS_META } from "../recruiter/status.js";
 import { Avatar } from "../recruiter/shared.jsx";
 import { AwaitingVerification, NoStudentsYet } from "./shared.jsx";
 
 export default function CollegeDashboard() {
   const { user } = useAuth();
-  const [d, setD] = useState(null);
-  const [error, setError] = useState("");
+  const { data: d, error, retry } = useLoad(user.verified && "/college/overview");
 
-  useEffect(() => {
-    if (user.verified) api("/college/overview").then(setD).catch((e) => setError(e.message));
-  }, [user.verified]);
 
   if (!user.verified) return <AwaitingVerification user={user} />;
-  if (!d) return error ? <ErrorNote error={error} /> : <Loading />;
+  if (!d) return <Waiting error={error} onRetry={retry} />;
 
   const p = d.placements;
   return (

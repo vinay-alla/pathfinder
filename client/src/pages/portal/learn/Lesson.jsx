@@ -57,23 +57,23 @@ function Lesson({ stage, topic }) {
   }, [stage, topic]);
 
   // "Regenerate with AI": user-triggered, so resetting state here is fine
-  const regenerate = () => {
+  const restart = (refresh) => {
     setD(null);
     setError("");
     setResult(null);
-    fetchLesson(true).catch((e) => setError(e.message));
+    fetchLesson(refresh).catch((e) => setError(e.message));
   };
 
   if (!d)
     return error ? (
       <div className="space-y-4">
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onRetry={() => restart(false)} />
         <Link to="/app/learn" className="btn-ghost w-fit">
           <ArrowLeft className="size-4" /> Back to modules
         </Link>
       </div>
     ) : (
-      <div className="grid h-64 place-items-center gap-2 text-center text-sm text-slate-500">
+      <div role="status" className="grid h-64 place-items-center gap-2 text-center text-sm text-slate-500">
         <div>
           <Spinner />
           <p className="mt-2">Preparing your lesson...</p>
@@ -147,7 +147,7 @@ function Lesson({ stage, topic }) {
           {l.mock && (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <MockNote show />
-              <button className="btn-ghost text-xs" onClick={regenerate}>
+              <button className="btn-ghost text-xs" onClick={() => restart(true)}>
                 <RefreshCw className="size-3.5" /> Regenerate with AI
               </button>
             </div>
@@ -168,7 +168,7 @@ function Lesson({ stage, topic }) {
             <div className="flex items-center gap-2 border-b border-white/10 px-4 py-2 text-xs text-ink-200">
               <Code2 className="size-4" /> Example {l.codeExample.language && `· ${l.codeExample.language}`}
             </div>
-            <pre className="overflow-x-auto p-4 font-mono text-sm text-ink-50">{l.codeExample.code}</pre>
+            <pre role="region" aria-label="Code" tabIndex={0} className="overflow-x-auto p-4 font-mono text-sm text-ink-50">{l.codeExample.code}</pre>
             {l.codeExample.explanation && <p className="border-t border-white/10 px-4 py-3 text-sm text-ink-100">{l.codeExample.explanation}</p>}
           </div>
         )}
