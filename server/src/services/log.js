@@ -39,7 +39,7 @@ export function requestLog(logger = log) {
     context.run({ id }, () => {
       res.on("close", () => {
         // The health check runs every few seconds; it only matters when it fails
-        const level = res.statusCode >= 500 ? "error" : path === "/api/health" ? "debug" : "info";
+        const level = res.locals?.busy ? "warn" : res.statusCode >= 500 ? "error" : path === "/api/health" ? "debug" : "info";
         context.run({ id }, () => logger[level]({ method: req.method, path, status: res.statusCode, ms: Math.round(performance.now() - started), ...(!res.writableFinished && { cut: true }) }, "request"));
       });
       next();

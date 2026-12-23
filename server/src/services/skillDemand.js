@@ -2,6 +2,7 @@
 //
 // The sources are small and lean towards Germany and remote work, so every answer carries the
 // number of adverts behind it, and nothing is claimed from too few of them.
+import { bump, stamp } from "./cache.js";
 import ExternalJob from "../models/ExternalJob.js";
 import SkillDemand from "../models/SkillDemand.js";
 import { addDays, dayOf } from "./day.js";
@@ -47,7 +48,7 @@ export async function aggregateDemand() {
     await SkillDemand.updateOne({ role, day }, { $set: { ...s, at } }, { upsert: true });
     if (role) roles++;
   }
-  clearDemandCache();
+  await clearDemandCache();
   return { listings: jobs.length, roles };
 }
 
@@ -60,12 +61,16 @@ export function weekChange(now, before) {
 }
 
 const cache = new Map();
-export const clearDemandCache = () => cache.clear();
+export const clearDemandCache = () => {
+  cache.clear();
+  return bump("demand");
+};
 
 /** Current demand for a role; falls back to all technology jobs when the role has too few adverts. */
 export async function demandFor(role = "") {
   const hit = cache.get(role);
-  if (hit?.until > Date.now()) return hit.value;
+  const mark = await stamp("demand");
+  if (hit?.until > Date.now() && hit.mark === mark) return hit.value;
   const oldest = addDays(dayOf(), -STALE_DAYS);
   const on = enabledFeeds().map((f) => f.id);
   const latest = (r) => (on.length ? SkillDemand.findOne({ role: r, day: { $gte: oldest } }).sort({ day: -1 }).lean() : null);
@@ -88,7 +93,7 @@ export async function demandFor(role = "") {
       locations: now.locations,
     };
   }
-  cache.set(role, { value, until: Date.now() + 5 * 60_000 });
+  cache.set(role, { value, mark, until: Date.now() + 5 * 60_000 });
   return value;
 }
 

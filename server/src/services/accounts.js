@@ -1,3 +1,4 @@
+import { bump } from "./cache.js";
 import Project from "../models/Project.js";
 import Pipeline from "../models/Pipeline.js";
 import Job from "../models/Job.js";
@@ -27,7 +28,7 @@ export async function deleteUserData(user) {
     Application.deleteMany(either("student", "recruiter")),
     LoginLink.deleteMany({ email: user.email }),
     Pipeline.deleteMany(either("candidate", "recruiter")),
-    Job.deleteMany({ recruiter: id }),
+    Job.deleteMany({ recruiter: id }).then(() => bump("openings")),
     Mentorship.deleteMany(either("student", "mentor")),
     Goal.deleteMany(either("student", "mentor")),
     Feedback.deleteMany(either("student", "mentor")),

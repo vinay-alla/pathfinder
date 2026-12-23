@@ -3,6 +3,7 @@ import Activity from "./Activity.js";
 import { dayOf } from "../services/day.js";
 import { isDemo } from "../services/demo.js";
 import { forgetTalent } from "./TalentStats.js";
+import { bump } from "../services/cache.js";
 import { cardOf } from "../services/candidates.js";
 import { mailEnabled } from "../services/mailer.js";
 
@@ -173,9 +174,10 @@ userSchema.pre("save", function () {
 });
 userSchema.post("save", async function () {
   if (this.$locals.left) await forgetTalent(this);
+  if (this.role !== "student") await bump("openings"); // a recruiter's name or suspension changes what students see
 });
-userSchema.post("deleteOne", { document: true, query: false }, function () {
-  return forgetTalent(this);
+userSchema.post("deleteOne", { document: true, query: false }, async function () {
+  await Promise.all([forgetTalent(this), bump("openings")]);
 });
 userSchema.index({ role: 1, openToRecruiters: 1, "card.employability": -1, _id: 1 });
 

@@ -7,6 +7,7 @@ import Login from "./pages/Login.jsx";
 import PortalLayout from "./components/PortalLayout.jsx";
 import { useCountViews } from "./lib/usage.js";
 import { isAdmin, portalOf } from "./lib/roles.js";
+import BusyNotice from "./components/BusyNotice.jsx";
 import Spinner from "./components/Spinner.jsx";
 import Privacy from "./pages/Privacy.jsx";
 import VerifyEmail from "./pages/VerifyEmail.jsx";
@@ -109,6 +110,8 @@ export default function App() {
     if (!pathname.startsWith("/app")) document.documentElement.classList.remove("dark");
   }, [pathname]);
   return (
+    <>
+    <BusyNotice />
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/start" element={<Onboarding />} />
@@ -134,5 +137,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </>
   );
 }

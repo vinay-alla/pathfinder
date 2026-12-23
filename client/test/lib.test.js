@@ -1,4 +1,7 @@
 // Client libraries: the API wrapper (auth header, errors, sign-out on 401) and journey progress.
+import { createElement } from "react";
+import { act, render, screen } from "@testing-library/react";
+import BusyNotice from "../src/components/BusyNotice.jsx";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { api, endSession, finishLogout, hasSession } from "../src/lib/api.js";
 import { buildJourney } from "../src/lib/journey.js";
@@ -60,6 +63,41 @@ describe("api()", () => {
     expect(fetch.mock.calls[0]).toEqual(["/api/auth/logout", { method: "POST", headers: { "X-CSRF-Token": "s1" } }]);
     await finishLogout();
     expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  describe("when the server is full", () => {
+    const full = () => Promise.resolve({ ok: false, status: 503, headers: new Headers({ "retry-after": "2" }), json: () => Promise.resolve({ busy: true, error: "The server is busy right now. Please try again in a moment." }) });
+    afterEach(() => vi.useRealTimers());
+
+    test("waits, says so once, and tries again", async () => {
+      vi.useFakeTimers();
+      render(createElement(BusyNotice));
+      const fetch = vi.fn(full);
+      vi.stubGlobal("fetch", fetch);
+      const results = Promise.all([api("/jobs"), api("/other")]);
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(screen.getByRole("status")).toHaveTextContent("The server is busy. Retrying…");
+      expect(fetch).toHaveBeenCalledTimes(2);
+      fetch.mockImplementation(() => reply(200, { ok: 1 }));
+      await act(() => vi.advanceTimersByTimeAsync(4000));
+      expect(await results).toEqual([{ ok: 1 }, { ok: 1 }]);
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    });
+    test("gives up in the end with the server's own words", async () => {
+      vi.useFakeTimers();
+      const fetch = vi.fn(full);
+      vi.stubGlobal("fetch", fetch);
+      const result = expect(api("/jobs")).rejects.toThrow("The server is busy right now");
+      await vi.advanceTimersByTimeAsync(120_000);
+      await result;
+      expect(fetch).toHaveBeenCalledTimes(7);
+    });
+    test("other 503s aren't repeated", async () => {
+      const fetch = vi.fn(() => reply(503, { error: "Email isn't set up" }));
+      vi.stubGlobal("fetch", fetch);
+      await expect(api("/x", { method: "POST" })).rejects.toThrow("Email isn't set up");
+      expect(fetch).toHaveBeenCalledOnce();
+    });
   });
 
   test("network failures get a friendly message", async () => {

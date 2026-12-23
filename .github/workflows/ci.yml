@@ -13,6 +13,13 @@ jobs:
   server:
     name: Server · lint + API tests
     runs-on: ubuntu-latest
+    # Two copies of the server are tested sharing a real Redis, besides the stand-in used everywhere
+    services:
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    env:
+      TEST_REDIS_URL: redis://127.0.0.1:6379
     defaults:
       run:
         working-directory: server
@@ -51,10 +58,19 @@ jobs:
       - run: npm run build
 
   e2e:
-    name: End-to-end · Playwright
+    name: End-to-end · Playwright (${{ matrix.part }})
     # Pinned: Playwright must support the OS, and ubuntu-latest moves ahead of it
     runs-on: ubuntu-24.04
     needs: [server, client]
+    # Three machines at once. The tests in the other files build on each other, so only the page
+    # checks are split.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: flows, args: "'e2e.(?!states)[a-z0-9]+.spec'" }
+          - { part: states-1, args: "states --fully-parallel --shard=1/2" }
+          - { part: states-2, args: "states --fully-parallel --shard=2/2" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -74,12 +90,12 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: client
       # Starts its own server: in-memory MongoDB, seeded demo data, offline AI samples
-      - run: npm run e2e
+      - run: npm run e2e -- ${{ matrix.args }}
         working-directory: client
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: |
             client/playwright-report
             client/test-results

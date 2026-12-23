@@ -6,6 +6,7 @@ import { log } from "./services/log.js";
 import { flushReports, startMonitoring } from "./services/monitoring.js";
 import { flushUsage } from "./services/usage.js";
 import { startScheduler } from "./services/scheduler.js";
+import { cacheStatus, closeCache, connectCache } from "./services/cache.js";
 import { attachRealtime, closeRealtime } from "./realtime.js";
 
 const production = process.env.NODE_ENV === "production";
@@ -36,11 +37,17 @@ try {
   process.exit(1);
 }
 
+await connectCache();
+
 const server = app.listen(port, () => {
   log.info(`Pathfinder running on http://localhost:${port}`);
-  log.info({ ai: providerLabel(), errorReports: reporting ? "Sentry" : "off" }, "services");
+  log.info({ ai: providerLabel(), errorReports: reporting ? "Sentry" : "off", cache: cacheStatus() }, "services");
 });
-attachRealtime(server);
+// Node hangs up on idle connections after 5 seconds. The host's proxy keeps them for reuse, and one
+// that is closed just as it's reused shows up as a failed request, so outlast the proxy.
+server.keepAliveTimeout = 120_000;
+server.headersTimeout = 125_000;
+await attachRealtime(server);
 const stopScheduler = startScheduler();
 
 let closing = false;
@@ -52,6 +59,7 @@ for (const sig of ["SIGINT", "SIGTERM"]) {
     await closeRealtime(); // also closes the HTTP server
     server.close();
     await Promise.allSettled([flushUsage(), flushReports()]);
+    await closeCache();
     await disconnectDB();
     process.exit(0);
   });

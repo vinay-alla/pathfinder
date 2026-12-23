@@ -21,6 +21,7 @@ import { candidateSummary } from "../services/metrics.js";
 import { blockDemo, isDemo } from "../services/demo.js";
 import { ownProfiles } from "../services/profiles.js";
 import { disconnectUser } from "../realtime.js";
+import { listTurn, passwordTurn } from "../middleware/limited.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -44,7 +45,7 @@ router.put("/settings", blockDemo, async (req, res) => {
   res.json({ user: req.user.toPublic() });
 });
 
-router.post("/password", blockDemo, async (req, res) => {
+router.post("/password", blockDemo, passwordTurn, async (req, res) => {
   const { currentPassword, newPassword } = req.body || {};
   if (req.user.passwordHash && (typeof currentPassword !== "string" || !(await bcrypt.compare(currentPassword, req.user.passwordHash))))
     return res.status(400).json({ error: "Your current password is incorrect" });
@@ -160,7 +161,7 @@ router.post("/notifications/seen", async (req, res) => {
 });
 
 // Everything stored about the user, as a downloadable JSON file
-router.get("/export", async (req, res) => {
+router.get("/export", listTurn, async (req, res) => {
   const projects = await Project.find({ user: req.user._id }).lean();
   const data = { exportedAt: new Date(), account: req.user.toPublic(), projects };
   data.codingProfiles = Object.fromEntries(Object.entries(ownProfiles(req.user)).filter(([, s]) => s.profile).map(([kind, s]) => [kind, s.profile]));

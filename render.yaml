@@ -40,6 +40,8 @@ services:
         sync: false # optional; the browser project
       - key: LOG_LEVEL
         sync: false # optional; debug | info | warn | error (default info)
+      - key: REDIS_URL
+        sync: false # optional; only for running several copies of the server (empty = in memory)
       - key: PYTHON_JUDGE
         sync: false # optional; "off" stops re-running Python solutions, which needs about 150 MB
       - key: PROFILE_SYNC

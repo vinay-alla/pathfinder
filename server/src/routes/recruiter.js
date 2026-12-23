@@ -12,6 +12,7 @@ import { recruiterProfiles } from "../services/profiles.js";
 import { talentAnalytics } from "../services/talent.js";
 import { mailEnabled } from "../services/mailer.js";
 import { notifyRole, notifyUser } from "../realtime.js";
+import { listTurn } from "../middleware/limited.js";
 
 const router = Router();
 router.use(requireAuth, requireRole("recruiter", "admin"));
@@ -71,7 +72,7 @@ async function findJob(recruiterId, jobId) {
 const CANDIDATE_PAGE = 24;
 const STRONG_ON_BOARD = 100;
 
-router.get("/candidates", async (req, res) => {
+router.get("/candidates", listTurn, async (req, res) => {
   // A repeated parameter (?q=a&q=b) arrives as a list, so only accept plain text
   const [q, status, college, skill, sort, jobId, applied] = ["q", "status", "college", "skill", "sort", "jobId", "applied"].map((k) => str(req.query[k]));
   const job = await findJob(req.user._id, jobId);
@@ -132,7 +133,7 @@ router.get("/candidates/:id", async (req, res) => {
 });
 
 // ---- Pipeline ----------------------------------------------------------------
-router.get("/pipeline", async (req, res) => {
+router.get("/pipeline", listTurn, async (req, res) => {
   const [visible, mine] = await Promise.all([visibleTo(req.user), myRecords(req.user)]);
   // "New" lists only applicants and the strongest matches, so the board stays usable
   const started = oids([...new Set([...mine.applied.keys(), ...idsWhere(mine.pipes, (p) => p.status !== "new").map(String)])]);
@@ -235,7 +236,7 @@ router.delete("/jobs/:id", async (req, res) => {
 });
 
 // ---- Analytics -----------------------------------------------------------------
-router.get("/analytics", async (req, res) => {
+router.get("/analytics", listTurn, async (req, res) => {
   const job = await findJob(req.user._id, req.query.jobId);
   const [visible, applicants, pipes] = await Promise.all([
     visibleTo(req.user),

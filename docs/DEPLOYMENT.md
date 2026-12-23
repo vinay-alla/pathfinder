@@ -62,6 +62,7 @@ docker run -p 5000:5000 -e NODE_ENV=production -e MONGODB_URI="mongodb+srv://...
 | `SENTRY_DSN`, `VITE_SENTRY_DSN` | no | Error reports from the server and the browser. See [Error reports](#error-reports) |
 | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | no | Let the build upload source maps, so browser errors show real code |
 | `LOG_LEVEL` | no | `debug`, `info` (default), `warn` or `error` |
+| `REDIS_URL` | no | Only for running several copies. See [More than one copy](#more-than-one-copy) |
 | `PYTHON_JUDGE` | no | `off` stops the server re-running Python solutions, which needs about 100 MB while one runs. Python solves then don't score |
 
 ## Email
@@ -152,6 +153,14 @@ MONGODB_URI="mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/" BACKUP_PASSPHRASE
 ```
 
 To replace the live data, run it with `--drop` instead of the `--ns` options, as a user that can write. That deletes each collection in the backup before restoring it, so anything newer than the backup is lost.
+
+## More than one copy
+
+One copy of the server needs nothing extra. To run several, give them all the same `REDIS_URL`: a change made on one copy then reaches tabs connected to another, signing out closes that session's tabs everywhere, and cached job lists are shared and refreshed together. Any Redis 6 or newer works, and nothing in it needs backing up.
+
+- The load balancer must send a visitor to the same copy each time ("sticky sessions") if WebSockets are blocked on their network, because the fallback uses several requests.
+- If Redis goes away, each copy carries on by itself from memory and reconnects when it's back. `GET /api/health` shows `cache` as `memory`, `redis` or `redis down, using memory`.
+- Rate limits, the queues for heavy requests and the Python judge stay separate on each copy, so with two copies the limits are twice as generous.
 
 ## Usage counts
 

@@ -17,7 +17,7 @@ await seedDemo({ log: () => {} });
 await setFeeds(true);
 const port = Number(process.env.PORT || 5055);
 const server = withFakeOutside(createApp({ rateLimits: false })).listen(port, () => console.log(`e2e server ready on http://localhost:${port}`));
-attachRealtime(server);
+await attachRealtime(server);
 
 for (const sig of ["SIGINT", "SIGTERM"]) {
   process.on(sig, async () => {
