@@ -5,10 +5,11 @@ import User from "../models/User.js";
 import Application from "../models/Application.js";
 import Job from "../models/Job.js";
 import Pipeline, { STATUSES } from "../models/Pipeline.js";
-import { countMatching, matchExpression, rankedPage, textFilter } from "../services/candidates.js";
+import { countMatching, rankedPage, textFilter } from "../services/candidates.js";
 import { candidateSummary } from "../services/metrics.js";
 import { isDemo, sameWorld } from "../services/demo.js";
 import { recruiterProfiles } from "../services/profiles.js";
+import { talentAnalytics } from "../services/talent.js";
 import { mailEnabled } from "../services/mailer.js";
 import { notifyRole, notifyUser } from "../realtime.js";
 
@@ -236,52 +237,12 @@ router.delete("/jobs/:id", async (req, res) => {
 // ---- Analytics -----------------------------------------------------------------
 router.get("/analytics", async (req, res) => {
   const job = await findJob(req.user._id, req.query.jobId);
-  const [visible, { pipes }] = await Promise.all([visibleTo(req.user), myRecords(req.user)]);
-  // Only the few numbers the charts need, for everyone
-  const rows = await User.aggregate([
-    { $match: visible },
-    { $project: { roleMatch: matchExpression(job), "card.employability": 1, "card.metrics": 1, "card.skills": 1, "card.college": 1 } },
+  const [visible, applicants, pipes] = await Promise.all([
+    visibleTo(req.user),
+    Application.distinct("student", { recruiter: req.user._id }),
+    Pipeline.find({ recruiter: req.user._id }).select("candidate status").lean(),
   ]);
-  const pool = rows.map((u) => ({ ...u.card, roleMatch: u.roleMatch, status: pipes.get(String(u._id))?.status || "new" }));
-  const n = pool.length || 1;
-  const mean = (f) => Math.round(pool.reduce((s, c) => s + f(c), 0) / n);
-  const count = (s) => pool.filter((c) => c.status === s).length;
-
-  const decided = count("hired") + count("rejected");
-  const skillCounts = {};
-  for (const c of pool) for (const s of c.skills) skillCounts[s] = (skillCounts[s] || 0) + 1;
-  const collegeCounts = {};
-  for (const c of pool) collegeCounts[c.college] = (collegeCounts[c.college] || 0) + 1;
-  const bands = [
-    ["80-100", 80, 101],
-    ["60-79", 60, 80],
-    ["40-59", 40, 60],
-    ["0-39", 0, 40],
-  ].map(([label, lo, hi]) => ({ label, count: pool.filter((c) => c.employability >= lo && c.employability < hi).length }));
-
-  res.json({
-    totals: {
-      talent: pool.length,
-      strongMatches: pool.filter((c) => c.roleMatch >= 70).length,
-      hireRate: decided ? Math.round((count("hired") / decided) * 100) : 0,
-      avgRoleMatch: mean((c) => c.roleMatch),
-    },
-    averages: {
-      ats: mean((c) => c.metrics.resumeScore),
-      coding: mean((c) => c.metrics.codingScore),
-      communication: mean((c) => c.metrics.communicationScore),
-      employability: mean((c) => c.employability),
-    },
-    funnel: STATUSES.map((s) => ({ status: s, count: count(s) })),
-    topSkills: Object.entries(skillCounts)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 10)
-      .map(([skill, count]) => ({ skill, count })),
-    colleges: Object.entries(collegeCounts)
-      .sort((a, b) => b[1] - a[1])
-      .map(([college, count]) => ({ college, count })),
-    scoreBands: bands,
-  });
+  res.json(await talentAnalytics(req.user, { visible, applicants, pipes, job, statuses: STATUSES }));
 });
 
 export default router;

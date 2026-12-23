@@ -15,6 +15,7 @@ import Attempt from "./models/Attempt.js";
 import BankProgress from "./models/BankProgress.js";
 import Interview from "./models/Interview.js";
 import Quiz from "./models/Quiz.js";
+import TalentStats from "./models/TalentStats.js";
 import Pipeline from "./models/Pipeline.js";
 import Project from "./models/Project.js";
 import Mentorship from "./models/Mentorship.js";
@@ -112,6 +113,7 @@ export async function seedDemo({ log = console.log, admin = true } = {}) {
     Goal.deleteMany(anyOf("mentor", "student")),
     Feedback.deleteMany(anyOf("mentor", "student")),
   ]);
+  await TalentStats.deleteMany({ world: "demo" });
   const removed = await User.deleteMany(demo);
   log(`Removed ${removed.deletedCount} old demo accounts`);
 

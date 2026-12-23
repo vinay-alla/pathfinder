@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Activity from "./Activity.js";
 import { dayOf } from "../services/day.js";
 import { isDemo } from "../services/demo.js";
+import { forgetTalent } from "./TalentStats.js";
 import { cardOf } from "../services/candidates.js";
 import { mailEnabled } from "../services/mailer.js";
 
@@ -165,6 +166,16 @@ userSchema.pre("save", async function () {
 
 userSchema.pre("save", function () {
   if (this.role === "student") this.card = cardOf(this);
+});
+// Someone who hides, is suspended or leaves must drop out of recruiters' stored totals straight away
+userSchema.pre("save", function () {
+  this.$locals.left = !this.isNew && (this.isModified("role") || (this.isModified("openToRecruiters") && !this.openToRecruiters) || (this.isModified("disabled") && this.disabled));
+});
+userSchema.post("save", async function () {
+  if (this.$locals.left) await forgetTalent(this);
+});
+userSchema.post("deleteOne", { document: true, query: false }, function () {
+  return forgetTalent(this);
 });
 userSchema.index({ role: 1, openToRecruiters: 1, "card.employability": -1, _id: 1 });
 
