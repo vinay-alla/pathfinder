@@ -96,7 +96,7 @@ function OpenJobs({ onApplied }) {
           )}
           <ul className="space-y-4">
             {data.jobs.map((j) => (
-              <JobCard key={j.id} job={j} onApplied={() => load().then(onApplied)} />
+              <JobCard key={j.id} job={j} needsResume={data.needsResume} onApplied={() => load().then(onApplied)} />
             ))}
           </ul>
           {data.pages > 1 && (
@@ -118,7 +118,7 @@ function OpenJobs({ onApplied }) {
   );
 }
 
-function JobCard({ job, onApplied }) {
+function JobCard({ job, needsResume, onApplied }) {
   const [open, setOpen] = useState(false);
   const [applying, setApplying] = useState(false);
   const [note, setNote] = useState("");
@@ -251,7 +251,7 @@ function JobCard({ job, onApplied }) {
             </button>
           </>
         ) : (
-          <button className="btn-accent" onClick={() => setApplying(true)}>
+          <button className="btn-accent" onClick={() => (needsResume ? setError({ text: "Add your resume first, so the recruiter has something to read.", resume: true }) : setApplying(true))}>
             Apply
           </button>
         )}

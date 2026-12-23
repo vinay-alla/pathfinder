@@ -4,6 +4,7 @@ import { PROBLEMS, PROBLEM_TOPICS, testsFor } from "../../../lib/problemBank.js"
 import { preloadPython, runTests, TIME_LIMIT_MS } from "../../../lib/runCode.js";
 import { DIFF_CHIP } from "../../../lib/constants.js";
 import { ErrorNote, Loading, LoadingButton } from "../../../components/ui.jsx";
+import { useReveal } from "../../../lib/useReveal.js";
 import { api } from "../../../lib/api.js";
 import { useLive } from "../../../lib/realtime.js";
 
@@ -243,6 +244,7 @@ function Solver({ p, savedCode, solved, verified, notice, onBack, onSave }) {
   const [code, setCode] = useState(() => savedCode[keyFor(lang)] || starterFor(lang));
   const [hints, setHints] = useState(0);
   const [run, setRun] = useState(null);
+  const result = useReveal(run);
   const [busy, setBusy] = useState(false);
 
   const execute = async (all) => {
@@ -359,7 +361,7 @@ function Solver({ p, savedCode, solved, verified, notice, onBack, onSave }) {
               <CheckCircle2 className="size-4" /> Submit ({submitCount} tests)
             </LoadingButton>
           </div>
-          {run && <RunResult r={run} />}
+          <div ref={result} className="scroll-mt-20 empty:hidden">{run && <RunResult r={run} />}</div>
           {notice && (
             <div aria-live="polite" className={`rounded-xl border px-4 py-2.5 text-sm ${notice.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-700"}`}>
               {notice.text}

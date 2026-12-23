@@ -70,7 +70,7 @@ router.get("/", requireAuthLight("card"), requireRole("student"), listTurn, asyn
   // "" = everything, "platform", "market" (every live source) or one source
   const source = text(req.query.source, 20);
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-  const [jobs, mine, live, market] = await Promise.all([openList(req.user), Application.find({ student: req.user._id }).select("job").lean(), marketList(), marketStatus()]);
+  const [jobs, mine, live, market, hasResume] = await Promise.all([openList(req.user), Application.find({ student: req.user._id }).select("job").lean(), marketList(), marketStatus(), User.exists({ _id: req.user._id, "resume.personal.name": { $nin: [null, ""] } })]);
 
   const key = `ranked:${req.user._id}`;
   const on = basis(me, jobs, live.id);
@@ -91,6 +91,7 @@ router.get("/", requireAuthLight("card"), requireRole("student"), listTurn, asyn
     pages: Math.max(1, Math.ceil(total / PAGE)),
     jobs: shown.map((j) => (j.source === "platform" ? { ...j, applied: applied.has(j.id) } : j)),
     skillsKnown: me.skills.length,
+    needsResume: !hasResume, // applying here is refused without one
   });
 });
 
