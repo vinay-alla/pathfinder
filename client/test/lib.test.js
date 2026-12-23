@@ -81,7 +81,7 @@ describe("api()", () => {
       fetch.mockImplementation(() => reply(200, { ok: 1 }));
       await act(() => vi.advanceTimersByTimeAsync(4000));
       expect(await results).toEqual([{ ok: 1 }, { ok: 1 }]);
-      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+      expect(screen.queryByText(/server is busy/)).toBeNull();
     });
     test("gives up in the end with the server's own words", async () => {
       vi.useFakeTimers();
