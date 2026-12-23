@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Dumps the database and encrypts it before it touches the disk:  scripts/backup.sh <file.gpg>
 # Needs MONGODB_URI and BACKUP_PASSPHRASE (20+ characters), mongodump and gpg.
-# There is no unencrypted mode on purpose: this repository is public, and so are its artifacts.
+# There is no unencrypted mode on purpose: scripts/backup-store.mjs refuses anything else.
 set -euo pipefail
 out="${1:?Usage: scripts/backup.sh <file.gpg>}"
 : "${MONGODB_URI:?MONGODB_URI is not set}"

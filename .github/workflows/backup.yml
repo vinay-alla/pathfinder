@@ -1,9 +1,10 @@
 name: Database backup
 
-# Every night: dump the database, encrypt it, prove that it restores, and keep it for 7 days.
-# Needs the repository secrets MONGODB_URI and BACKUP_PASSPHRASE; without them nothing runs.
-# The repository is public, so any signed-in GitHub user can download the artifact. It is only ever
-# stored encrypted (AES-256). Restoring: docs/DEPLOYMENT.md#backups
+# Every night: dump the database, encrypt it, prove that it restores, and store it in a separate
+# private repository (scripts/backup-store.mjs keeps the newest 14). This repository is public, so
+# nothing is ever uploaded here.
+# Needs the repository secrets MONGODB_URI, BACKUP_PASSPHRASE, BACKUP_REPO and BACKUP_REPO_TOKEN;
+# without all four nothing runs. Setting up and restoring: docs/DEPLOYMENT.md#backups
 on:
   schedule:
     - cron: "23 21 * * *" # 02:53 in India
@@ -28,11 +29,11 @@ jobs:
         ports: ["27017:27017"]
     env:
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
-      HAS_SECRETS: ${{ secrets.MONGODB_URI != '' && secrets.BACKUP_PASSPHRASE != '' }}
+      HAS_SECRETS: ${{ secrets.MONGODB_URI != '' && secrets.BACKUP_PASSPHRASE != '' && secrets.BACKUP_REPO != '' && secrets.BACKUP_REPO_TOKEN != '' }}
     steps:
       - name: Check the secrets
         if: env.HAS_SECRETS != 'true'
-        run: echo "::warning::MONGODB_URI and BACKUP_PASSPHRASE aren't both set, so there is no backup."
+        run: echo "::warning::MONGODB_URI, BACKUP_PASSPHRASE, BACKUP_REPO and BACKUP_REPO_TOKEN aren't all set, so there is no backup."
       - uses: actions/checkout@v4
         if: env.HAS_SECRETS == 'true'
         with:
@@ -58,10 +59,9 @@ jobs:
               .reduce((t, n) => t + db.getSiblingDB(n).users.countDocuments(), 0)')
           [ "$count" -gt 0 ] || { echo "::error::The backup restored without any users in it."; exit 1; }
           echo "The backup restores correctly."
-      - uses: actions/upload-artifact@v4
+      - name: Store it in the private repository
         if: env.HAS_SECRETS == 'true'
-        with:
-          name: pathfinder-backup-${{ github.run_id }}
-          path: pathfinder.archive.gz.gpg
-          retention-days: 7
-          if-no-files-found: error
+        env:
+          BACKUP_REPO: ${{ secrets.BACKUP_REPO }}
+          BACKUP_REPO_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+        run: node scripts/backup-store.mjs save pathfinder.archive.gz.gpg

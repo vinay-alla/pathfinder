@@ -123,19 +123,29 @@ Logs are JSON, one line per request, without query strings, bodies or headers. E
 
 ## Backups
 
-`.github/workflows/backup.yml` runs every night: it dumps the database, encrypts it with AES-256 before writing it to disk, restores it into a throwaway database to prove it works, and keeps it for 7 days as a GitHub artifact.
+`.github/workflows/backup.yml` runs every night: it dumps the database, encrypts it with AES-256 before writing it to disk, restores it into a throwaway database to prove it works, and stores it in **a separate private GitHub repository** as a release file. It reads each stored copy back to check it, and keeps the newest 14.
 
-**This repository is public, so anyone signed in to GitHub can download the artifact.** Its passphrase is all that protects it, and a copy someone downloads can be attacked for years. Use a long random passphrase, or make the repository private.
+This repository is public, so nothing is uploaded here. The script checks on every run that the backup repository is private, and refuses unencrypted files.
 
-1. In Atlas, open **Database Access** and add a user for backups with only the built-in role **Only read any database**.
-2. In GitHub, open **Settings → Secrets and variables → Actions** and add:
+1. In GitHub, create a **private** repository, for example `pathfinder-backups`, and tick **Add a README** (a release needs at least one commit).
+2. Open **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Under **Repository access** choose **Only select repositories** and that one repository. Under **Permissions → Repository permissions** set **Contents** to **Read and write**. Tokens expire after a year at most, so note the date: the nightly run starts failing then, and GitHub emails you.
+3. In Atlas, open **Database Access** and add a user for backups with only the built-in role **Only read any database**.
+4. In this repository, open **Settings → Secrets and variables → Actions** and add:
    - `MONGODB_URI`: that user's connection string, including the database name
    - `BACKUP_PASSPHRASE`: a random passphrase of at least 20 characters, for example from a password manager. **Keep a copy there too**: without it no backup can be opened.
-3. Open **Actions → Database backup → Run workflow** to check it.
+   - `BACKUP_REPO`: the private repository, as `owner/name`
+   - `BACKUP_REPO_TOKEN`: the token from step 2
+5. Open **Actions → Database backup → Run workflow** to check it.
 
-Without both secrets the workflow does nothing.
+Without all four secrets the workflow does nothing.
 
-**To restore**, download the artifact from the workflow run and unzip it. You need `bash`, `gpg` and MongoDB's database tools. Restore under another name first and look at it. The address must **not** include a database name; the names come from the backup:
+**To restore**, you need Node, `bash`, `gpg` and MongoDB's database tools. Fetch a backup (or download the file from the private repository's **Releases** page):
+
+```bash
+BACKUP_REPO="owner/pathfinder-backups" BACKUP_REPO_TOKEN="..." node scripts/backup-store.mjs fetch latest pathfinder.archive.gz.gpg
+```
+
+`list` shows what there is, and a name from that list can be used instead of `latest`. Restore under another name first and look at it. The address must **not** include a database name; the names come from the backup:
 
 ```bash
 MONGODB_URI="mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/" BACKUP_PASSPHRASE="..." bash scripts/restore.sh pathfinder.archive.gz.gpg --nsFrom "pathfinder.*" --nsTo "restored.*"
