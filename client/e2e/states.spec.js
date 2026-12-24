@@ -5,11 +5,18 @@ import AxeBuilder from "@axe-core/playwright";
 import { demo, signInWithToken } from "./helpers.js";
 
 const id = (path) => async (request) => (await (await request.get(path)).json()).candidates[0].id;
+// Lessons belong to a roadmap, which the demo students don't have until they ask for one
+async function firstLesson(request) {
+  const csrf = (await request.storageState()).cookies.find((c) => c.name === "pf_csrf").value;
+  const made = await request.post("/api/ai/roadmap", { data: { role: "Data Analyst" }, headers: { "X-CSRF-Token": csrf } });
+  expect(made.ok()).toBe(true);
+  return "/app/learn/0/0";
+}
 const PORTALS = {
   student: {
     who: ["sneha", "student"],
     pages: [
-      "/app", "/app/skill-gap", "/app/roadmap", "/app/dsa", "/app/interview", "/app/learn", "/app/mentoring", "/app/progress", "/app/settings",
+      "/app", "/app/skill-gap", "/app/roadmap", "/app/dsa", "/app/interview", "/app/learn", [firstLesson], "/app/mentoring", "/app/progress", "/app/settings",
       "/app/jobs", ["/app/jobs", "My applications"],
       "/app/resume", ["/app/resume", "ATS Insights"], ["/app/resume", "AI Rewriter"], ["/app/resume", "Company Readiness"],
       "/app/practice", ["/app/practice?tab=quiz"], ["/app/practice?tab=mcq"], ["/app/practice?tab=coding"],
@@ -19,7 +26,7 @@ const PORTALS = {
   },
   recruiter: { who: ["recruiter", "recruiter"], pages: ["/app", "/app/pipeline", "/app/analytics", [async (r) => `/app/candidates/${await id("/api/recruiter/candidates")(r)}`], "/app/settings"] },
   college: { who: ["college", "college"], pages: ["/app", "/app/students", "/app/settings", [async (r) => `/app/students/${(await (await r.get("/api/college/students")).json()).students[0].id}`]] },
-  mentor: { who: ["mentor", "mentor"], pages: ["/app", [async (r) => `/app/mentees/${(await (await r.get("/api/mentor/mentees")).json()).mentees[0].id}`]] },
+  mentor: { who: ["mentor", "mentor"], pages: ["/app", [async (r) => `/app/mentees/${(await (await r.get("/api/mentor/mentees")).json()).mentees[0].id}`], "/app/settings"] },
   admin: { who: ["admin", "admin"], pages: ["/app/admin", "/app/admin/usage", "/app/admin/sources"] },
   visitor: { pages: ["/live-jobs"] },
 };
@@ -82,6 +89,7 @@ for (const [portal, { who, pages }] of Object.entries(PORTALS))
       if (tab) await main.getByRole("button", { name: tab }).or(main.getByRole("tab", { name: tab })).first().click();
       await page.waitForLoadState("networkidle");
       await expect(main).not.toBeEmpty();
+      await expect(main.getByRole("alert"), "loads without an error").toHaveCount(0);
       await readable(page, "loaded");
 
       if (!asked.every(isExtra)) {
@@ -116,7 +124,7 @@ for (const [portal, { who, pages }] of Object.entries(PORTALS))
 
 // People who have only just signed up. Every page has to say what to do first.
 const NEW = {
-  student: { pages: PORTALS.student.pages },
+  student: { pages: PORTALS.student.pages.filter((p) => typeof [p].flat()[0] === "string") },
   recruiter: { extra: { signupCode: "PATHFINDER-DEMO" }, pages: PORTALS.recruiter.pages.filter((p) => typeof p === "string") },
   college: { pages: PORTALS.college.pages.filter((p) => typeof p === "string") },
   mentor: { pages: ["/app", "/app/settings"] },

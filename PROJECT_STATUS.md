@@ -1,14 +1,14 @@
 # Pathfinder: project status
 
-Updated 23 December 2026. What is left needs your accounts or a decision: see [OWNER_TODO.md](OWNER_TODO.md).
+Updated 24 December 2026. What is left needs your accounts or a decision: see [OWNER_TODO.md](OWNER_TODO.md).
 
-**What is live.** `main` at commit `b8e16f1`, with all eight phases of the real-time work ([plan](docs/REALTIME_PLAN.md)). On 23 December its health check answered with the database, live updates, AI and job feeds all working. Signed-in pages were not checked on the live site.
+**What is live.** `main` at commit `347279a`, deployed on 24 December (India time) with everything described here. Afterwards its health check answered with the database, live updates, AI and job feeds working, the public pages and live listings loaded without console errors, and the sign-in page showed Google and GitHub. Signed-in pages were not checked on the live site: that is the first item in [OWNER_TODO.md](OWNER_TODO.md).
 
-**What is not live yet.** Everything marked "New" below is on the branch `finish-pathfinder`, waiting to be merged. Merging redeploys the site.
+**What is not live.** Two more page checks and these document updates, on the branch `finish-pathfinder`. Nothing in them changes the app.
 
 **What Pathfinder is for.** A student picks a target role, finds out what they are missing, learns and practises it, and builds evidence that recruiters, colleges and mentors can trust.
 
-**How this was checked.** 309 server tests, 97 client tests and 75 Playwright tests through the built app, lint and build, a load test ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)), and a full backup and restore of 3,034 documents between two real MongoDB servers. The Playwright tests include the whole path from sign-up to a recruiter's live answer at desktop and phone size, every page of all five portals while slow, failing and empty in light and dark mode, and axe-core accessibility checks (WCAG 2.1 AA). The job sites' real replies were checked by hand once; the tests use recorded shapes.
+**How this was checked.** 310 server tests, 97 client tests and 77 Playwright tests through the built app, lint and build, a load test ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)), and a full backup and restore of 3,034 documents between two real MongoDB servers. The Playwright tests include the whole path from sign-up to a recruiter's live answer at desktop and phone size, every page of all five portals while slow, failing and empty in light and dark mode, and axe-core accessibility checks (WCAG 2.1 AA). The job sites' real replies were checked by hand once; the tests use recorded shapes.
 
 ---
 
@@ -90,14 +90,14 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 | ✅ | Streaming AI | Follow-up questions, code review, bullet rewrites and discussion replies type out live, with Stop. Scores wait for the complete, validated reply |
 | ✅ | Live updates | Applications, mentor feedback, the recruiter board and applicants, and college approval update without a reload. A Live indicator shows the connection |
 | ✅ | Dark mode | Light, dark or match device |
-| ✅ | Loading, empty and error states | New. Every page says when it is loading or failed and offers another try. When the server is full, it says "Retrying…" and does |
+| ✅ | Loading, empty and error states | Every page says when it is loading or failed and offers another try. When the server is full, it says "Retrying…" and does |
 
 ### Recruiter, college, mentor, admin
 
 | | Feature | Notes |
 | --- | --- | --- |
 | ✅ | Candidate search and ranking | Only students who opted in or applied to this recruiter; demo and real accounts never mix. Scores are stored, so ranking and paging happen in the database (2 ms a page with 5,000 students) |
-| ✅ | Jobs with applicants, close and reopen, pipeline, scheduling, analytics | Bell for new applicants. New: analytics reads stored totals, not every student |
+| ✅ | Jobs with applicants, close and reopen, pipeline, scheduling, analytics | Bell for new applicants. Analytics reads stored totals, not every student |
 | ✅ | College portal with admin approval | |
 | ✅ | Mentor portal | |
 | ✅ | Admin console | |
@@ -112,9 +112,9 @@ Run the last two in separate terminals, then open http://localhost:5173. No `.en
 | ✅ | Usage counts | Daily totals of page views and feature use on the admin's Usage page. Nobody is identified |
 | ✅ | Data sources page | Each feed's last run, counts, errors and limit, with "Refresh now" |
 | ⚠️ | Error reports (Sentry) | Built, tested against a stand-in server, off until `SENTRY_DSN` and `VITE_SENTRY_DSN` are set |
-| ⚠️ | Nightly encrypted backups | New: stored in a private repository, never as public files. A full restore was tested. **Nothing is backed up until four secrets are set** |
-| ✅ | Configuration check | New. `scripts/verify-live-config.js` prints pass, fail or not set for every service, never a value |
-| ✅ | Several copies through Redis | New, optional. Without `REDIS_URL` one server works from memory as before |
+| ⚠️ | Nightly encrypted backups | Stored in a private repository, never as public files. A full restore was tested. **Nothing is backed up until four secrets are set** |
+| ✅ | Configuration check | `scripts/verify-live-config.js` prints pass, fail or not set for every service, never a value |
+| ✅ | Several copies through Redis | Optional. Without `REDIS_URL` one server works from memory as before |
 
 ---
 
@@ -148,7 +148,7 @@ All critical and high items from the first audit are fixed: demo accounts can't 
 
 | | Risk | What would fix it |
 | --- | --- | --- |
-| Medium | Merging the branch changes how every page loads its data | Deploy at a quiet time and run the five-minute check in OWNER_TODO. Render can roll back to the previous deploy in one click |
+| Medium | The deploy of 24 December changed how every page loads its data, and nobody has used the signed-in pages live since | Run the five-minute check in OWNER_TODO. Render can [roll back](OWNER_TODO.md#1-the-new-version-is-live-five-minutes-of-checking) to the previous deploy |
 | Medium | The live site has 0.1 CPU. In a container that size, a class of 60 opening Jobs together now waits up to 5.6 s, down from 9.9 s. A whole campus would queue | A paid instance |
 | Medium | A sleeping free server can take several minutes to answer its first visitor. The app itself starts in about 13 s at that size; the rest is Render waking it | The schedule in OWNER_TODO keeps data fresh; only a paid instance never sleeps |
 | Medium | Live data depends on two small free sources. Either can change its format or terms, and neither covers India. Arbeitnow allows non-commercial use only | Watch the Data sources page; get a licensed Indian source and Arbeitnow's agreement before charging money |
@@ -164,6 +164,6 @@ All critical and high items from the first audit are fixed: demo accounts can't 
 
 ## 5. Roadmap
 
-Done: P0 safety, P1 five core flows, P2 daily plan, progress timeline and job matching, P3 design system, dark mode and first-run welcome, and from P4: Language Studio on the account, paged candidates, activity archive, resume import, updated tooling with no audit warnings, accessibility checks in CI, and refreshed screenshots. Then the real-time phases, and on `finish-pathfinder` the items marked New above.
+Done: P0 safety, P1 five core flows, P2 daily plan, progress timeline and job matching, P3 design system, dark mode and first-run welcome, and from P4: Language Studio on the account, paged candidates, activity archive, resume import, updated tooling with no audit warnings, accessibility checks in CI, and refreshed screenshots. Then the real-time phases, and the loading states, load handling, private backups and configuration check that followed.
 
 **Left:** everything in [OWNER_TODO.md](OWNER_TODO.md). It needs the owner's accounts, keys or decisions.
