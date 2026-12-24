@@ -2,13 +2,13 @@
 
 Updated 24 December 2026. What is left needs your accounts or a decision: see [OWNER_TODO.md](OWNER_TODO.md).
 
-**What is live.** `main` at commit `347279a`, deployed on 24 December (India time) with everything described here. Afterwards its health check answered with the database, live updates, AI and job feeds working, the public pages and live listings loaded without console errors, and the sign-in page showed Google and GitHub. Signed-in pages were not checked on the live site: that is the first item in [OWNER_TODO.md](OWNER_TODO.md).
+**What is live.** `main` at commit `347279a`, deployed on 24 December (India time). The files it serves are identical to a build of that commit. Afterwards its health check answered with the database, live updates, AI and job feeds working, the public pages and live listings loaded without console errors, and the sign-in page showed Google and GitHub. Signed-in pages were not checked on the live site: that is the first item in [OWNER_TODO.md](OWNER_TODO.md).
 
-**What is not live.** Two more page checks and these document updates, on the branch `finish-pathfinder`. Nothing in them changes the app.
+**What is not live.** A second try and a plain message when Python can't be downloaded, a fix that stops the sign-in form jumping while Google's button loads, three more page checks, an update to the load-test tool and these documents, on the branch `finish-pathfinder-2`.
 
 **What Pathfinder is for.** A student picks a target role, finds out what they are missing, learns and practises it, and builds evidence that recruiters, colleges and mentors can trust.
 
-**How this was checked.** 310 server tests, 97 client tests and 77 Playwright tests through the built app, lint and build, a load test ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)), and a full backup and restore of 3,034 documents between two real MongoDB servers. The Playwright tests include the whole path from sign-up to a recruiter's live answer at desktop and phone size, every page of all five portals while slow, failing and empty in light and dark mode, and axe-core accessibility checks (WCAG 2.1 AA). The job sites' real replies were checked by hand once; the tests use recorded shapes.
+**How this was checked.** 310 server tests, 99 client tests and 78 Playwright tests through the built app, lint and build, a load test ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)), and full backups and restores between two real MongoDB servers (3,034 documents on 23 December, 3,501 on 24 December, identical afterwards). The Playwright tests include the whole path from sign-up to a recruiter's live answer at desktop and phone size, every page of all five portals while slow, failing and empty in light and dark mode, and axe-core accessibility checks (WCAG 2.1 AA). The job sites' real replies were checked by hand once; the tests use recorded shapes.
 
 ---
 
@@ -149,7 +149,7 @@ All critical and high items from the first audit are fixed: demo accounts can't 
 | | Risk | What would fix it |
 | --- | --- | --- |
 | Medium | The deploy of 24 December changed how every page loads its data, and nobody has used the signed-in pages live since | Run the five-minute check in OWNER_TODO. Render can [roll back](OWNER_TODO.md#1-the-new-version-is-live-five-minutes-of-checking) to the previous deploy |
-| Medium | The live site has 0.1 CPU. In a container that size, a class of 60 opening Jobs together now waits up to 5.6 s, down from 9.9 s. A whole campus would queue | A paid instance |
+| Medium | The live site has 0.1 CPU. In a container that size, a class of 60 opening Jobs together now waits up to 5.6 to 6.6 s, down from 9.9 s. A whole campus would queue | A paid instance |
 | Medium | A sleeping free server can take several minutes to answer its first visitor. The app itself starts in about 13 s at that size; the rest is Render waking it | The schedule in OWNER_TODO keeps data fresh; only a paid instance never sleeps |
 | Medium | Live data depends on two small free sources. Either can change its format or terms, and neither covers India. Arbeitnow allows non-commercial use only | Watch the Data sources page; get a licensed Indian source and Arbeitnow's agreement before charging money |
 | Medium | Several parts have never run for real: Sentry, the backup and schedule workflows, email, and streaming with the live model. They were tested against stand-ins | Set them up (list below) and check each once |

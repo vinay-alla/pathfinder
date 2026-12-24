@@ -184,9 +184,9 @@ These are covered by the Playwright flow `practice: examples, accepted submissio
 
 | Suite | Tests | Tool |
 | --- | --- | --- |
-| Server, including the LLM layer and the ATS golden set | 309 | node:test + in-memory MongoDB |
-| Client components and libraries | 97 | Vitest + React Testing Library |
-| End to end | 75 | Playwright, against a seeded throwaway server |
+| Server, including the LLM layer and the ATS golden set | 310 | node:test + in-memory MongoDB |
+| Client components and libraries | 99 | Vitest + React Testing Library |
+| End to end | 78 | Playwright, against a seeded throwaway server |
 
 ### The server's own check
 

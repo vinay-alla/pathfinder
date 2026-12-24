@@ -84,8 +84,8 @@ Every module is described in [docs/FEATURES.md](docs/FEATURES.md).
   | Level | Tests | What they cover |
   | --- | --- | --- |
   | Server | 310 | API, core flows, sessions and CSRF, live updates, streaming, job feeds and their failure modes, both code judges, LLM layer, ATS scorer and error-report scrubbing, against an in-memory MongoDB with no network |
-  | Client | 97 | Components, problem bank and code sandbox (Vitest + React Testing Library) |
-  | End to end | 77 | The whole path from sign-up to a recruiter's live answer on a desktop and a phone, every page of every portal while slow, failing and empty, a live update across two browsers, a streamed interview reply, job listings with the feeds on and off, and axe-core WCAG 2.1 AA checks in light and dark mode (Playwright) |
+  | Client | 99 | Components, problem bank and code sandbox (Vitest + React Testing Library) |
+  | End to end | 78 | The whole path from sign-up to a recruiter's live answer on a desktop and a phone, every page of every portal while slow, failing and empty, a live update across two browsers, a streamed interview reply, job listings with the feeds on and off, and axe-core WCAG 2.1 AA checks in light and dark mode (Playwright) |
 
 - **Privacy is the student's choice.** Students decide whether recruiters can see them (applying to a job shares the profile with that recruiter only), confirm their own college, and can end a mentorship at any time. Recruiters' private notes never reach students or colleges. Anyone can export their data or delete their account.
 - **Production basics.** httpOnly session cookies with CSRF protection, Helmet CSP, rate limits, sessions revoked on password change, JSON logs with request ids, error reports with personal details removed, encrypted backups to a private repository that are test-restored, and Google, Apple and GitHub sign-in when configured.
