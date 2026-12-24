@@ -31,6 +31,12 @@ function discardPython() {
   python = null;
 }
 
+/** The worker once Python has loaded, or null if it couldn't. */
+function readyPython() {
+  const { worker, ready } = pythonWorker();
+  return ready.then(() => worker, () => null);
+}
+
 /** Starts loading Python in the background (call when the user picks Python). */
 export function preloadPython() {
   pythonWorker();
@@ -44,13 +50,9 @@ export async function runTests({ code, fn, tests, language = "javascript", timeo
   const limit = timeoutMs ?? TIME_LIMIT_MS[language];
   let worker;
   if (language === "python") {
-    const p = pythonWorker();
-    try {
-      await p.ready;
-    } catch (e) {
-      return { error: `${e.message}. Check your connection and try again.`, logs: [] };
-    }
-    worker = p.worker;
+    // It's a large download from a CDN, so one failure gets a second try
+    worker = (await readyPython()) || (await readyPython());
+    if (!worker) return { error: "Couldn't download Python. Check your connection and try again.", logs: [] };
   } else {
     worker = spawn("/code-runner.worker.js");
   }

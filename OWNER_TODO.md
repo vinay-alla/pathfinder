@@ -4,9 +4,9 @@ Everything here needs your accounts, keys or a decision. The code for each is fi
 
 **Where things go.** "Render" is your service's **Environment** page. "GitHub secrets" is this repository's **Settings → Secrets and variables → Actions**.
 
-## 1. After the next deploy: five minutes of checking
+## 1. The new version is live: five minutes of checking
 
-The public parts of the live site were checked from outside. Signed-in pages were not, because that means typing a password on a public site.
+Commit `347279a` was deployed on 24 December. The public parts of the live site were checked from outside. Signed-in pages were not, because that means typing a password on a public site.
 
 1. Open https://pathfinder-a22q.onrender.com and wait. The first visit can take a minute, sometimes longer.
 2. Sign in as `arjun@demo.pathfinder.local`, password `demo1234`, role Student. The dot at the top should be green (**Live**).
@@ -25,6 +25,8 @@ The public parts of the live site were checked from outside. Signed-in pages wer
    ```
 
 5. Go to **Jobs → My applications**. In an Incognito window sign in as `recruiter@demo.pathfinder.local`, role Recruiter, open **Interview Pipeline** and move Arjun. The first window should change without a reload.
+
+**If something is wrong**, go back: in Render open the service, then **Events** (or **Deploys**), find the deploy of commit `b8e16f1` and choose **Rollback**. That switches automatic deploys off, so turn them on again in **Settings** afterwards. To undo it for good, revert the merge: `git revert -m 1 347279a` on `main`, then push. Neither touches the database.
 
 ## 2. One long random token (3 minutes): dependable refreshes and full checks
 
