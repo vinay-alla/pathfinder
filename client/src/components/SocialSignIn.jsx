@@ -82,7 +82,8 @@ export default function SocialSignIn({ mode, openToRecruiters, onSession, onErro
   return (
     <>
       <div className="space-y-2.5">
-        {googleId && <div ref={googleRef} className="flex min-h-11 justify-center" />}
+        {/* One button high: while loading, Google shows a placeholder and the real button together */}
+        {googleId && <div ref={googleRef} className="flex h-11 justify-center overflow-y-clip" />}
         {appleOn && <ProviderButton onClick={apple} icon={<AppleIcon />} label="Continue with Apple" />}
         {githubOn && <ProviderButton onClick={() => window.location.assign("/api/auth/github/start")} icon={<GithubIcon />} label="Continue with GitHub" />}
         {emailOn && <ProviderButton onClick={() => setEmailOpen((o) => !o)} icon={<Mail className="size-4 text-brand-600" />} label="Email me a sign-in link" expanded={emailOpen} />}

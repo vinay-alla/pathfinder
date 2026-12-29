@@ -1,6 +1,6 @@
 # Performance
 
-Measured on 22 and 23 December 2026 with `server/scripts/load-test.js` (autocannon for the API, `socket.io-client` for live updates). It fills a throwaway database with 1,000 listings, so nothing here touches the live site.
+Measured from 22 to 24 December 2026 with `server/scripts/load-test.js` (autocannon for the API, `socket.io-client` for live updates). It fills a throwaway database with 1,000 listings, so nothing here touches the live site.
 
 ```bash
 npm run load-test --prefix server
@@ -26,7 +26,9 @@ This is what used to hurt on the small server. 60 students with long histories o
 
 On the laptop the ranked list went from 552 to 1,779 requests a second, and the class's last page arrives in 121 ms (59 ms coming back).
 
-A last run on the finished branch, with other programs open on the laptop: 1,525 ranked lists a second, the class done in 131 ms and 69 ms, 500 live connections with nothing missed, and no failures. The small server was not measured again.
+A last run on the finished branch, with other programs open on the laptop: 1,525 ranked lists a second, the class done in 131 ms and 69 ms, 500 live connections with nothing missed, and no failures.
+
+Both were measured again on 24 December, on the code that is live. The laptop matched: 1,520 ranked lists a second, the class done in 92 ms and 48 ms. The small server ranked 25 lists a second (p99 588 ms); the class had its pages after 6.6 s, and 3.0 s coming back, with 0.8 s at worst for the bystander. Nothing failed, no live update was missed, and memory stayed under 100 MB. Most endpoints were about a third slower than the day before, including those that hadn't changed, so take the table above as the good case.
 
 What changed:
 
@@ -80,7 +82,7 @@ Recruiters' candidate lists used to load every visible student and score them on
 
 ## What this means
 
-- The small server ranks jobs for about 33 students a second and copes with a class of 60 opening the page together. A whole campus at once would queue and see the busy message. The first thing to buy is CPU.
+- The small server ranks jobs for about 25 to 33 students a second and copes with a class of 60 opening the page together. A whole campus at once would queue and see the busy message. The first thing to buy is CPU.
 - Checking a Python solution took about 25 seconds at 0.1 CPU, one at a time. It happens after the reply, so the student isn't kept waiting, but a busy lab session would build a queue.
 - A sleeping free server takes up to a minute to answer its first request. No number above includes that.
 - One server is enough for these numbers. Several can share live updates and the cache through Redis ([how](DEPLOYMENT.md#more-than-one-copy)); no load test was run on several.

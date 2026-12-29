@@ -240,3 +240,16 @@ test("jobs: a student applies, the recruiter sees it, and the student follows th
   const mine = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Backend Developer (Java)" }) });
   await expect(mine.locator('[aria-current="step"]')).toHaveText("Applied");
 });
+
+test("sign-in: the form holds still while Google swaps its placeholder for the real button", async ({ page }) => {
+  await page.route("**/api/auth/providers", (r) => r.fulfill({ json: { google: { clientId: "test" }, apple: null, github: true, email: false } }));
+  // Google's script shows both for a moment
+  const sdk = `window.google = { accounts: { id: { initialize() {}, renderButton(el) {
+    el.innerHTML = '<div><div data-testid="g" style="height:44px">placeholder</div><div style="height:44px">real</div></div>';
+  } } } };`;
+  await page.route("https://accounts.google.com/gsi/client", (r) => r.fulfill({ contentType: "text/javascript", body: sdk }));
+  await page.goto("/login");
+  const google = await page.getByTestId("g").boundingBox();
+  const github = await page.getByRole("button", { name: "Continue with GitHub" }).boundingBox();
+  expect(github.y - (google.y + google.height)).toBeLessThan(20);
+});
