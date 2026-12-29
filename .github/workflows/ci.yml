@@ -13,6 +13,7 @@ jobs:
   server:
     name: Server · lint + API tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10 # takes about 2; without a limit a stuck job runs for 6 hours
     # Two copies of the server are tested sharing a real Redis, besides the stand-in used everywhere
     services:
       redis:
@@ -42,6 +43,7 @@ jobs:
   client:
     name: Client · lint + unit tests + build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: client
@@ -61,6 +63,7 @@ jobs:
     name: End-to-end · Playwright (${{ matrix.part }})
     # Pinned: Playwright must support the OS, and ubuntu-latest moves ahead of it
     runs-on: ubuntu-24.04
+    timeout-minutes: 15 # takes about 4. Installing the browser has been seen to hang
     needs: [server, client]
     # Three machines at once. The tests in the other files build on each other, so only the page
     # checks are split.
