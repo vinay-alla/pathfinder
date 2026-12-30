@@ -6,7 +6,7 @@ Everything here needs your accounts, keys or a decision. The code for each is fi
 
 ## 1. The new version is live: five minutes of checking
 
-Commit `347279a` was deployed on 24 December. The public parts of the live site were checked from outside. Signed-in pages were not, because that means typing a password on a public site.
+Commit `ac2062f` was deployed on 29 December. The public parts of the live site were checked from outside. Signed-in pages were not, because that means typing a password on a public site.
 
 1. Open https://pathfinder-a22q.onrender.com and wait. The first visit can take a minute, sometimes longer.
 2. Sign in as `arjun@demo.pathfinder.local`, password `demo1234`, role Student. The dot at the top should be green (**Live**).
@@ -26,7 +26,7 @@ Commit `347279a` was deployed on 24 December. The public parts of the live site 
 
 5. Go to **Jobs → My applications**. In an Incognito window sign in as `recruiter@demo.pathfinder.local`, role Recruiter, open **Interview Pipeline** and move Arjun. The first window should change without a reload.
 
-**If something is wrong**, go back: in Render open the service, then **Events** (or **Deploys**), find the deploy of commit `b8e16f1` and choose **Rollback**. That switches automatic deploys off, so turn them on again in **Settings** afterwards. To undo it for good, revert the merge: `git revert -m 1 347279a` on `main`, then push. Neither touches the database.
+**If something is wrong**, go back: in Render open the service, then **Events** (or **Deploys**), find the deploy of commit `347279a` (before the last small fixes) or `b8e16f1` (before the December rework) and choose **Rollback**. That switches automatic deploys off, so turn them on again in **Settings** afterwards. To undo the last fixes for good, revert their merge: `git revert -m 1 8d8c594` on `main`, then push. Neither touches the database.
 
 ## 2. One long random token (3 minutes): dependable refreshes and full checks
 
@@ -38,7 +38,13 @@ It also lets **Actions → Check live configuration → Run workflow** test ever
 
 ## 3. Backups (10 minutes): nothing is backed up today
 
-Follow [DEPLOYMENT: Backups](docs/DEPLOYMENT.md#backups). In short: a **private** `pathfinder-backups` repository with a README, a fine-grained token that can write only to it, a read-only Atlas user, and four GitHub secrets (`MONGODB_URI`, `BACKUP_PASSPHRASE`, `BACKUP_REPO`, `BACKUP_REPO_TOKEN`). Keep the passphrase in a password manager too: without it no backup opens. Then run **Actions → Database backup**.
+Done already: the private `pathfinder-backups` repository, and the secret `BACKUP_REPO`. Still to do, from step 2 of [DEPLOYMENT: Backups](docs/DEPLOYMENT.md#backups):
+
+1. A fine-grained token that can write only to that repository, as the GitHub secret `BACKUP_REPO_TOKEN`.
+2. A read-only Atlas user, with its connection string as `MONGODB_URI`.
+3. A random passphrase of at least 20 characters as `BACKUP_PASSPHRASE`. Keep it in a password manager too: without it no backup opens.
+
+Then run **Actions → Database backup** and look inside the run. Until all of them are set it shows green but only warns that there is no backup. When it works, a release appears in the private repository.
 
 ## 4. Email (15 minutes): password reset and verification
 
