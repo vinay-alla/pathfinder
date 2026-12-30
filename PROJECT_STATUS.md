@@ -1,10 +1,10 @@
 # Pathfinder: project status
 
-Updated 24 December 2026. What is left needs your accounts or a decision: see [OWNER_TODO.md](OWNER_TODO.md).
+Updated 30 December 2026. What is left needs your accounts or a decision: see [OWNER_TODO.md](OWNER_TODO.md).
 
-**What is live.** `main` at commit `347279a`, deployed on 24 December (India time). The files it serves are identical to a build of that commit. Afterwards its health check answered with the database, live updates, AI and job feeds working, the public pages and live listings loaded without console errors, and the sign-in page showed Google and GitHub. Signed-in pages were not checked on the live site: that is the first item in [OWNER_TODO.md](OWNER_TODO.md).
+**What is live.** `main` at commit `ac2062f`, deployed on 29 December (India time). Afterwards its health check answered with the database, live updates, AI and job feeds working, the public pages and live listings loaded without console errors, and the sign-in page showed Google and GitHub. Signed-in pages were not checked on the live site: that is the first item in [OWNER_TODO.md](OWNER_TODO.md).
 
-**What is not live.** A second try and a plain message when Python can't be downloaded, a fix that stops the sign-in form jumping while Google's button loads, three more page checks, an update to the load-test tool and these documents, on the branch `finish-pathfinder-2`.
+**What is not live.** Nothing in the app. The branch `backup-warning-and-status` updates these documents and makes the nightly backup run fail, naming the missing secrets, instead of showing a green tick when only some are set.
 
 **What Pathfinder is for.** A student picks a target role, finds out what they are missing, learns and practises it, and builds evidence that recruiters, colleges and mentors can trust.
 
@@ -148,7 +148,7 @@ All critical and high items from the first audit are fixed: demo accounts can't 
 
 | | Risk | What would fix it |
 | --- | --- | --- |
-| Medium | The deploy of 24 December changed how every page loads its data, and nobody has used the signed-in pages live since | Run the five-minute check in OWNER_TODO. Render can [roll back](OWNER_TODO.md#1-the-new-version-is-live-five-minutes-of-checking) to the previous deploy |
+| Medium | The deploy of 24 December changed how every page loads its data, and as far as this document knows nobody has used the signed-in pages live since | Run the five-minute check in OWNER_TODO. Render can [roll back](OWNER_TODO.md#1-the-new-version-is-live-five-minutes-of-checking) to the previous deploy |
 | Medium | The live site has 0.1 CPU. In a container that size, a class of 60 opening Jobs together now waits up to 5.6 to 6.6 s, down from 9.9 s. A whole campus would queue | A paid instance |
 | Medium | A sleeping free server can take several minutes to answer its first visitor. The app itself starts in about 13 s at that size; the rest is Render waking it | The schedule in OWNER_TODO keeps data fresh; only a paid instance never sleeps |
 | Medium | Live data depends on two small free sources. Either can change its format or terms, and neither covers India. Arbeitnow allows non-commercial use only | Watch the Data sources page; get a licensed Indian source and Arbeitnow's agreement before charging money |

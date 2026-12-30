@@ -148,7 +148,7 @@ This repository is public, so nothing is uploaded here. The script checks on eve
    - `BACKUP_REPO_TOKEN`: the token from step 2
 5. Open **Actions → Database backup → Run workflow** to check it.
 
-Without all four secrets the workflow does nothing.
+With none of the four secrets the workflow does nothing. With only some of them it fails and names the missing ones, so GitHub emails you instead of showing a green tick over no backup.
 
 **To restore**, you need Node, `bash`, `gpg` and MongoDB's database tools. Fetch a backup (or download the file from the private repository's **Releases** page):
 

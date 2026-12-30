@@ -4,7 +4,7 @@ name: Database backup
 # private repository (scripts/backup-store.mjs keeps the newest 14). This repository is public, so
 # nothing is ever uploaded here.
 # Needs the repository secrets MONGODB_URI, BACKUP_PASSPHRASE, BACKUP_REPO and BACKUP_REPO_TOKEN;
-# without all four nothing runs. Setting up and restoring: docs/DEPLOYMENT.md#backups
+# without any of them nothing runs, and with only some the run fails and names the rest. Setting up and restoring: docs/DEPLOYMENT.md#backups
 on:
   schedule:
     - cron: "23 21 * * *" # 02:53 in India
@@ -33,7 +33,22 @@ jobs:
     steps:
       - name: Check the secrets
         if: env.HAS_SECRETS != 'true'
-        run: echo "::warning::MONGODB_URI, BACKUP_PASSPHRASE, BACKUP_REPO and BACKUP_REPO_TOKEN aren't all set, so there is no backup."
+        env: # whether each is set, never its value
+          MONGODB_URI: ${{ secrets.MONGODB_URI != '' }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE != '' }}
+          BACKUP_REPO: ${{ secrets.BACKUP_REPO != '' }}
+          BACKUP_REPO_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN != '' }}
+        run: |
+          missing=""
+          for name in MONGODB_URI BACKUP_PASSPHRASE BACKUP_REPO BACKUP_REPO_TOKEN; do
+            [ "${!name}" = true ] || missing="$missing $name"
+          done
+          if [ "$(echo $missing | wc -w)" = 4 ]; then
+            echo "::warning::Backups aren't set up, so there is no backup."
+          else
+            echo "::error::There is no backup. These repository secrets aren't set:$missing"
+            exit 1
+          fi
       - uses: actions/checkout@v4
         if: env.HAS_SECRETS == 'true'
         with:

@@ -6,7 +6,7 @@ Everything here needs your accounts, keys or a decision. The code for each is fi
 
 ## 1. The new version is live: five minutes of checking
 
-Commit `347279a` was deployed on 24 December. The public parts of the live site were checked from outside. Signed-in pages were not, because that means typing a password on a public site.
+Commit `ac2062f` was deployed on 29 December. The public parts of the live site were checked from outside. Signed-in pages were not, because that means typing a password on a public site.
 
 1. Open https://pathfinder-a22q.onrender.com and wait. The first visit can take a minute, sometimes longer.
 2. Sign in as `arjun@demo.pathfinder.local`, password `demo1234`, role Student. The dot at the top should be green (**Live**).
@@ -26,7 +26,7 @@ Commit `347279a` was deployed on 24 December. The public parts of the live site 
 
 5. Go to **Jobs → My applications**. In an Incognito window sign in as `recruiter@demo.pathfinder.local`, role Recruiter, open **Interview Pipeline** and move Arjun. The first window should change without a reload.
 
-**If something is wrong**, go back: in Render open the service, then **Events** (or **Deploys**), find the deploy of commit `b8e16f1` and choose **Rollback**. That switches automatic deploys off, so turn them on again in **Settings** afterwards. To undo it for good, revert the merge: `git revert -m 1 347279a` on `main`, then push. Neither touches the database.
+**If something is wrong**, go back: in Render open the service, then **Events** (or **Deploys**), find an earlier deploy and choose **Rollback**: `347279a` undoes only the small fixes of 29 December, `b8e16f1` also undoes the large update of 24 December. That switches automatic deploys off, so turn them on again in **Settings** afterwards. To undo them for good, revert the merges on `main`, newest first, then push: `git revert -m 1 8d8c594` for the small fixes, then `git revert -m 1 347279a` for the large update. Neither touches the database.
 
 ## 2. One long random token (3 minutes): dependable refreshes and full checks
 
@@ -37,6 +37,8 @@ Commit `347279a` was deployed on 24 December. The public parts of the live site 
 It also lets **Actions → Check live configuration → Run workflow** test every setting below and print pass, fail or not set. Run that after each step.
 
 ## 3. Backups (10 minutes): nothing is backed up today
+
+**Done:** the private `pathfinder-backups` repository and the secret `BACKUP_REPO`. **Missing:** `BACKUP_PASSPHRASE`, `BACKUP_REPO_TOKEN` and `MONGODB_URI`. Until they are added the nightly run fails and names them.
 
 Follow [DEPLOYMENT: Backups](docs/DEPLOYMENT.md#backups). In short: a **private** `pathfinder-backups` repository with a README, a fine-grained token that can write only to it, a read-only Atlas user, and four GitHub secrets (`MONGODB_URI`, `BACKUP_PASSPHRASE`, `BACKUP_REPO`, `BACKUP_REPO_TOKEN`). Keep the passphrase in a password manager too: without it no backup opens. Then run **Actions → Database backup**.
 
